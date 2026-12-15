@@ -1,7 +1,23 @@
 # Segmentierung – technische Analyse und Integrationsplan
 
-Stand: 15.12.2026. Dieses Dokument ist ein **Plan**. Außer einem Wegwerf-Prototyp
-(siehe Abschnitt 3) ist noch nichts davon im Add-on umgesetzt.
+Stand: 15.12.2026. Ursprünglich ein **Plan**. Umsetzungsstand ab Version 0.7.0:
+
+| Schritt | Stand |
+|---|---|
+| A – xatlas, Textur-Verbesserungen | ✅ umgesetzt (0.6.0) |
+| B – Datenmodell, Grenzsignale, Fusion | ✅ umgesetzt (0.7.0): Komponenten, UV-Nähte (Hinweis), konkave Falten, Dicke (SDF), Normalenwechsel. Statt eines gespeicherten Hierarchie-Baums wird beim Trennen das Segment neu aufgeteilt |
+| C – Oberfläche | ✅ umgesetzt (0.7.0): Attribut, Farben, Liste, Auswahl, Zusammenführen, Trennen, Auswahl → neues Segment, Schutz, Eigenschaften |
+| D – Budget pro Segment | ✅ umgesetzt (0.7.0) für Smart Reduction, mit einer Änderung gegenüber dem Plan (siehe unten); Stylized: Stilisierungsfaktor; Rebuild: nur Übertragung und Messung |
+| E – Multi-View ohne KI, semantische Regeln | ⚠️ teilweise: Regeln für Kopf, Waffe, Stoff, Gliedmaße, Accessoire; **Multi-View-Bildsegmentierung und 2D-zu-3D-Projektion sind nicht umgesetzt** |
+| F – neuronale Backends | ❌ nicht umgesetzt (AMD-GPU, Lizenzen; siehe Abschnitt 2) |
+
+**Änderung gegenüber 4.5:** Ein Budget nach Fläche × Komplexität × Relevanz
+verschlechterte die Messwerte (Hauptmann, 5.000 Dreiecke: Chamfer 0,0405 statt
+0,0353 %, Kopf ungenauer, weil der großflächige Umhang zu viele Dreiecke bekam).
+Umgesetzt ist deshalb ein **fehlerausgleichendes** Budget: ein erster
+Durchlauf, Messung der Abweichung pro Segment, ein zweiter Durchlauf mit mehr
+Dreiecken für ungenaue Segmente. Constraint-Ebenen an Segmentgrenzen sind aus
+demselben Grund standardmäßig aus. Messwerte: [SEGMENTATION.md](SEGMENTATION.md).
 
 ---
 

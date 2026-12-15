@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
+from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProperty, FloatVectorProperty,
+                       IntProperty, StringProperty)
 
 from . import presets_io
 from .ui.tooltips import tip
@@ -39,6 +40,40 @@ def _dir_property(name, default, key):
         return StringProperty(options={"PATH_SUPPORTS_BLEND_RELATIVE"}, **kw)
     except TypeError:
         return StringProperty(**kw)
+
+
+KIND_ITEMS = [
+    ("part", "Part", "Generic part"),
+    ("head", "Head", "Head or face"),
+    ("weapon", "Weapon / Prop", "Long, thin object such as a sword or staff"),
+    ("cloth", "Cloth", "Large thin sheet such as a cape or skirt"),
+    ("limb", "Limb", "Arm, leg, tail"),
+    ("accessory", "Accessory", "Small attached detail"),
+]
+
+
+class SegmentItem(bpy.types.PropertyGroup):
+    """One segment (logical face group) of an object."""
+    name: StringProperty(name="Name", description=tip("segment_name"))
+    kind: EnumProperty(name="Kind", description=tip("segment_kind"), items=KIND_ITEMS, default="part")
+    protected: BoolProperty(name="Protect", description=tip("segment_protected"), default=False)
+    detail_factor: FloatProperty(name="Detail Factor", description=tip("segment_detail_factor"), default=1.0,
+                                 min=0.0, max=3.0, precision=2)
+    stylize_factor: FloatProperty(name="Stylization Factor", description=tip("segment_stylize_factor"),
+                                  default=1.0, min=0.0, max=2.0, precision=2)
+    min_tris: IntProperty(name="Minimum Triangles", description=tip("segment_min_tris"), default=0, min=0)
+    max_deviation: FloatProperty(name="Maximum Deviation", description=tip("segment_max_deviation"),
+                                 default=1.0, min=0.01, max=20.0, precision=3, subtype="PERCENTAGE")
+    color: FloatVectorProperty(name="Colour", subtype="COLOR", size=4, min=0.0, max=1.0,
+                               default=(1, 1, 1, 1))
+    # measured (read-only in the UI)
+    faces: IntProperty(name="Faces", default=0)
+    area_share: FloatProperty(name="Area Share", default=0.0)
+    relevance: FloatProperty(name="Relevance", default=0.0)
+    silhouette: FloatProperty(name="Silhouette", default=0.0)
+    edge_protection: FloatProperty(name="Edge Protection", default=0.0)
+    complexity: FloatProperty(name="Complexity", default=0.0)
+    source: StringProperty(name="Source", default="geometry")
 
 
 class SmartRetopoSettings(bpy.types.PropertyGroup):
@@ -122,6 +157,13 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     keep_decimate_object: BoolProperty(name="Keep Decimate Comparison Object",
                                        description=tip("keep_decimate_object"), default=True)
 
+    # ---- segments
+    segment_count: IntProperty(name="Segments", description=tip("segment_count"), default=16, min=2, max=64)
+    segment_detail: _factor("Segment Detail", 0.5, "segment_detail")
+    use_segments: BoolProperty(name="Use Segments", description=tip("use_segments"), default=True)
+    segment_balance: BoolProperty(name="Balance Segment Budgets", description=tip("segment_balance"),
+                                  default=True)
+
     # ---- baking (phase 5)
     bake_resolution: EnumProperty(
         name="Texture Size", description=tip("bake_resolution"),
@@ -160,10 +202,16 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
 
 
 def register():
+    bpy.utils.register_class(SegmentItem)
     bpy.utils.register_class(SmartRetopoSettings)
     bpy.types.Scene.smart_retopo = bpy.props.PointerProperty(type=SmartRetopoSettings)
+    bpy.types.Object.sr_segments = CollectionProperty(type=SegmentItem)
+    bpy.types.Object.sr_segment_index = IntProperty(name="Active Segment", default=0, min=0)
 
 
 def unregister():
+    del bpy.types.Object.sr_segment_index
+    del bpy.types.Object.sr_segments
     del bpy.types.Scene.smart_retopo
     bpy.utils.unregister_class(SmartRetopoSettings)
+    bpy.utils.unregister_class(SegmentItem)

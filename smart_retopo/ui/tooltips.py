@@ -99,6 +99,21 @@ TIPS = {
     "recreate_uvs": "Create new UVs even if the result already has a UV map",
     "bake_output_dir": ("Folder for the PNG files. '//' means next to the .blend file (save the file first) "
                         "- or choose an absolute folder"),
+    # segments
+    "segment_count": "Number of segments the automatic segmentation aims for",
+    "segment_detail": "0 = a few large parts, 1 = many small parts (scale of the first over-segmentation)",
+    "use_segments": ("Use the object's segments in Optimize Mesh: protected segments and detail factors, "
+                     "a minimum per segment, no pinching at segment borders"),
+    "segment_balance": ("Smart Reduction: a second pass gives segments with a larger measured deviation more "
+                        "triangles and accurate segments fewer. Takes about twice as long"),
+    "segment_name": "Name of the segment",
+    "segment_kind": "Kind of part. Suggested from the shape; it is only a label and can be changed",
+    "segment_protected": "Keep this segment more detailed (more triangles, less stylization)",
+    "segment_detail_factor": "Scales the importance map inside this segment: 0 = reduce freely, 2 = keep more detail",
+    "segment_stylize_factor": "Stylized Low Poly: 0 = leave this segment unstylized, 2 = twice as strong",
+    "segment_min_tris": "Minimum triangles for this segment in the result (0 = automatic)",
+    "segment_max_deviation": ("Maximum 95th-percentile deviation of this segment (percent of the model size). "
+                              "Exceeding it gives a warning"),
 }
 
 

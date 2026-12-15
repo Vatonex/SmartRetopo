@@ -76,6 +76,19 @@ def write_text_report(obj, report):
         p95 = (sty.get("timings") or {}).get("detail_filter_p95_pct")
         if p95 is not None:
             out.append(f"  Deviation of the detail filter alone (p95): {p95:.3f}%")
+    segs = report.get("segments")
+    if segs:
+        how = "budgets balanced by measured deviation" if segs.get("budgets_applied") else "measured only"
+        out.append(f"Segments ({segs['count']}, {how}); deviation = 95th percentile, % of the model size:")
+        out.append(f"  {'Segment':<22} {'Kind':<10} {'Area':>6} {'Input':>8} {'Budget':>7} {'Result':>7} "
+                   f"{'Dev.':>7} {'Max':>6}")
+        for r in segs["segments"]:
+            bud = "-" if r["budget"] is None else str(r["budget"])
+            res_ = "-" if r["triangles"] is None else str(r["triangles"])
+            dev = "-" if r["p95_deviation_pct"] is None else f"{r['p95_deviation_pct']:.3f}"
+            flag = "  (protected)" if r.get("protected") else ""
+            out.append(f"  {r['name'][:22]:<22} {r['kind']:<10} {100 * r['area_share']:5.1f}% {r['input_triangles']:>8} "
+                       f"{bud:>7} {res_:>7} {dev:>7} {r['max_deviation_pct']:>6.2f}{flag}")
     bake = report.get("bake")
     if bake:
         out.append(f"Baked maps ({bake['resolution']} x {bake['resolution']} px, normal format "

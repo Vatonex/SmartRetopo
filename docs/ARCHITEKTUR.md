@@ -17,6 +17,7 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── optimize.py               Optimize Mesh / Generate Preview
 │   ├── compare.py                Compare With Original (+ Decimate-Referenz)
 │   ├── bake.py                   Bake Detail Maps
+│   ├── segments.py               Segment Mesh, Anzeige, Auswahl, Zusammenführen, Trennen, Neu, Entfernen
 │   ├── export.py                 Export FBX
 │   ├── presets.py                Preset speichern/zurücksetzen
 │   └── report.py                 Textbericht „SmartRetopo_Report“
@@ -33,6 +34,8 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── remeshing.py              Rebuild Topology: adaptives, kantenerhaltendes Remeshing
 │   ├── projection.py             Sichere Projektion aufs Original, Anpassung an Oberflächenproben
 │   ├── validation.py             Qualitätsmetriken (Multi-View + Oberfläche)
+│   ├── segmentation.py           Bauteil-Segmentierung (Grenzhinweise, Übersegmentierung, Zusammenführen)
+│   ├── segment_budget.py         Mindestanzahl, fehlerausgleichendes Budget, Abweichung pro Segment
 │   ├── uv_charts.py              UV-Aufteilung in ebene Scheiben („Planar Charts“), UV-Statistik
 │   ├── bake_maps.py              Curvature/Edge Wear: Kantenraster im UV-Raum, Krümmung des Originals
 │   └── optimization_loop.py      Analyse → Reduktion → Validierung → ggf. mehr Dreiecke
@@ -49,6 +52,7 @@ scripts/benchmark.py              Vergleich mit Decimate → docs/BENCHMARK.md
 scripts/stylized_eval.py          Stylized Low Poly vs. Smart Reduction vs. Decimate → docs/STYLIZED.md
 scripts/rebuild_eval.py           Rebuild Topology vs. QuadriFlow vs. Smart Reduction vs. Decimate → docs/REBUILD.md
 scripts/bake_eval.py              Bake-Zeiten und UV-Statistik → docs/BAKING.md
+scripts/segment_eval.py           Segmentierung, Reduktion mit/ohne Segmente → docs/SEGMENTATION.md
 ```
 
 Abweichungen vom vorgeschlagenen Aufbau: `meshoptimizer_backend.py` existiert
@@ -241,3 +245,62 @@ Ablauf von **Bake Detail Maps** (`operators/bake.py`, als Fortschritts-Generator
 Der Job-Runner schließt beim Abbruch (ESC) den Generator. Dadurch läuft das
 `finally` des Bakes, und das temporäre Objekt wird entfernt. Ein einzelner
 Cycles-Bake ist nicht unterbrechbar.
+
+## Segmente (`core/segmentation.py`, `core/segment_budget.py`, `operators/segments.py`)
+
+**Speicherung:** Flächen-Attribut `SR_Segment` (INT, ein Wert pro Polygon),
+Farbattribut `SR_Segment_Color` (Ecken, eine Farbe pro Segment) und die Liste
+`Object.sr_segments` (Name, Art, Schutz, Detail- und Stilisierungsfaktor,
+Mindestanzahl, maximale Abweichung, gemessene Werte). Das Mesh wird nicht
+zerlegt. Alles ist Objektdaten, Undo funktioniert daher normal.
+
+**Segment Mesh** (ohne KI):
+
+1. Analyse wie bei *Analyze Mesh* (gefilterte Normalen, Dicke).
+2. Bei dichten Netzen (> 30.000 Dreiecke) ein **Zwischennetz** mit 20.000
+   Dreiecken (Blenders Decimate, ca. 1 s). Gemessen: Auf den 177.000 Dreiecken
+   der Meshy-Figur sind die Winkel zwischen benachbarten Dreiecken so klein,
+   dass keine Falte als Grenze erkannt wird (Ergebnis: 1 Segment).
+3. **Grenzstärke** pro Flächenpaar: konkave Falte (Minima-Regel, volle Stärke
+   ab 60°), Dickensprung |log SDF_a − log SDF_b|, Normalenwechsel (schwach),
+   UV-Naht (schwach, nur ohne Zwischennetz direkt; sonst im Nachschärfen).
+   Getrennte Komponenten haben keine Nachbarschaft und bleiben getrennt.
+4. **Übersegmentierung** nach Felzenszwalb & Huttenlocher auf dem Flächengraph,
+   danach **Zusammenführen** benachbarter Regionen nach mittlerer Grenzstärke
+   (kleine Regionen zuerst) bis zur gewünschten Segmentzahl. Kleine Reste
+   gehen an den besten Nachbarn, winzige Einzelteile an das nächste Segment.
+5. **Übertragung** aufs volle Netz (nächste Fläche per BVH), dann
+   **Nachschärfen**: Flächen an Grenzen übernehmen das Label mit der stärksten
+   gewichteten Nachbarschaft; über konkave Falten und UV-Nähte zählt ein
+   Nachbar weniger, die Grenzen rutschen dorthin. Abgetrennte Splitter
+   werden dem Nachbarn zugeschlagen.
+6. **Eigenschaften** je Segment aus Importance Map, Silhouette, Kanten,
+   Krümmung; **Art** per Regeln (Kopf: kompaktes Segment mit der meisten
+   Fläche im Kopfbereich; Waffe: lang, dünn; Stoff: großflächig, dünn;
+   Gliedmaße: länglich; Accessoire: sehr klein). Nur Vorschläge.
+
+**Trennen** läuft ebenfalls über das Zwischennetz (nur das aktive Segment wird
+neu aufgeteilt), **Zusammenführen** und **Auswahl → neues Segment** arbeiten
+direkt auf den Labels. Eigenschaften wandern mit (größte Überlappung).
+
+**Reduktion mit Segmenten (Smart Reduction):**
+
+* Die Importance Map wird pro Segment mit dem Detailfaktor skaliert, geschützte
+  Segmente erhalten +0,5.
+* In der QEM trägt jede Fläche ihr Segment. Ein Collapse wird abgelehnt, wenn
+  ein Segment unter seine Mindestanzahl fiele, oder wenn eine Kante innerhalb
+  eines Segments zwei Grenzpunkte verbindet (das würde das Segment
+  einschnüren). Constraint-Ebenen an Segmentgrenzen sind abschaltbar und
+  standardmäßig aus: gemessen am Hauptmann (5.000 Dreiecke) erhöhten sie den
+  Chamfer-Abstand um 7 % (Gewicht 0,5) bzw. 11 % (Gewicht 2).
+* **Zweiter Durchlauf** (Standard an): Nach dem ersten Durchlauf wird die
+  95-%-Abweichung jedes Segments gemessen. Das Budget wird neu verteilt:
+  Budget_i ∝ Dreiecke_i · (Abweichung_i / Mittel) · Detailfaktor_i
+  (× 1,5 wenn geschützt), mindestens die Mindestanzahl. Der zweite Durchlauf
+  hält jedes Segment bei mindestens 90 % seines Budgets.
+* Das Ergebnis bekommt die Segmente zurück (über die Herkunft jeder Fläche) und
+  einen Bericht mit Budget, Dreiecken und Abweichung pro Segment.
+
+Stylized Low Poly nutzt den Stilisierungsfaktor (Schutz pro Vertex:
+1 − (1 − Schutz) · Faktor). Rebuild Topology überträgt die Segmente nur aufs
+Ergebnis und misst sie; Budgets pro Segment gibt es dort noch nicht.

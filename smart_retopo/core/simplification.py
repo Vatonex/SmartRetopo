@@ -58,6 +58,8 @@ class SimplifySettings:
     area_exponent: float = 0.5          # face weight ~ area^gamma (1 = classic area weighting,
                                         # 0 = every face counts equally -> distance-balanced)
     plane_blend: float = 0.0            # with face_planes: 0 = own planes, 1 = proxy planes only
+    segment_boundary_weight: float = 0.0  # with segments: constraint planes along segment borders
+                                          # (measured: > 0 costs accuracy; the pinch rule keeps borders)
     checkpoints: list = field(default_factory=list)  # extra tri counts to snapshot
 
 
@@ -71,7 +73,9 @@ class SimplifyResult:
     collapses: int
     rejected: dict
     seconds: float
-    snapshots: dict                     # tri count -> (TriMesh, source_vertex)
+    snapshots: dict                     # tri count -> (TriMesh, source_vertex); TriMesh.source_face is set
+    source_face: np.ndarray | None = None   # original face id of every output triangle
+    segment_tris: np.ndarray | None = None  # with segments: triangles per segment in the result
 
 
 # ---------------------------------------------------------------- quadrics
@@ -115,11 +119,16 @@ def _best_positions_np(q, va, vb):
 
 # -------------------------------------------------------------- main entry
 def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: SimplifySettings | None = None,
-             face_planes=None):
+             face_planes=None, segments=None):
     """``face_planes`` = (normals (m, 3), offsets (m,)[, blend (m,)]) optionally replaces the
     plane of every face in the collapse cost (blended by ``plane_blend``);
     used by the stylized mode to snap vertices to planar facet proxies. The
-    error estimate always uses the true face planes."""
+    error estimate always uses the true face planes.
+
+    ``segments`` = (face_labels (m,), floors (k,)): every segment keeps at least
+    its floor of triangles, segment borders get constraint planes, and a
+    collapse may not pinch a segment by joining two border vertices across
+    its interior."""
     s = settings or SimplifySettings()
     t_start = time.perf_counter()
     nv, nf = mesh.n_verts, mesh.n_tris
@@ -170,6 +179,17 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         ew += s.feature_weight * np.clip(edge_feature, 0, 1)
     if s.boundary_weight > 0:
         ew += s.boundary_weight * (count == 1)
+    seg_lab = None
+    if segments is not None:
+        seg_lab = np.asarray(segments[0], dtype=np.int64)
+        if len(seg_lab) != nf:
+            raise ValueError("segment labels must have one entry per triangle")
+        seg_floor = [int(x) for x in np.asarray(segments[1]).tolist()]
+        two = (count == 2)
+        seg_border = np.zeros(len(edges), dtype=bool)
+        seg_border[two] = seg_lab[f0[two]] != seg_lab[f1[two]]
+        if s.segment_boundary_weight > 0:
+            ew += s.segment_boundary_weight * seg_border
     C = np.zeros((nv, 10))
     sel = np.nonzero(ew > 0)[0]
     if len(sel):
@@ -226,6 +246,10 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
     for il in tri_island:
         isl_count[il] += 1
     isl_min = [min(c, s.island_min_tris) if s.island_min_tris > 0 else 1 for c in isl_count]
+    if seg_lab is not None:
+        SL = seg_lab.tolist()
+        seg_count = np.bincount(seg_lab, minlength=len(seg_floor)).tolist()
+        seg_floor = [min(fl, c) for fl, c in zip(seg_floor, seg_count)]
     version = [0] * nv
     valive = bytearray(b"\x01") * nv
     src_vertex = list(range(nv))  # identity, kept for clarity / snapshots
@@ -322,7 +346,15 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
     SLIVER = object()
     sliver_penalty = 1e-3
     rejected = {"stale": 0, "topology": 0, "flip": 0, "quality": 0, "degenerate": 0, "island": 0, "border": 0,
-                "error_limit": 0}
+                "error_limit": 0, "segment_budget": 0, "segment_border": 0}
+
+    def on_seg_border(x):
+        it = iter(VF[x])
+        first = SL[next(it)]
+        for f in it:
+            if SL[f] != first:
+                return True
+        return False
 
     def try_collapse(a, b, p, allow_slivers):
         """Validate collapse of b into a at position p.
@@ -359,6 +391,17 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         if isl_count[il] - ns < isl_min[il]:
             rejected["island"] += 1
             return None
+        if seg_lab is not None:
+            labs = [SL[f] for f in shared]
+            for sg in set(labs):
+                if seg_count[sg] - labs.count(sg) < seg_floor[sg]:
+                    rejected["segment_budget"] += 1
+                    return None
+            # an edge inside one segment whose both ends lie on its border would
+            # pinch the segment (or cut a corner of a neighbour): not allowed
+            if len(set(labs)) == 1 and on_seg_border(a) and on_seg_border(b):
+                rejected["segment_border"] += 1
+                return None
         px, py, pz = p
         sliver = False
         for vtx, fset in ((a, fa), (b, fb)):
@@ -415,6 +458,7 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         mats = [f for f in range(nf) if falive[f]]
         verts = np.array([V[i] for i in vid], dtype=np.float64).reshape(-1, 3)
         tm = TriMesh(verts, np.array(faces, dtype=np.int64).reshape(-1, 3), mesh.tri_material[mats])
+        tm.source_face = np.array(mats, dtype=np.int64)
         return tm, np.array([src_vertex[i] for i in vid], dtype=np.int64)
 
     while heap and faces_alive > target:
@@ -446,6 +490,9 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
                 VF[x].discard(f)
         il = tri_island[next(iter(shared))]
         isl_count[il] -= len(shared)
+        if seg_lab is not None:
+            for f in shared:
+                seg_count[SL[f]] -= 1
         faces_alive -= len(shared)
         for f in VF[b]:
             tri = F[f]
@@ -516,4 +563,7 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         rejected=rejected,
         seconds=time.perf_counter() - t_start,
         snapshots=snapshots,
+        source_face=out_mesh.source_face,
+        segment_tris=(np.bincount(seg_lab[out_mesh.source_face], minlength=len(seg_floor))
+                      if seg_lab is not None else None),
     )

@@ -205,3 +205,84 @@ def test_operators_support_undo(addon):
         for cls in m.classes:
             if cls.bl_idname in ("smart_retopo.analyze", "smart_retopo.optimize", "smart_retopo.compare"):
                 assert "UNDO" in cls.bl_options
+
+
+def _set_face_selection(obj, mask):
+    obj.data.polygons.foreach_set("select", mask)
+    obj.data.update()
+
+
+def test_segments_workflow(addon):
+    import numpy as np
+
+    models.reset_scene()
+    src = models.ai_creature(voxel=0.025)
+    bpy.context.view_layer.objects.active = src
+    before = _snapshot(src)
+    s = bpy.context.scene.smart_retopo
+    s.mode = "SMART_REDUCTION"
+    s.topology = "TRIS"
+    s.use_manual_importance = False
+    s.use_validation = False
+    s.segment_count = 10
+    assert "FINISHED" in bpy.ops.smart_retopo.segment()
+    k = len(src.sr_segments)
+    assert 4 <= k <= 14
+    attr = src.data.attributes.get("SR_Segment")
+    assert attr is not None and attr.domain == "FACE"
+    assert src.data.color_attributes.get("SR_Segment_Color") is not None
+    assert sum(1 for it in src.sr_segments if it.kind == "head") == 1
+    assert "FINISHED" in bpy.ops.smart_retopo.show_segments()
+    # geometry unchanged by segmenting (only attributes were added)
+    assert _snapshot(src)[:3] == before[:3]
+
+    lab = np.empty(len(src.data.polygons), dtype=np.int32)
+    attr.data.foreach_get("value", lab)
+    # merge: select faces of segments 0 and 1
+    _set_face_selection(src, (lab == 0) | (lab == 1))
+    assert "FINISHED" in bpy.ops.smart_retopo.segment_merge()
+    assert len(src.sr_segments) == k - 1
+    # selection to new segment
+    lab = np.empty(len(src.data.polygons), dtype=np.int32)
+    src.data.attributes["SR_Segment"].data.foreach_get("value", lab)
+    sel = np.zeros(len(lab), dtype=bool)
+    sel[np.flatnonzero(lab == lab.max())[:30]] = True
+    _set_face_selection(src, sel)
+    assert "FINISHED" in bpy.ops.smart_retopo.segment_assign()
+    assert len(src.sr_segments) == k
+    # split the largest segment
+    src.sr_segment_index = int(np.argmax([it.faces for it in src.sr_segments]))
+    n_before = len(src.sr_segments)
+    assert "FINISHED" in bpy.ops.smart_retopo.segment_split()
+    assert len(src.sr_segments) == n_before + 1
+    # select in edit mode and come back
+    assert "FINISHED" in bpy.ops.smart_retopo.segment_select()
+    assert bpy.context.mode == "EDIT_MESH"
+    bpy.ops.object.mode_set(mode="OBJECT")
+    # protect the head, then optimize with segments
+    head = [i for i, it in enumerate(src.sr_segments) if it.kind == "head"]
+    if head:
+        src.sr_segments[head[0]].protected = True
+    s.target_tris = 1500
+    bpy.context.view_layer.objects.active = src
+    assert "FINISHED" in bpy.ops.smart_retopo.optimize()
+    res = bpy.context.active_object
+    rep = json.loads(res["smart_retopo_report"])
+    assert rep["segments"]["count"] == len(src.sr_segments)
+    assert sum(r["triangles"] for r in rep["segments"]["segments"]) == rep["output_triangles"]
+    assert res.data.attributes.get("SR_Segment") is not None
+    assert len(res.sr_segments) == len(src.sr_segments)
+    if head:
+        assert res.sr_segments[head[0]].protected
+    # quads keep the segment attribute
+    bpy.context.view_layer.objects.active = src
+    s.topology = "QUADS"
+    assert "FINISHED" in bpy.ops.smart_retopo.optimize()
+    q = bpy.context.active_object
+    assert q.data.attributes.get("SR_Segment") is not None
+    s.topology = "TRIS"
+    # clearing removes everything again
+    bpy.context.view_layer.objects.active = src
+    assert "FINISHED" in bpy.ops.smart_retopo.segment_clear()
+    assert src.data.attributes.get("SR_Segment") is None and len(src.sr_segments) == 0
+    assert _snapshot(src)[:3] == before[:3]

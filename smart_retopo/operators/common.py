@@ -98,6 +98,18 @@ def validation_settings(s) -> va.ValidationSettings:
 
 
 # ---------------------------------------------------------------- input mesh
+def get_input_polys(obj, s):
+    """(TriMesh, poly_of_tri) of ``obj`` in object space, checked like ``get_input``."""
+    if obj is None or obj.type != "MESH":
+        raise ValueError("Select a mesh object.")
+    tm, pot = bb.mesh_to_trimesh(obj, use_evaluated=bool(s.use_modifiers))
+    if tm.n_tris == 0:
+        raise ValueError(f"'{obj.name}' has no faces.")
+    if not np.isfinite(tm.verts).all():
+        raise ValueError(f"'{obj.name}' contains invalid (NaN/Inf) vertex coordinates.")
+    return tm, pot
+
+
 def get_input(obj, s):
     """Triangulated input mesh of ``obj`` in object space."""
     if obj is None or obj.type != "MESH":
@@ -121,7 +133,8 @@ def importance_maps_to_object(obj, tm, importance):
 
 # --------------------------------------------------------------- result object
 def create_result_object(context, src, tm, name, importance=None, shading="FLAT",
-                         sharp_angle=0.61, topology="TRIS", replace=None, face_labels=None, polygons=None):
+                         sharp_angle=0.61, topology="TRIS", replace=None, face_labels=None, polygons=None,
+                         segment_labels=None):
     """New object next to ``src`` with identical transform, parent and collections."""
     if replace is not None:
         old_mesh = replace.data
@@ -147,6 +160,10 @@ def create_result_object(context, src, tm, name, importance=None, shading="FLAT"
     if face_labels is not None and len(face_labels) == len(me.polygons):
         attr = me.attributes.new(FACET_ATTRIBUTE, "INT", "FACE")
         attr.data.foreach_set("value", np.asarray(face_labels, dtype=np.int32))
+    if segment_labels is not None and len(segment_labels) == len(me.polygons):
+        # written before quads are joined: a joined quad keeps the value of one of its triangles
+        sattr = me.attributes.new("SR_Segment", "INT", "FACE")
+        sattr.data.foreach_set("value", np.asarray(segment_labels, dtype=np.int32))
     if topology == "QUADS" and polygons is None:
         bb.join_to_quads(me)
     bb.apply_shading(me, shading, sharp_angle)

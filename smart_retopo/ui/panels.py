@@ -136,6 +136,62 @@ class SMARTRETOPO_PT_quality(_Base, bpy.types.Panel):
         col.prop(s, "max_iterations")
 
 
+class SMARTRETOPO_UL_segments(bpy.types.UIList):
+    def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
+        row = layout.row(align=True)
+        sw = row.row()
+        sw.scale_x = 0.3
+        sw.prop(item, "color", text="", emboss=False)
+        row.prop(item, "name", text="", emboss=False)
+        row.label(text=f"{100 * item.area_share:.0f}%")
+        row.prop(item, "protected", text="", icon="LOCKED" if item.protected else "UNLOCKED", emboss=False)
+
+
+class SMARTRETOPO_PT_segments(_Base, bpy.types.Panel):
+    bl_label = "Segments"
+    bl_parent_id = "SMARTRETOPO_PT_main"
+    bl_options = {"DEFAULT_CLOSED"}
+
+    def draw_header(self, context):
+        self.layout.prop(context.scene.smart_retopo, "use_segments", text="")
+
+    def draw(self, context):
+        s = context.scene.smart_retopo
+        obj = context.active_object
+        col = self.layout.column()
+        row = col.row(align=True)
+        row.prop(s, "segment_count")
+        row.prop(s, "segment_detail", text="Detail")
+        row = col.row(align=True)
+        row.scale_y = 1.2
+        row.operator("smart_retopo.segment", icon="MOD_EXPLODE")
+        row.operator("smart_retopo.show_segments", text="", icon="COLOR")
+        if obj is None or obj.type != "MESH" or len(obj.sr_segments) == 0:
+            col.label(text="No segments on the active object.")
+            return
+        col.template_list("SMARTRETOPO_UL_segments", "", obj, "sr_segments", obj, "sr_segment_index", rows=5)
+        grid = col.grid_flow(columns=2, align=True)
+        grid.operator("smart_retopo.segment_select", text="Select", icon="RESTRICT_SELECT_OFF")
+        grid.operator("smart_retopo.segment_split", text="Split", icon="MOD_EDGESPLIT")
+        grid.operator("smart_retopo.segment_merge", text="Merge Selected", icon="AUTOMERGE_ON")
+        grid.operator("smart_retopo.segment_assign", text="Selection to New", icon="ADD")
+        idx = obj.sr_segment_index
+        if 0 <= idx < len(obj.sr_segments):
+            it = obj.sr_segments[idx]
+            box = col.box()
+            b = box.column()
+            b.prop(it, "kind")
+            b.prop(it, "protected")
+            b.prop(it, "detail_factor")
+            b.prop(it, "stylize_factor")
+            b.prop(it, "min_tris")
+            b.prop(it, "max_deviation")
+            b.label(text=f"{it.faces:,} faces, {100 * it.area_share:.1f}% of the surface")
+            b.label(text=f"Relevance {it.relevance:.2f}, silhouette {it.silhouette:.2f}, edges {it.edge_protection:.2f}")
+        col.prop(s, "segment_balance")
+        col.operator("smart_retopo.segment_clear", icon="X")
+
+
 class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
     bl_label = "Baking"
     bl_parent_id = "SMARTRETOPO_PT_main"
@@ -239,6 +295,12 @@ class SMARTRETOPO_PT_results(_Base, bpy.types.Panel):
         if sty:
             col.label(text=f"Flat facets: {sty['flat_facets']:,} "
                            f"({100 * sty['area_in_multi_triangle_facets']:.0f}% of area in multi-triangle facets)")
+        segr = rep.get("segments")
+        if segr:
+            devs = [r["p95_deviation_pct"] for r in segr["segments"] if r["p95_deviation_pct"] is not None]
+            if devs:
+                worst = max(segr["segments"], key=lambda r: r["p95_deviation_pct"] or 0.0)
+                col.label(text=f"{segr['count']} segments, largest deviation {max(devs):.3f}% ({worst['name']})")
         bake = rep.get("bake")
         if bake:
             col.label(text=f"Baked {len(bake['files'])} map(s), {bake['resolution']} px, "
@@ -305,6 +367,8 @@ classes = (
     SMARTRETOPO_PT_protection,
     SMARTRETOPO_PT_stylization,
     SMARTRETOPO_PT_quality,
+    SMARTRETOPO_UL_segments,
+    SMARTRETOPO_PT_segments,
     SMARTRETOPO_PT_bake,
     SMARTRETOPO_PT_actions,
     SMARTRETOPO_PT_results,

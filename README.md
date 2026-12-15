@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5, Version 0.6.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Version 0.7.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.6.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.7.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -48,12 +48,62 @@ Deinstallieren: *Preferences → Get Extensions → SmartRetopo → Uninstall*.
 8. **Compare With Original**: misst Abweichungen und vergleicht mit Blenders
    Decimate-Modifier bei **gleicher** Dreieckszahl. Die Tabelle steht im
    Panel *Results*, ausführlich im Text-Editor unter `SmartRetopo_Report`.
-9. Optional **Bake Detail Maps**: Normal-, AO-, Curvature- und Edge-Wear-Map
+9. Optional vorher **Segment Mesh** (Panel *Segments*): zerlegt die Figur in
+   Bauteile, die du schützen und gewichten kannst (siehe unten).
+10. Optional **Bake Detail Maps**: Normal-, AO-, Curvature- und Edge-Wear-Map
    als PNG (siehe unten).
-10. **Export FBX**: exportiert das aktive Objekt für Unreal Engine.
+11. **Export FBX**: exportiert das aktive Objekt für Unreal Engine.
 
 Lange Berechnungen zeigen einen Fortschrittsbalken in der Statusleiste und
 lassen sich mit **ESC** abbrechen. Alle Aktionen unterstützen Undo (Strg+Z).
+
+## Segmente (neu in 0.7.0)
+
+![Luchsspäher: automatisch erkannte Segmente](docs/images/segments_luchsspaeher.jpg)
+*Automatische Segmente des Luchsspähers (ohne KI, 2 Sekunden). Kopf mit Kapuze
+und Umhang, Arme, Dolch, Rock, Schwanz, Ober- und Unterschenkel sind getrennt.*
+
+Im Panel **Segments** auf **Segment Mesh** klicken. SmartRetopo erkennt die
+Bauteile aus der Form: konkave Falten, Sprünge in der Dicke, Normalenwechsel
+und (falls vorhanden) UV-Nähte als schwacher Hinweis. Die Segmente sind nur
+eine Zuordnung der Flächen; das Mesh wird nicht zerlegt.
+
+* **Anzeigen:** Farbsymbol neben *Segment Mesh* (Solid-Ansicht, Attributfarben).
+* **Liste:** Name, Flächenanteil, Schloss = geschützt. Darunter die
+  Eigenschaften des gewählten Segments: Art (Vorschlag: Kopf, Waffe, Stoff,
+  Gliedmaße, Accessoire), Schutz, Detailfaktor, Stilisierungsfaktor,
+  Mindestanzahl Dreiecke, maximale Abweichung.
+* **Bearbeiten:** *Select* (Flächen im Edit Mode auswählen), *Split* (Segment
+  an seiner deutlichsten Falte teilen), *Merge Selected* (alle Segmente mit
+  ausgewählten Flächen vereinen), *Selection to New* (Auswahl wird neues
+  Segment), *Clear Segments*. Alles mit Undo.
+* **Optimize Mesh** nutzt die Segmente, solange das Häkchen im Panelkopf an ist:
+  geschützte Segmente und Detailfaktoren wirken auf die Reduktion, jedes
+  Segment behält eine Mindestanzahl, Segmente werden an ihren Grenzen nicht
+  eingeschnürt, und ein zweiter Durchlauf gibt Segmenten mit großer
+  Abweichung mehr Dreiecke. Das Ergebnis trägt dieselben Segmente; der Bericht
+  zeigt Budget, Dreiecke und Abweichung pro Segment.
+
+**Gemessen** an beiden Figuren (3.000/5.000/8.000 Dreiecke, ohne eigene
+Einstellungen, Details: [docs/SEGMENTATION.md](docs/SEGMENTATION.md)):
+
+* Das ungenaueste Segment wird um 0–16 % genauer, die mittlere Abweichung
+  (Chamfer) bleibt praktisch gleich (0–1,2 % höher). Der Hausdorff-Abstand ist fünfmal gleich
+  oder besser (Hauptmann, 5.000: 0,36 statt 0,51 %), einmal etwas schlechter
+  (Hauptmann, 3.000: 0,68 statt 0,65 %).
+* Optimieren dauert mit Segmenten etwa doppelt so lange (zwei Durchläufe).
+  *Balance Segment Budgets* schaltet den zweiten Durchlauf ab (diese
+  Variante habe ich nicht eigens gemessen).
+* Der Hauptnutzen ist die **Kontrolle**: Kopf schützen, Umhang stärker
+  reduzieren, eine Waffe mit Mindestanzahl absichern.
+
+**Grenzen:** Die Arten sind Regeln, keine Erkennung: Das Schwert des
+Hauptmanns wird als eigenes Segment gefunden, aber nicht als „Waffe“
+bezeichnet; Kopf, Kapuze und Umhang des Luchses landen in einem Segment
+(mit *Split* trennbar). Budgets pro Segment gibt es nur in *Smart Reduction*;
+*Stylized Low Poly* nutzt den Stilisierungsfaktor, *Rebuild Topology*
+überträgt und misst die Segmente nur. Multi-View-Bildsegmentierung und
+neuronale Modelle sind nicht eingebaut (siehe [Plan](docs/SEGMENTIERUNG_PLAN.md)).
 
 ## Bake Detail Maps (neu in 0.5.0)
 
@@ -224,6 +274,7 @@ Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28
 | **Rebuild Topology** (Phase 3): adaptives, kantenerhaltendes Remeshing (Split/Collapse/Flip/Relax), Dichte nach Importance Map und Krümmung, sichere Projektion aufs Original, Anpassung an die Originaloberfläche; Quads über zusammengefügte Dreiecke oder QuadriFlow | ✅ implementiert (0.4.0), siehe [Messwerte](docs/REBUILD.md) |
 | **Stylized Low Poly** (Phase 4): Detailfilter (Falten, Unebenheiten), Erkennung ebener Facetten, facettenorientierte Reduktion, Abflachen der Facetten, Schutz wichtiger Bereiche | ✅ implementiert (0.3.0), siehe [Messwerte](docs/STYLIZED.md) |
 | **Bake Detail Maps** (Phase 5): automatische UVs (xatlas), Tangent-Space Normal Map (DirectX/OpenGL), AO, Curvature Map, Edge Wear Mask; 256–2048 px; PNG-Export; Vorschau-Material | ✅ implementiert (0.5.0), siehe [Messwerte](docs/BAKING.md). Getestet nur im Hintergrundmodus, nicht in der Blender-Oberfläche |
+| **Segmente** (ohne KI): automatische Bauteile, Farbanzeige, Auswählen/Trennen/Zusammenführen/Neu/Schützen, Eigenschaften pro Segment, Mindestanzahl, fehlerausgleichendes Budget, keine Einschnürung an Grenzen, Bericht pro Segment | ✅ implementiert (0.7.0), siehe [Messwerte](docs/SEGMENTATION.md). Budget nur in Smart Reduction; Multi-View-Bildsegmentierung nicht umgesetzt |
 | KI-Segmentierung (Phase 6) | ❌ nicht implementiert. Die Architektur ist vorbereitet (ein weiteres Signal in der Importance Map) |
 | Vergleich mehrerer unterschiedlicher Parameter-Sätze (Phase 2) | ⚠️ teilweise: es werden mehrere Dreieckszahlen verglichen, nicht verschiedene Schutz-Gewichtungen |
 
@@ -295,13 +346,14 @@ ungetestet.
 
 ```bash
 pip install bpy==5.3.1 pytest      # Blender als Python-Modul (Python 3.13)
-python -m pytest tests/            # 31 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
+python -m pytest tests/            # 40 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
 python scripts/build_zip.py        # → dist/smart_retopo-<version>.zip
 python scripts/benchmark.py        # → docs/BENCHMARK.md (ca. 20 Minuten, nimmt *.fbx im Hauptordner mit)
 python scripts/head_eval.py        # → docs/BENCHMARK_KOPF.md
 python scripts/stylized_eval.py    # → docs/STYLIZED.md (Stylized Low Poly, ca. 15 Minuten)
 python scripts/rebuild_eval.py     # → docs/REBUILD.md (Rebuild Topology, ca. 20 Minuten)
 python scripts/bake_eval.py        # → docs/BAKING.md (Baking, ca. 8 Minuten)
+python scripts/segment_eval.py     # → docs/SEGMENTATION.md (Segmente, ca. 10 Minuten)
 python scripts/render_comparison.py ...   # Vergleichsbilder (Cycles, siehe Kopf der Datei)
 ```
 
@@ -313,6 +365,7 @@ Weitere Dokumentation:
 [Stylized Low Poly](docs/STYLIZED.md) ·
 [Rebuild Topology](docs/REBUILD.md) ·
 [Baking](docs/BAKING.md) ·
+[Segmente – Messwerte](docs/SEGMENTATION.md) ·
 [Segmentierung – Plan](docs/SEGMENTIERUNG_PLAN.md)
 
 Lizenz: GPL-3.0-or-later (erforderlich für Blender-Add-ons, die `bpy` verwenden).

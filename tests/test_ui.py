@@ -22,7 +22,7 @@ class FakeLayout:
     def _child(self, *a, **k):
         return FakeLayout(self.log)
 
-    row = column = box = split = _child
+    row = column = box = split = grid_flow = _child
 
     def prop(self, data, name, **kw):
         assert name in data.bl_rna.properties, f"property '{name}' missing on {data}"
@@ -41,6 +41,11 @@ class FakeLayout:
     def separator(self, **kw):
         pass
 
+    def template_list(self, listtype, list_id, data, propname, active_data, active_prop, **kw):
+        assert propname in data.bl_rna.properties, f"collection '{propname}' missing on {data}"
+        assert active_prop in active_data.bl_rna.properties
+        self.log.append(("list", listtype))
+
 
 def _panel_classes():
     for name, mod in sys.modules.items():
@@ -53,6 +58,8 @@ def _draw_all():
     log = []
     ctx = bpy.context
     for cls in _panel_classes():
+        if not hasattr(cls, "draw"):  # UI lists are drawn by template_list
+            continue
         panel = types.SimpleNamespace(layout=FakeLayout(log))
         if hasattr(cls, "draw_header"):
             cls.draw_header(panel, ctx)
@@ -100,3 +107,18 @@ def test_every_property_has_a_tooltip(addon):  # noqa: F811
         if p.identifier in ("rna_type", "name"):
             continue
         assert p.description.strip(), f"no tooltip for {p.identifier}"
+
+
+def test_segments_panel_draws_list(addon):  # noqa: F811
+    models.reset_scene()
+    o = models.ai_creature(voxel=0.04)
+    bpy.context.view_layer.objects.active = o
+    log = _draw_all()
+    assert ("label", "No segments on the active object.") in log
+    assert "FINISHED" in bpy.ops.smart_retopo.segment()
+    log = _draw_all()
+    assert ("list", "SMARTRETOPO_UL_segments") in log
+    names = {n for k, n in log if k == "op"}
+    for op in ("smart_retopo.segment_select", "smart_retopo.segment_split", "smart_retopo.segment_merge",
+               "smart_retopo.segment_assign", "smart_retopo.segment_clear"):
+        assert op in names

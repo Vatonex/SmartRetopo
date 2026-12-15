@@ -42,6 +42,7 @@ class AnalysisResult:
     filtered_normals: np.ndarray
     edge_convex: np.ndarray
     timings: dict
+    thickness: np.ndarray | None = None    # (n,) shape diameter per vertex (inf = none found)
 
 
 def mesh_statistics(mesh: TriMesh):
@@ -102,6 +103,7 @@ def analyze(mesh: TriMesh, settings: AnalysisSettings | None = None):
     timings["silhouette"] = time.perf_counter() - t
 
     thin_s = None
+    th = None
     if s.compute_thickness:
         yield 0.65, "Thin geometry"
         t = time.perf_counter()
@@ -147,6 +149,7 @@ def analyze(mesh: TriMesh, settings: AnalysisSettings | None = None):
         filtered_normals=feat["filtered_normals"],
         edge_convex=feat["convex"],
         timings=timings,
+        thickness=th,
     )
 
 

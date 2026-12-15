@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import bpy
+import numpy as np
 from bpy.props import BoolProperty
 
 from ..backends import blender_backend as bb
@@ -10,6 +11,7 @@ from ..core import optimization_loop as ol
 from ..properties import IMPLEMENTED_MODES
 from ..utils import logging as slog
 from . import common
+from . import segments as segments_op
 from .report import write_text_report
 
 
@@ -50,7 +52,7 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
         if src.get(common.RESULT_SOURCE_KEY):
             raise ValueError("The active object is already a SmartRetopo result. Select the original model.")
         self._src_name = src.name
-        tm = common.get_input(src, s)
+        tm, pot = common.get_input_polys(src, s)
         manual = None
         if s.use_manual_importance:
             manual = bb.read_vertex_group(src, bb.IMPORTANCE_GROUP)
@@ -63,6 +65,13 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
                                  "'Use Modifiers'.")
         self._tm = tm
         self._settings = common.optimize_settings(s, tm.n_tris, preview=self.preview)
+        self._segments = None
+        if s.use_segments:
+            seg = segments_op.segmentation_for_mesh(src, tm, pot)
+            if seg is not None:
+                self._settings.segmentation = seg
+                self._settings.segment_iterations = 1 if (s.segment_balance and not self.preview) else 0
+                self._segments = seg
         slog.info(f"Optimizing '{src.name}': {tm.n_tris} -> target {self._settings.simplify.target_tris} triangles")
         quad = None
         if s.mode == "REBUILD_TOPOLOGY" and s.topology == "QUADS" and s.quad_method == "QUADRIFLOW":
@@ -83,10 +92,22 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
         else:
             name = f"{src.name}_SR"
             replace = None
+        seg_poly = None
+        if res.segment_labels is not None and self._segments is not None:
+            seg_poly = res.segment_labels
+            if res.polygons is not None:   # QuadriFlow quads: label of the polygon's first triangle
+                pot = np.repeat(np.arange(len(res.polygons)), [len(p) - 2 for p in res.polygons])
+                seg_poly = segments_op.tri_to_poly_labels(seg_poly, pot, len(res.polygons))
         obj = common.create_result_object(
             context, src, res.mesh, name, importance=imp, shading=s.shading,
             sharp_angle=s.sharp_edge_threshold, topology=s.topology, replace=replace,
-            face_labels=res.face_labels, polygons=res.polygons)
+            face_labels=res.face_labels, polygons=res.polygons, segment_labels=seg_poly)
+        if seg_poly is not None:
+            pl = segments_op.read_poly_labels(obj)
+            if pl is not None:
+                segs = segments_op._measure(res.mesh, res.segment_labels,
+                                            [type(x)(**x.__dict__) for x in self._segments.segments])
+                segments_op.write_segmentation(obj, pl, segs)
         if self.preview:
             obj["smart_retopo_preview"] = True
             obj.display_type = "WIRE"
@@ -111,6 +132,7 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
             "warnings": res.warnings,
             "stylization": res.stylization,
             "rebuild": res.rebuild,
+            "segments": res.segments,
             "validated": res.chosen.metrics is not None,
             "metrics": res.chosen.metrics,
             "candidates": [

@@ -23,6 +23,8 @@ import numpy as np
 
 from . import mesh_analysis as ma
 from . import remeshing as rm
+from . import segment_budget as sb
+from . import segmentation as sg
 from . import simplification as sp
 from . import stylization as st
 from .projection import SurfaceProjector
@@ -47,6 +49,9 @@ class OptimizeSettings:
     quality: QualitySettings = field(default_factory=QualitySettings)
     stylize: st.StylizeSettings | None = None   # set -> Stylized Low Poly mode
     rebuild: rm.RemeshSettings | None = None    # set -> Rebuild Topology mode
+    segmentation: object | None = None          # sg.Segmentation of the input -> per-segment budgets
+    segment_slack: float = 0.1                  # segments may end this much below their budget
+    segment_iterations: int = 1                 # 1 = second pass with error-balanced segment budgets
 
 
 @dataclass
@@ -72,6 +77,8 @@ class OptimizeResult:
     stylization: dict | None = None            # stylized: measured facet statistics
     polygons: list | None = None               # rebuild with QuadriFlow: quad faces (mesh = triangulated)
     rebuild: dict | None = None                # rebuild: measured remesh statistics
+    segment_labels: np.ndarray | None = None   # segment of every output triangle
+    segments: dict | None = None               # per-segment budget / result / deviation report
 
 
 def check_thresholds(m: dict, q: QualitySettings, max_dev_pct: float | None = None):
@@ -134,11 +141,43 @@ def _not_reached_warning(sres, target):
             "Reduction was limited to protect quality.")
 
 
+def _segment_report(seg, labels_out, budgets, deviation):
+    rows = []
+    counts = np.bincount(labels_out, minlength=seg.count) if labels_out is not None else None
+    for i, s_ in enumerate(seg.segments):
+        rows.append({"id": i, "name": s_.name, "kind": s_.kind, "area_share": s_.area_share,
+                     "input_triangles": s_.faces,
+                     "budget": int(budgets[i]) if budgets is not None else None,
+                     "triangles": int(counts[i]) if counts is not None else None,
+                     "p95_deviation_pct": float(deviation[i]) if deviation is not None else None,
+                     "max_deviation_pct": s_.max_deviation, "protected": s_.protected})
+    return {"count": seg.count, "budgets_applied": budgets is not None, "segments": rows}
+
+
+def _transfer_segments(mesh, seg, result_mesh):
+    """Segment labels for a result that was not built by the segment-aware QEM."""
+    if result_mesh is None or result_mesh.n_tris == 0:
+        return None
+    return sg.transfer_labels(mesh, seg.labels, result_mesh)
+
+
 def optimize(mesh, settings: OptimizeSettings, manual_importance=None, quad_remesher=None):
-    if settings.stylize is not None:
-        return (yield from optimize_stylized(mesh, settings, manual_importance))
-    if settings.rebuild is not None:
-        return (yield from optimize_rebuild(mesh, settings, manual_importance, quad_remesher))
+    seg = settings.segmentation
+    if seg is not None and len(seg.labels) != mesh.n_tris:
+        raise ValueError("The segmentation does not match the mesh (triangle count differs). Segment again.")
+    if settings.stylize is not None or settings.rebuild is not None:
+        if settings.stylize is not None:
+            res = yield from optimize_stylized(mesh, settings, manual_importance)
+        else:
+            res = yield from optimize_rebuild(mesh, settings, manual_importance, quad_remesher)
+        if seg is not None:
+            yield 0.99, "Transferring segments"
+            res.segment_labels = _transfer_segments(mesh, seg, res.mesh)
+            dev = sb.segment_deviation(mesh, seg.labels, res.mesh)
+            res.segments = _segment_report(seg, res.segment_labels, None, dev)
+            res.warnings.append("Segment budgets are applied in Smart Reduction only; in this mode the "
+                                "segments are transferred to the result and measured.")
+        return res
     t0 = time.perf_counter()
     warnings = []
 
@@ -150,13 +189,33 @@ def optimize(mesh, settings: OptimizeSettings, manual_importance=None, quad_reme
     simp = settings.simplify
     target = max(int(simp.target_tris), 4)
     simp.checkpoints = _checkpoints(target, q, mesh.n_tris)
-    gen = sp.simplify(mesh, importance, analysis.edge_feature, simp)
-    try:
-        while True:
-            f, msg = next(gen)
-            yield 0.2 + 0.5 * f, msg
-    except StopIteration as stop:
-        sres = stop.value
+    seg_arg = None
+    budgets = None
+    if seg is not None:
+        det, prot, _vl = sb.vertex_factors(mesh, seg)
+        importance = np.clip(importance * det + 0.5 * prot, 0.0, 1.0)
+        seg_arg = (seg.labels, sb.floors(seg))
+    # pass 1: QEM with segment floors; pass 2: error-balanced segment budgets
+    passes = 2 if (seg is not None and settings.segment_iterations > 0) else 1
+    deviation = None
+    for pas in range(passes):
+        if pas == 1:
+            simp.checkpoints = _checkpoints(target, q, mesh.n_tris)
+        gen = sp.simplify(mesh, importance, analysis.edge_feature, simp, segments=seg_arg)
+        lo, hi = 0.2 + 0.5 * pas / passes, 0.2 + 0.5 * (pas + 1) / passes
+        try:
+            while True:
+                f, msg = next(gen)
+                yield lo + (hi - lo) * f, (f"[segment pass {pas + 1}] " if passes > 1 else "") + msg
+        except StopIteration as stop:
+            sres = stop.value
+        if pas == passes - 1:
+            break
+        yield hi, "Measuring segments"
+        deviation = sb.segment_deviation(mesh, seg.labels, sres.mesh)
+        budgets, bw = sb.balance(seg, sres.segment_tris, deviation, sres.mesh.n_tris)
+        warnings.extend(bw)
+        seg_arg = (seg.labels, np.floor(budgets * (1.0 - settings.segment_slack)).astype(np.int64))
     if not sres.reached_target:
         warnings.append(_not_reached_warning(sres, target))
 
@@ -166,11 +225,24 @@ def optimize(mesh, settings: OptimizeSettings, manual_importance=None, quad_reme
         tm, src = sres.snapshots[c]
         cands.append((c, tm, src))
 
+    def finish_result(idx, tried_list, chosen_c):
+        tm_out = cands[idx][1]
+        res = OptimizeResult(tm_out, cands[idx][2], analysis, sres, tried_list, chosen_c, warnings,
+                             time.perf_counter() - t0)
+        if seg is not None:
+            res.segment_labels = seg.labels[tm_out.source_face]
+            dev = sb.segment_deviation(mesh, seg.labels, tm_out)
+            res.segments = _segment_report(seg, res.segment_labels, budgets, dev)
+            over = [s_.name for s_, d in zip(seg.segments, dev) if d > s_.max_deviation]
+            if over:
+                warnings.append("Segments above their maximum deviation: " + ", ".join(over)
+                                + ". Raise the target or the segment's detail factor.")
+        return res
+
     if not q.enabled:
         ch = Candidate(target, cands[0][1].n_tris, None, None, [])
         yield 1.0, "Done"
-        return OptimizeResult(cands[0][1], cands[0][2], analysis, sres, [ch], ch, warnings,
-                              time.perf_counter() - t0)
+        return finish_result(0, [ch], ch)
 
     # ---- validation loop (0.7 .. 1.0)
     cache = {}
@@ -201,8 +273,7 @@ def optimize(mesh, settings: OptimizeSettings, manual_importance=None, quad_reme
     elif chosen_idx > 0:
         warnings.append(f"Triangle count raised from {target} to {chosen.triangles} to meet the quality thresholds.")
     yield 1.0, "Done"
-    return OptimizeResult(cands[chosen_idx][1], cands[chosen_idx][2], analysis, sres, tried, chosen, warnings,
-                          time.perf_counter() - t0)
+    return finish_result(chosen_idx, tried, chosen)
 
 
 # ------------------------------------------------------------ stylized mode
@@ -233,6 +304,11 @@ def optimize_stylized(mesh, settings: OptimizeSettings, manual_importance=None):
     yield 0.15, "Removing small surface details"
     t = time.perf_counter()
     protect = st.protection(sty, importance)
+    sf_v = None
+    if settings.segmentation is not None:
+        # per-segment stylization factor: 0 = keep the segment as it is, 2 = twice as strong
+        sf_v = sb.vertex_stylize(mesh, settings.segmentation)
+        protect = np.clip(1.0 - (1.0 - protect) * sf_v, 0.0, 1.0)
     verts = st.remove_small_details(mesh, sty.detail_scale * diag, sty.small_detail_removal, protect)
     filtered = TriMesh(verts, mesh.tris, mesh.tri_material)
     timings["detail_removal"] = time.perf_counter() - t
@@ -261,6 +337,8 @@ def optimize_stylized(mesh, settings: OptimizeSettings, manual_importance=None):
     t = time.perf_counter()
     k = st.facet_count_for_target(target, sty.facet_strength)
     mid_prot = st.protection(sty, mid_imp)
+    if sf_v is not None:
+        mid_prot = np.clip(1.0 - (1.0 - mid_prot) * sf_v[mid_src], 0.0, 1.0)
     face_prot = mid_prot[mid.tris].mean(axis=1)
     facets = st.segment_facets(mid, k, 1.0 + 15.0 * face_prot, sty.vsa_iterations)
     timings["facet_segmentation"] = time.perf_counter() - t
