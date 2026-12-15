@@ -136,6 +136,42 @@ class SMARTRETOPO_PT_quality(_Base, bpy.types.Panel):
         col.prop(s, "max_iterations")
 
 
+class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
+    bl_label = "Baking"
+    bl_parent_id = "SMARTRETOPO_PT_main"
+    bl_options = {"DEFAULT_CLOSED"}
+
+    def draw(self, context):
+        s = context.scene.smart_retopo
+        col = self.layout.column()
+        col.prop(s, "bake_resolution")
+        row = col.row(align=True)
+        row.prop(s, "bake_normal")
+        row.prop(s, "bake_ao")
+        row = col.row(align=True)
+        row.prop(s, "bake_curvature")
+        row.prop(s, "bake_edge_wear")
+        sub = col.column()
+        sub.active = s.bake_normal
+        sub.prop(s, "normal_format")
+        sub = col.column()
+        sub.active = s.bake_curvature or s.bake_edge_wear
+        sub.prop(s, "curvature_source")
+        if s.curvature_source == "LOW":
+            sub.prop(s, "wear_edge_angle")
+            sub.prop(s, "wear_width")
+        sub = col.column()
+        sub.active = s.bake_normal or s.bake_ao or s.curvature_source == "HIGH"
+        sub.prop(s, "bake_ray_distance")
+        sub = col.column()
+        sub.active = s.bake_ao
+        sub.prop(s, "ao_distance")
+        sub.prop(s, "ao_samples")
+        col.prop(s, "uv_method")
+        col.prop(s, "recreate_uvs")
+        col.prop(s, "bake_output_dir")
+
+
 class SMARTRETOPO_PT_actions(_Base, bpy.types.Panel):
     bl_label = "Actions"
     bl_parent_id = "SMARTRETOPO_PT_main"
@@ -159,9 +195,7 @@ class SMARTRETOPO_PT_actions(_Base, bpy.types.Panel):
         col.prop(s, "keep_decimate_object")
         col.prop(s, "hide_original")
         col.separator()
-        sub = col.row()
-        sub.enabled = False
-        sub.label(text="Bake Detail Maps (phase 5, not implemented)", icon="TEXTURE")
+        col.operator("smart_retopo.bake", icon="TEXTURE")
         col.operator("smart_retopo.export_fbx", icon="EXPORT")
 
 
@@ -204,6 +238,10 @@ class SMARTRETOPO_PT_results(_Base, bpy.types.Panel):
         if sty:
             col.label(text=f"Flat facets: {sty['flat_facets']:,} "
                            f"({100 * sty['area_in_multi_triangle_facets']:.0f}% of area in multi-triangle facets)")
+        bake = rep.get("bake")
+        if bake:
+            col.label(text=f"Baked {len(bake['files'])} map(s), {bake['resolution']} px, "
+                           f"{bake['seconds']['total']:.1f}s", icon="TEXTURE")
         m = rep.get("metrics")
         if not m:
             col.label(text="Quality not validated.")
@@ -266,6 +304,7 @@ classes = (
     SMARTRETOPO_PT_protection,
     SMARTRETOPO_PT_stylization,
     SMARTRETOPO_PT_quality,
+    SMARTRETOPO_PT_bake,
     SMARTRETOPO_PT_actions,
     SMARTRETOPO_PT_results,
 )

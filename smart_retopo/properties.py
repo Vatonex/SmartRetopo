@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 
 from . import presets_io
 from .ui.tooltips import tip
@@ -29,6 +29,16 @@ def _on_preset(self, context):
 def _factor(name, default, key):
     return FloatProperty(name=name, description=tip(key), default=default, min=0.0, max=1.0,
                          subtype="FACTOR")
+
+
+def _dir_property(name, default, key):
+    # Blender 4.5+ warns about "//" unless the property declares blend-relative support;
+    # older versions do not know this option
+    kw = dict(name=name, description=tip(key), default=default, subtype="DIR_PATH")
+    try:
+        return StringProperty(options={"PATH_SUPPORTS_BLEND_RELATIVE"}, **kw)
+    except TypeError:
+        return StringProperty(**kw)
 
 
 class SmartRetopoSettings(bpy.types.PropertyGroup):
@@ -111,6 +121,39 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     hide_original: BoolProperty(name="Hide Original", description=tip("hide_original"), default=True)
     keep_decimate_object: BoolProperty(name="Keep Decimate Comparison Object",
                                        description=tip("keep_decimate_object"), default=True)
+
+    # ---- baking (phase 5)
+    bake_resolution: EnumProperty(
+        name="Texture Size", description=tip("bake_resolution"),
+        items=[("256", "256 x 256", ""), ("512", "512 x 512", ""), ("1024", "1024 x 1024", ""),
+               ("2048", "2048 x 2048", "")], default="1024")
+    bake_normal: BoolProperty(name="Normal Map", description=tip("bake_normal"), default=True)
+    bake_ao: BoolProperty(name="Ambient Occlusion", description=tip("bake_ao"), default=True)
+    bake_curvature: BoolProperty(name="Curvature Map", description=tip("bake_curvature"), default=True)
+    bake_edge_wear: BoolProperty(name="Edge Wear Mask", description=tip("bake_edge_wear"), default=True)
+    normal_format: EnumProperty(
+        name="Normal Format", description=tip("normal_format"),
+        items=[("DIRECTX", "DirectX (Unreal)", tip("normal_directx")),
+               ("OPENGL", "OpenGL (Blender, Unity)", tip("normal_opengl"))], default="DIRECTX")
+    curvature_source: EnumProperty(
+        name="Edge Source", description=tip("curvature_source"),
+        items=[("LOW", "Result Edges", tip("curvature_low")),
+               ("HIGH", "Original Surface", tip("curvature_high"))], default="LOW")
+    wear_edge_angle: FloatProperty(name="Wear Edge Angle", description=tip("wear_edge_angle"),
+                                   default=0.5236, min=0.0873, max=2.0944, subtype="ANGLE")
+    wear_width: FloatProperty(name="Wear Width", description=tip("wear_width"), default=0.6, min=0.05,
+                              max=5.0, precision=2, subtype="PERCENTAGE")
+    bake_ray_distance: FloatProperty(name="Ray Distance", description=tip("bake_ray_distance"), default=2.0,
+                                     min=0.05, max=20.0, precision=2, subtype="PERCENTAGE")
+    ao_distance: FloatProperty(name="AO Distance", description=tip("ao_distance"), default=20.0, min=0.5,
+                               max=100.0, precision=1, subtype="PERCENTAGE")
+    ao_samples: IntProperty(name="AO Samples", description=tip("ao_samples"), default=64, min=4, max=1024)
+    uv_method: EnumProperty(
+        name="UV Method", description=tip("uv_method"),
+        items=[("SMART", "Smart UV Project", tip("uv_smart")),
+               ("CHARTS", "Planar Charts (fewer seams)", tip("uv_charts"))], default="SMART")
+    recreate_uvs: BoolProperty(name="Recreate UVs", description=tip("recreate_uvs"), default=False)
+    bake_output_dir: _dir_property("Output Folder", "//SmartRetopo_Bake/", "bake_output_dir")
 
 
 def register():

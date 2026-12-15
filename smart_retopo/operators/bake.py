@@ -1,0 +1,91 @@
+"""Bake Detail Maps: normal, AO, curvature and edge wear from the original onto a result."""
+
+from __future__ import annotations
+
+import os
+
+import bpy
+
+from ..backends import bake_backend as bk
+from ..backends import blender_backend as bb
+from ..utils import logging as slog
+from . import common
+from .compare import _result_and_source
+from .report import write_text_report
+
+
+def _output_dir(path):
+    if path.startswith("//") and not bpy.data.filepath:
+        raise ValueError("Save the .blend file first, or choose an absolute output folder for the baked maps.")
+    out = bpy.path.abspath(path)
+    if not out:
+        raise ValueError("Choose an output folder for the baked maps.")
+    return os.path.normpath(out)
+
+
+def bake_settings(s, base_name, output_dir) -> bk.BakeSettings:
+    maps = tuple(m for m, on in (("normal", s.bake_normal), ("ao", s.bake_ao), ("curvature", s.bake_curvature),
+                                 ("edge_wear", s.bake_edge_wear)) if on)
+    res = int(s.bake_resolution)
+    return bk.BakeSettings(
+        resolution=res, maps=maps, normal_format=s.normal_format,
+        ray_distance=s.bake_ray_distance / 100.0, ao_distance=s.ao_distance / 100.0, ao_samples=s.ao_samples,
+        curvature_source=s.curvature_source, edge_angle_deg=float(s.wear_edge_angle) * 57.29577951308232,
+        edge_width=s.wear_width / 100.0, uv_method=s.uv_method, recreate_uvs=s.recreate_uvs,
+        output_dir=output_dir, base_name=base_name, margin_px=max(2, res // 512))
+
+
+class SMARTRETOPO_OT_bake(common.JobOperatorMixin, bpy.types.Operator):
+    """Bake normal, ambient occlusion, curvature and edge wear maps from the original onto the active result. Creates UVs if needed. The original is not modified"""
+
+    bl_idname = "smart_retopo.bake"
+    bl_label = "Bake Detail Maps"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        o = context.active_object
+        return o is not None and o.type == "MESH" and context.mode == "OBJECT"
+
+    def make_job(self, context):
+        s = context.scene.smart_retopo
+        res_obj, src = _result_and_source(context)
+        bs = bake_settings(s, bpy.path.clean_name(res_obj.name), _output_dir(s.bake_output_dir))
+        if not bs.maps:
+            raise ValueError("Enable at least one map to bake.")
+        report = common.load_report(res_obj) or {}
+        use_mod = report.get("use_modifiers", s.use_modifiers)
+        high, _ = bb.mesh_to_trimesh(src, use_evaluated=bool(use_mod))
+        if high.n_tris == 0:
+            raise ValueError(f"'{src.name}' has no faces.")
+        self._res_name = res_obj.name
+        return bk.bake(context, res_obj, high, bs)
+
+    def finish(self, context, bake_report):
+        res_obj = bpy.data.objects.get(self._res_name)
+        if res_obj is None:
+            raise RuntimeError("The result object no longer exists.")
+        report = common.load_report(res_obj) or {}
+        if report.get("stylization") and "normal" in bake_report["files"]:
+            bake_report.setdefault("warnings", []).append(
+                "Stylized result: the normal map carries the rounded shading of the original and hides the "
+                "facets. For the faceted look use AO, curvature and edge wear without the normal map.")
+        report["bake"] = bake_report
+        common.store_report(res_obj, report)
+        write_text_report(res_obj, report)
+        sec = bake_report["seconds"]["total"]
+        n = len(bake_report["files"])
+        folder = os.path.dirname(next(iter(bake_report["files"].values())))
+        msg = f"Baked {n} map(s) at {bake_report['resolution']} px in {sec:.1f} s to {folder}"
+        uv = bake_report.get("uv", {})
+        if uv.get("created"):
+            msg += f"; new UVs: {uv['islands']} islands, {uv['coverage'] * 100:.0f}% of the texture used"
+        slog.info(msg)
+        for w in bake_report.get("warnings", []):
+            slog.warning(w)
+            self.report({"WARNING"}, w)
+        self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
+classes = (SMARTRETOPO_OT_bake,)

@@ -16,6 +16,7 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── analyze.py                Analyze Mesh / Show / Paint Importance Map
 │   ├── optimize.py               Optimize Mesh / Generate Preview
 │   ├── compare.py                Compare With Original (+ Decimate-Referenz)
+│   ├── bake.py                   Bake Detail Maps
 │   ├── export.py                 Export FBX
 │   ├── presets.py                Preset speichern/zurücksetzen
 │   └── report.py                 Textbericht „SmartRetopo_Report“
@@ -32,10 +33,13 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── remeshing.py              Rebuild Topology: adaptives, kantenerhaltendes Remeshing
 │   ├── projection.py             Sichere Projektion aufs Original, Anpassung an Oberflächenproben
 │   ├── validation.py             Qualitätsmetriken (Multi-View + Oberfläche)
+│   ├── uv_charts.py              UV-Aufteilung in ebene Scheiben („Planar Charts“), UV-Statistik
+│   ├── bake_maps.py              Curvature/Edge Wear: Kantenraster im UV-Raum, Krümmung des Originals
 │   └── optimization_loop.py      Analyse → Reduktion → Validierung → ggf. mehr Dreiecke
 ├── backends/
 │   ├── blender_backend.py        bpy ↔ NumPy, Decimate-Referenz, Quads, Shading
-│   └── quadriflow_backend.py     Blenders eingebautes QuadriFlow (reine Quads)
+│   ├── quadriflow_backend.py     Blenders eingebautes QuadriFlow (reine Quads)
+│   └── bake_backend.py           UVs, Cycles-Bakes (Normal, AO, Emission), Bilder, Bake-Material
 └── utils/logging.py              Konsole + Textblock „SmartRetopo_Log“
 
 tests/                            pytest (läuft mit dem bpy-Modul oder in Blender)
@@ -43,11 +47,12 @@ scripts/build_zip.py              baut dist/smart_retopo-<version>.zip
 scripts/benchmark.py              Vergleich mit Decimate → docs/BENCHMARK.md
 scripts/stylized_eval.py          Stylized Low Poly vs. Smart Reduction vs. Decimate → docs/STYLIZED.md
 scripts/rebuild_eval.py           Rebuild Topology vs. QuadriFlow vs. Smart Reduction vs. Decimate → docs/REBUILD.md
+scripts/bake_eval.py              Bake-Zeiten und UV-Statistik → docs/BAKING.md
 ```
 
-Abweichungen vom vorgeschlagenen Aufbau: `meshoptimizer_backend.py` und
-`bake.py` existieren noch nicht. Sie gehören zu späteren Phasen, und leere
-Platzhalterdateien sollten bewusst vermieden werden. `presets_io.py` und
+Abweichungen vom vorgeschlagenen Aufbau: `meshoptimizer_backend.py` existiert
+nicht (meshoptimizer bräuchte einen C++-Compiler beim Anwender, siehe
+Technische Analyse). Leere Platzhalterdateien wurden bewusst vermieden. `presets_io.py` und
 `operators/report.py` sind hinzugekommen.
 
 ## Datenfluss
@@ -185,3 +190,44 @@ das Ergebnis aufs Original. QuadriFlow verweigert die Meshy-Originale
 direkt („needs to be manifold“), das reduzierte Startnetz nimmt es an.
 QuadriFlow verteilt Quads gleichmäßig und folgt der Importance Map nicht.
 
+
+## Baking (`backends/bake_backend.py`, `core/bake_maps.py`, `core/uv_charts.py`)
+
+Ablauf von **Bake Detail Maps** (`operators/bake.py`, als Fortschritts-Generator):
+
+1. **UVs** (nur wenn keine vorhanden oder „Recreate UVs“): neue UV-Map `SR_UV`.
+   * *Smart UV Project* (Standard): `bpy.ops.uv.smart_project`.
+   * *Planar Charts*: VSA-Segmentierung (aus `stylization.py`) in etwa
+     `Dreiecke / 60` Bereiche. Jeder Bereich wird halbiert (BFS von den zwei
+     entferntesten Flächen aus), bis er eine Scheibe ist (Euler-Charakteristik
+     V − E + F = 1) und höchstens 5 % seiner Fläche mehr als 70° von der
+     mittleren Normale abweicht. Die Bereichsgrenzen werden vorübergehend als
+     Nähte markiert, dann `bpy.ops.uv.unwrap(method="CONFORMAL")`. Die
+     ursprünglichen Naht-Markierungen werden danach wiederhergestellt.
+   * Danach `bpy.ops.uv.pack_islands` mit Drehung, Form „Concave“ und einem
+     Abstand von etwa 4 Texeln. Gemessen werden genutzte Fläche, Inselzahl,
+     Texeldichte-Streuung und gespiegelte Dreiecke.
+2. **High-Poly-Seite:** eine temporäre Kopie des (ausgewerteten) Originals,
+   gleiche Weltmatrix. Das Original selbst wird nie angefasst.
+3. **Cycles-Bakes** `bpy.ops.object.bake(use_selected_to_active=True)`:
+   Normal (Tangent Space, `normal_g = NEG_Y` für DirectX), AO, bei der Quelle
+   „Original Surface“ zusätzlich Emission eines Farbattributs (R = Krümmung,
+   G = Edge Wear). Ray-Abstand und AO-Distanz sind relativ zur Modellgröße.
+   Während der Bakes (`_RenderState`) werden andere Objekte der Szene aus dem
+   Rendering genommen, das Low-Poly wirft keinen Schatten und keine indirekten
+   Strahlen (sonst verdunkelt es das AO), danach wird alles wiederhergestellt
+   (Engine, Samples, Welt, Sichtbarkeiten).
+4. **Kanten-Maps aus dem Ergebnis** (Standard, `bake_maps.rasterize_edge_maps`):
+   Kanten mit Diederwinkel ab „Wear Edge Angle“ erhalten eine Stärke (+ konvex,
+   − konkav, voll ab 30° darüber). Für jedes Dreieck werden die Texel in UV
+   gerastert, auf 3D zurückgerechnet und ihr Abstand zu den Kanten an den drei
+   Eckpunkten bestimmt. Ein Smoothstep-Abfall über „Wear Width“ ergibt Edge
+   Wear (nur konvex) und Curvature (0,5 ± Stärke). Danach wird um den
+   Bake-Rand in leere Texel erweitert.
+5. Bilder als 8-Bit-PNG (Non-Color) speichern, Material `SR_Bake_<Name>` mit
+   Bildknoten, Normal-Map-Knoten (bei DirectX wird G für die Vorschau in
+   Blender zurückgespiegelt) und AO × Grundfarbe.
+
+Der Job-Runner schließt beim Abbruch (ESC) den Generator. Dadurch läuft das
+`finally` des Bakes, und das temporäre Objekt wird entfernt. Ein einzelner
+Cycles-Bake ist nicht unterbrechbar.

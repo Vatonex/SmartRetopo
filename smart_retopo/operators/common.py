@@ -247,6 +247,8 @@ class JobOperatorMixin:
         wm.progress_end()
         if context.workspace:
             context.workspace.status_text_set(None)
+        if self._job is not None:
+            self._job.close()  # runs the job's cleanup (e.g. temporary bake objects) on ESC
         self._job = None
 
     def _finish_safe(self, context, result):

@@ -76,6 +76,21 @@ def write_text_report(obj, report):
         p95 = (sty.get("timings") or {}).get("detail_filter_p95_pct")
         if p95 is not None:
             out.append(f"  Deviation of the detail filter alone (p95): {p95:.3f}%")
+    bake = report.get("bake")
+    if bake:
+        out.append(f"Baked maps ({bake['resolution']} x {bake['resolution']} px, normal format "
+                   f"{bake['normal_format']}, edge source {bake['curvature_source']}):")
+        for name, path in bake["files"].items():
+            out.append(f"  {name:<10} {path}")
+        uv = bake.get("uv") or {}
+        if uv:
+            how = f"created ({uv.get('method')})" if uv.get("created") else "existing"
+            out.append(f"  UVs {how}: {uv['islands']} islands, {100 * uv['coverage']:.1f}% of the texture used, "
+                       f"texel density p5/p95 {uv['texel_ratio_p5']:.2f} / {uv['texel_ratio_p95']:.2f}")
+        for w in bake.get("warnings", []):
+            out.append(f"  WARNING: {w}")
+        secs = ", ".join(f"{k} {v:.1f}s" for k, v in bake["seconds"].items())
+        out.append(f"  Time: {secs}")
     if report.get("metrics"):
         out.append("Quality metrics (measured against the original):")
         out += _metrics_lines(report["metrics"])

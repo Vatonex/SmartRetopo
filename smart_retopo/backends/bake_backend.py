@@ -1,0 +1,531 @@
+"""Baking from the original (high-poly) onto a SmartRetopo result (low-poly).
+
+Everything here uses documented Blender operators and data API:
+
+* UVs: chart segmentation from ``core.uv_charts`` marked as seams, then
+  ``bpy.ops.uv.unwrap`` (conformal) and ``bpy.ops.uv.pack_islands``; or
+  Blender's ``bpy.ops.uv.smart_project``.
+* Normal / AO / high-poly curvature: Cycles ``bpy.ops.object.bake`` with
+  "selected to active" from a temporary copy of the original.
+* Low-poly curvature / edge wear: rasterised in NumPy (``core.bake_maps``).
+
+The original object is never modified: the high-poly side of the bake is a
+temporary object built from the original's (evaluated) mesh data and removed
+afterwards. Render settings that the bake changes are restored.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+
+import bmesh
+import bpy
+import numpy as np
+
+from ..core import bake_maps as bm_
+from ..core import uv_charts as uc
+from ..core.mesh_data import TriMesh
+from . import blender_backend as bb
+
+MAP_NAMES = ("normal", "ao", "curvature", "edge_wear")
+UV_NAME = "SR_UV"
+CURV_ATTRIBUTE = "SR_BakeCurvature"
+BAKE_MATERIAL_PREFIX = "SR_Bake_"
+
+
+@dataclass
+class BakeSettings:
+    resolution: int = 1024
+    maps: tuple = MAP_NAMES
+    normal_format: str = "DIRECTX"       # DIRECTX (Unreal) or OPENGL (Blender, Unity)
+    ray_distance: float = 0.02           # fraction of the bounding-box diagonal
+    ao_distance: float = 0.2             # fraction of the bounding-box diagonal
+    ao_samples: int = 64
+    curvature_source: str = "LOW"        # LOW (result edges) or HIGH (original surface)
+    edge_angle_deg: float = 30.0         # LOW: minimum dihedral angle of a wear edge
+    edge_width: float = 0.006            # LOW: band half width, fraction of the diagonal
+    feature_size: float = 0.01           # HIGH: curvature radius, fraction of the diagonal
+    curvature_contrast: float = 4.0      # HIGH
+    wear_threshold: float = 0.3
+    uv_method: str = "SMART"             # SMART or CHARTS
+    recreate_uvs: bool = False
+    output_dir: str = ""
+    base_name: str = "model"
+    margin_px: int = 4
+    warnings: list = field(default_factory=list)
+
+
+# ------------------------------------------------------------------ helpers
+class _Selection:
+    """Make objects selected/active for operators, restore afterwards."""
+
+    def __init__(self, context, selected, active):
+        self.context = context
+        self.selected = selected
+        self.active = active
+
+    def __enter__(self):
+        vl = self.context.view_layer
+        self.prev_sel = [o for o in vl.objects if o.select_get()]
+        self.prev_active = vl.objects.active
+        for o in self.prev_sel:
+            o.select_set(False)
+        for o in self.selected:
+            o.select_set(True)
+        vl.objects.active = self.active
+        return self
+
+    def __exit__(self, *exc):
+        vl = self.context.view_layer
+        for o in list(vl.objects):
+            if o.select_get():
+                o.select_set(False)
+        for o in self.prev_sel:
+            if o.name in vl.objects:
+                o.select_set(True)
+        if self.prev_active is not None and self.prev_active.name in vl.objects:
+            vl.objects.active = self.prev_active
+        return False
+
+
+def _ensure_material_nodes(mat):
+    if mat.node_tree is None:  # Blender < 5.0 creates materials without nodes
+        mat.use_nodes = True
+    return mat.node_tree
+
+
+def has_uvs(obj):
+    return len(obj.data.uv_layers) > 0
+
+
+def _uv_triangles(me):
+    """(m, 3) vertex indices, (m, 3, 2) UVs and (m,) polygon of every loop triangle."""
+    me.calc_loop_triangles()
+    m = len(me.loop_triangles)
+    tv = np.empty(m * 3, dtype=np.int64)
+    tl = np.empty(m * 3, dtype=np.int64)
+    tp = np.empty(m, dtype=np.int64)
+    me.loop_triangles.foreach_get("vertices", tv)
+    me.loop_triangles.foreach_get("loops", tl)
+    me.loop_triangles.foreach_get("polygon_index", tp)
+    uvl = me.uv_layers.active
+    uv = np.empty(len(me.loops) * 2, dtype=np.float64)
+    uvl.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    return tv.reshape(-1, 3), uv[tl.reshape(-1, 3)], tp
+
+
+def _verts(me):
+    co = np.empty(len(me.vertices) * 3, dtype=np.float64)
+    me.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3)
+
+
+def uv_layout_stats(obj):
+    """Measured layout quality of the active UV map of ``obj``."""
+    me = obj.data
+    tv, uvt, _ = _uv_triangles(me)
+    v = _verts(me)
+    a3 = 0.5 * np.linalg.norm(np.cross(v[tv[:, 1]] - v[tv[:, 0]], v[tv[:, 2]] - v[tv[:, 0]]), axis=1)
+    stats = uc.uv_layout_stats(uvt, a3)
+    bmh = bmesh.new()
+    try:
+        bmh.from_mesh(me)
+        uv_layer = bmh.loops.layers.uv.active
+        stats["islands"] = _count_uv_islands(bmh, uv_layer)
+    finally:
+        bmh.free()
+    return stats
+
+
+def _count_uv_islands(bmh, uv_layer):
+    parent = list(range(len(bmh.faces)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    owner = {}
+    bmh.faces.index_update()
+    for f in bmh.faces:
+        for lp in f.loops:
+            uv = lp[uv_layer].uv
+            key = (lp.vert.index, round(uv.x, 6), round(uv.y, 6))
+            o = owner.get(key)
+            if o is None:
+                owner[key] = f.index
+            else:
+                ra, rb = find(f.index), find(o)
+                if ra != rb:
+                    parent[ra] = rb
+    return len({find(i) for i in range(len(bmh.faces))})
+
+
+# -------------------------------------------------------------------- UVs
+def create_uvs(context, obj, method="SMART", resolution=1024):
+    """Create a new UV map on ``obj`` (made active). Returns layout stats."""
+    me = obj.data
+    uvl = me.uv_layers.get(UV_NAME) or me.uv_layers.new(name=UV_NAME)
+    me.uv_layers.active = uvl
+    uvl.active_render = True
+    gap = 2.0 / float(resolution)  # added around every island: about 4 texels between islands
+    old_seams = None
+    if method == "CHARTS":
+        tm, poly_of_tri = bb.mesh_to_trimesh(obj, use_evaluated=False)
+        tri_labels = uc.segment_uv_charts(tm)
+        poly_label = np.full(len(me.polygons), -1, dtype=np.int64)
+        poly_label[poly_of_tri] = tri_labels  # quads: the last triangle wins
+        old_seams = np.empty(len(me.edges), dtype=bool)
+        me.edges.foreach_get("use_seam", old_seams)
+        bmh = bmesh.new()
+        try:
+            bmh.from_mesh(me)
+            bmh.faces.index_update()
+            efl = [tuple(poly_label[f.index] for f in e.link_faces) for e in bmh.edges]
+            seam = uc.chart_seam_mask(efl)
+            for e, sflag in zip(bmh.edges, seam):
+                e.seam = bool(sflag)
+            bmh.to_mesh(me)
+        finally:
+            bmh.free()
+    with _Selection(context, [obj], obj):
+        bpy.ops.object.mode_set(mode="EDIT")
+        try:
+            bpy.ops.mesh.select_all(action="SELECT")
+            if method == "CHARTS":
+                bpy.ops.uv.unwrap(method="CONFORMAL", margin=0.0)
+            else:
+                bpy.ops.uv.smart_project(angle_limit=np.radians(66.0), island_margin=0.0)
+            bpy.ops.uv.select_all(action="SELECT")
+            bpy.ops.uv.pack_islands(margin=gap, margin_method="ADD", rotate=True, shape_method="CONCAVE")
+        finally:
+            bpy.ops.object.mode_set(mode="OBJECT")
+    if old_seams is not None:  # keep the user's seam marks as they were
+        me.edges.foreach_set("use_seam", old_seams)
+    stats = uv_layout_stats(obj)
+    stats["method"] = method
+    return stats
+
+
+# ------------------------------------------------------------ temp high-poly
+def _make_high_object(context, tm: TriMesh, matrix_world, curv=None, wear=None):
+    me = bb.trimesh_to_mesh(tm, "SR_BakeHigh_tmp")
+    ob = bpy.data.objects.new("SR_BakeHigh_tmp", me)
+    context.scene.collection.objects.link(ob)
+    ob.matrix_world = matrix_world.copy()
+    if curv is not None:
+        col = np.zeros((tm.n_verts, 4), dtype=np.float32)
+        col[:, 0] = curv
+        col[:, 1] = wear if wear is not None else 0.0
+        col[:, 3] = 1.0
+        attr = me.color_attributes.new(CURV_ATTRIBUTE, "FLOAT_COLOR", "POINT")
+        attr.data.foreach_set("color", col.ravel())
+        mat = bpy.data.materials.new("SR_BakeHigh_tmp")
+        nt = _ensure_material_nodes(mat)
+        for n in list(nt.nodes):
+            nt.nodes.remove(n)
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        em = nt.nodes.new("ShaderNodeEmission")
+        at = nt.nodes.new("ShaderNodeAttribute")
+        at.attribute_name = CURV_ATTRIBUTE
+        nt.links.new(at.outputs["Color"], em.inputs["Color"])
+        nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+        me.materials.clear()
+        me.materials.append(mat)
+    return ob
+
+
+def _remove_object(ob):
+    me = ob.data
+    mats = [m for m in me.materials if m is not None]
+    bpy.data.objects.remove(ob, do_unlink=True)
+    if me.users == 0:
+        bpy.data.meshes.remove(me)
+    for m in mats:
+        if m.users == 0:
+            bpy.data.materials.remove(m)
+
+
+# --------------------------------------------------------------- material
+def _bake_material(obj, base_name):
+    """One material with an image node per map; replaces the result's slots."""
+    name = BAKE_MATERIAL_PREFIX + base_name
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    nt = _ensure_material_nodes(mat)
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (600, 0)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.location = (300, 0)
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    me = obj.data
+    me.materials.clear()
+    me.materials.append(mat)
+    if len(me.polygons):
+        me.polygons.foreach_set("material_index", np.zeros(len(me.polygons), dtype=np.int32))
+    return mat, nt, bsdf
+
+
+def _image_node(nt, img, label, y):
+    node = nt.nodes.new("ShaderNodeTexImage")
+    node.image = img
+    node.label = label
+    node.location = (-500, y)
+    return node
+
+
+def _new_image(name, res):
+    old = bpy.data.images.get(name)
+    if old is not None:
+        bpy.data.images.remove(old)
+    img = bpy.data.images.new(name, res, res, alpha=False, float_buffer=False)
+    img.colorspace_settings.name = "Non-Color"
+    img.generated_color = (0.5, 0.5, 1.0, 1.0) if name.endswith("_normal") else (0.0, 0.0, 0.0, 1.0)
+    return img
+
+
+def _save_image(img, path):
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+
+
+def _set_pixels(img, gray=None, rgb=None):
+    res = img.size[0]
+    px = np.ones((res * res, 4), dtype=np.float32)
+    if rgb is not None:
+        px[:, :3] = rgb.reshape(-1, 3)
+    else:
+        px[:, :3] = np.asarray(gray, dtype=np.float32).reshape(-1, 1)
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+
+
+def _pixels(img):
+    res = img.size[0]
+    px = np.empty(res * res * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    return px.reshape(res, res, 4)
+
+
+# -------------------------------------------------------------- render state
+class _RenderState:
+    """Switch the scene to Cycles for baking and restore everything after."""
+
+    def __init__(self, context, keep_visible, low, ao_distance, samples):
+        self.context = context
+        self.keep = set(keep_visible)
+        self.low = low
+        self.ao_distance = ao_distance
+        self.samples = samples
+
+    def __enter__(self):
+        sc = self.context.scene
+        self.engine = sc.render.engine
+        sc.render.engine = "CYCLES"
+        cy = sc.cycles
+        self.cy = {k: getattr(cy, k) for k in ("samples", "device", "use_denoising") if hasattr(cy, k)}
+        cy.samples = int(self.samples)
+        cy.device = "CPU"
+        if hasattr(cy, "use_denoising"):
+            cy.use_denoising = False
+        self.temp_world = None
+        if sc.world is None:
+            self.temp_world = bpy.data.worlds.new("SR_Bake_tmp")
+            sc.world = self.temp_world
+        self.ao_prev = sc.world.light_settings.distance
+        sc.world.light_settings.distance = float(self.ao_distance)
+        # other objects in the scene (the original, Decimate copies, other
+        # results) overlap the figure and would occlude AO / catch rays
+        self.hidden = []
+        for o in sc.objects:
+            if o not in self.keep and not o.hide_render:
+                o.hide_render = True
+                self.hidden.append(o)
+        # the low-poly must not occlude the high-poly in the AO bake
+        self.vis = {}
+        self.low_hide_render = self.low.hide_render
+        self.low.hide_render = False
+        for attr in ("visible_diffuse", "visible_glossy", "visible_transmission",
+                     "visible_volume_scatter", "visible_shadow"):
+            if hasattr(self.low, attr):
+                self.vis[attr] = getattr(self.low, attr)
+                setattr(self.low, attr, False)
+        return self
+
+    def __exit__(self, *exc):
+        sc = self.context.scene
+        for o in self.hidden:
+            if o.name in bpy.data.objects:
+                o.hide_render = False
+        if self.low.name in bpy.data.objects:
+            for k, v in self.vis.items():
+                setattr(self.low, k, v)
+            self.low.hide_render = self.low_hide_render
+        if self.temp_world is not None:
+            sc.world = None
+            bpy.data.worlds.remove(self.temp_world)
+        else:
+            sc.world.light_settings.distance = self.ao_prev
+        for k, v in self.cy.items():
+            setattr(sc.cycles, k, v)
+        sc.render.engine = self.engine
+        return False
+
+
+def _cycles_bake(context, high, low, bake_type, diag, s: BakeSettings):
+    kw = dict(type=bake_type, use_selected_to_active=True, cage_extrusion=s.ray_distance * diag,
+              max_ray_distance=2.0 * s.ray_distance * diag, margin=int(s.margin_px), margin_type="EXTEND",
+              use_clear=True)
+    if bake_type == "NORMAL":
+        kw.update(normal_space="TANGENT", normal_r="POS_X", normal_b="POS_Z",
+                  normal_g="NEG_Y" if s.normal_format == "DIRECTX" else "POS_Y")
+    with _Selection(context, [high, low], low):
+        res = bpy.ops.object.bake(**kw)
+    if "FINISHED" not in res:
+        raise RuntimeError(f"Cycles bake of {bake_type} failed.")
+
+
+# ------------------------------------------------------------------- main
+def bake(context, low, high_tm: TriMesh, s: BakeSettings):
+    """Progress generator. Returns a report dict with files and measured stats."""
+    import time
+
+    t0 = time.perf_counter()
+    res = int(s.resolution)
+    os.makedirs(s.output_dir, exist_ok=True)
+    report = {"resolution": res, "files": {}, "seconds": {}, "normal_format": s.normal_format,
+              "curvature_source": s.curvature_source}
+    diag = high_tm.bbox_diagonal()
+
+    yield 0.02, "UVs"
+    t = time.perf_counter()
+    if s.recreate_uvs or not has_uvs(low):
+        report["uv"] = create_uvs(context, low, s.uv_method, res)
+        report["uv"]["created"] = True
+    else:
+        report["uv"] = uv_layout_stats(low)
+        report["uv"]["created"] = False
+    report["seconds"]["uv"] = time.perf_counter() - t
+
+    mat, nt, bsdf = _bake_material(low, s.base_name)
+    images = {}
+    for i, name in enumerate(m for m in MAP_NAMES if m in s.maps):
+        images[name] = _new_image(f"{s.base_name}_{name}", res)
+    nodes = {name: _image_node(nt, img, name, 300 - 280 * i) for i, (name, img) in enumerate(images.items())}
+
+    need_high_curv = s.curvature_source == "HIGH" and ({"curvature", "edge_wear"} & set(images))
+    curv = wear = None
+    if need_high_curv:
+        yield 0.08, "Curvature of the original"
+        t = time.perf_counter()
+        curv = bm_.high_curvature_values(high_tm, s.feature_size * diag, s.curvature_contrast)
+        wear = bm_.edge_wear_from_curvature(curv, s.wear_threshold)
+        report["seconds"]["curvature_analysis"] = time.perf_counter() - t
+
+    high = None
+    cycles_maps = [m for m in ("normal", "ao") if m in images]
+    if need_high_curv:
+        cycles_maps.append("curvature_high")
+    try:
+        if cycles_maps:
+            high = _make_high_object(context, high_tm, low.matrix_world, curv, wear)
+            with _RenderState(context, [high, low], low, s.ao_distance * diag, s.ao_samples):
+                for j, m in enumerate(cycles_maps):
+                    yield 0.1 + 0.6 * j / len(cycles_maps), f"Baking {m} ({res} px)"
+                    t = time.perf_counter()
+                    if m == "curvature_high":
+                        tmp = _new_image(f"{s.base_name}_curv_tmp", res)
+                        node = _image_node(nt, tmp, "tmp", -900)
+                        nt.nodes.active = node
+                        _cycles_bake(context, high, low, "EMIT", diag, s)
+                        px = _pixels(tmp)
+                        nt.nodes.remove(node)
+                        bpy.data.images.remove(tmp)
+                        if "curvature" in images:
+                            _set_pixels(images["curvature"], gray=px[..., 0])
+                        if "edge_wear" in images:
+                            _set_pixels(images["edge_wear"], gray=px[..., 1])
+                    else:
+                        nt.nodes.active = nodes[m]
+                        _cycles_bake(context, high, low, "NORMAL" if m == "normal" else "AO", diag, s)
+                    report["seconds"][m] = time.perf_counter() - t
+    finally:
+        if high is not None:
+            _remove_object(high)
+
+    if s.curvature_source == "LOW" and ({"curvature", "edge_wear"} & set(images)):
+        yield 0.75, "Edge maps from the result's edges"
+        t = time.perf_counter()
+        tv, uvt, _ = _uv_triangles(low.data)
+        v = _verts(low.data)
+        edges, strength = bm_.feature_edges(v, tv, s.edge_angle_deg, s.edge_angle_deg + 30.0)
+        gen = bm_.rasterize_edge_maps(v, tv, uvt, res, edges, strength, s.edge_width * diag,
+                                      wear_threshold=0.0)
+        try:
+            while True:
+                f = next(gen)
+                yield 0.75 + 0.15 * f, "Edge maps from the result's edges"
+        except StopIteration as stop:
+            curv_img, wear_img, cov = stop.value
+        if "curvature" in images:
+            img, _ = bm_.dilate(curv_img, cov, s.margin_px)
+            _set_pixels(images["curvature"], gray=img)
+        if "edge_wear" in images:
+            img, _ = bm_.dilate(wear_img, cov, s.margin_px)
+            _set_pixels(images["edge_wear"], gray=img)
+        report["feature_edges"] = int(len(edges))
+        report["feature_edges_convex"] = int((strength > 0).sum())
+        report["seconds"]["edge_maps"] = time.perf_counter() - t
+
+    yield 0.92, "Saving images"
+    for name, img in images.items():
+        path = os.path.join(s.output_dir, f"{s.base_name}_{name}.png")
+        _save_image(img, path)
+        report["files"][name] = path
+        px = _pixels(img)
+        report.setdefault("mean", {})[name] = [float(x) for x in px[..., :3].reshape(-1, 3).mean(0)]
+
+    _wire_material(nt, bsdf, nodes, s.normal_format)
+    report["material"] = mat.name
+    report["seconds"]["total"] = time.perf_counter() - t0
+    return report
+
+
+def _wire_material(nt, bsdf, nodes, normal_format):
+    """Preview material: normal map (G flipped back for DirectX), AO x base colour."""
+    if "normal" in nodes:
+        src = nodes["normal"].outputs["Color"]
+        if normal_format == "DIRECTX":
+            sep = nt.nodes.new("ShaderNodeSeparateColor")
+            inv = nt.nodes.new("ShaderNodeMath")
+            inv.operation = "SUBTRACT"
+            inv.inputs[0].default_value = 1.0
+            comb = nt.nodes.new("ShaderNodeCombineColor")
+            sep.location, inv.location, comb.location = (-250, 400), (-100, 400), (50, 400)
+            nt.links.new(src, sep.inputs["Color"])
+            nt.links.new(sep.outputs["Red"], comb.inputs["Red"])
+            nt.links.new(sep.outputs["Green"], inv.inputs[1])
+            nt.links.new(inv.outputs["Value"], comb.inputs["Green"])
+            nt.links.new(sep.outputs["Blue"], comb.inputs["Blue"])
+            src = comb.outputs["Color"]
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.location = (150, -300)
+        nm.space = "TANGENT"
+        nt.links.new(src, nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    if "ao" in nodes:
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.location = (100, 200)
+        sock = {i.identifier: i for i in mix.inputs}
+        sock["Factor_Float"].default_value = 1.0
+        sock["A_Color"].default_value = (0.8, 0.8, 0.8, 1.0)
+        nt.links.new(nodes["ao"].outputs["Color"], sock["B_Color"])
+        out = next(o for o in mix.outputs if o.identifier == "Result_Color")
+        nt.links.new(out, bsdf.inputs["Base Color"])

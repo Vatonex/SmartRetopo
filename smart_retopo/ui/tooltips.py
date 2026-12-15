@@ -64,6 +64,37 @@ TIPS = {
     "use_modifiers": "Use the mesh with its modifiers applied (as shown in the viewport) as input",
     "hide_original": "Hide the original object after creating the result (it is never modified)",
     "keep_decimate_object": "Keep the Decimate comparison mesh as a separate object for visual comparison",
+    # baking (phase 5)
+    "bake_resolution": "Size of every baked texture in pixels",
+    "bake_normal": ("Tangent-space normal map from the original onto the result (Cycles, selected to active). "
+                    "Adds small surface detail to the shading; it does not replace the geometric shape"),
+    "bake_ao": "Ambient occlusion of the original, baked onto the result (Cycles)",
+    "bake_curvature": "Curvature map: 0.5 grey = flat, brighter = convex edges, darker = concave edges",
+    "bake_edge_wear": ("Mask for worn, highlighted edges in Unreal (white = edge). Use it to lighten or tint "
+                       "convex edges of the single-colour figure in the material"),
+    "normal_format": "Green channel convention of the normal map",
+    "normal_directx": "Green channel flipped (Y-), the convention Unreal Engine expects",
+    "normal_opengl": "Green channel Y+, the convention of Blender and Unity",
+    "curvature_source": "Where curvature and edge wear come from",
+    "curvature_low": ("The sharp edges of the optimized mesh itself: crisp lines exactly on the edges that a "
+                      "flat-shaded figure shows in Unreal (recommended)"),
+    "curvature_high": ("Multi-scale curvature of the original surface, baked with Cycles. Shows broad convex "
+                       "areas; on noisy AI meshes this is blotchy rather than a clean edge line"),
+    "wear_edge_angle": ("Result Edges: edges whose faces meet at less than this angle are ignored; full wear is "
+                        "reached 30 degrees above it"),
+    "wear_width": "Result Edges: half width of the edge band, in percent of the model size",
+    "bake_ray_distance": ("How far (percent of the model size) the bake looks outward and inward from the result "
+                          "to find the original surface. Raise it if parts of the maps stay empty"),
+    "ao_distance": "Ambient occlusion search distance, in percent of the model size",
+    "ao_samples": "Cycles samples for the AO bake (more = less noise, slower)",
+    "uv_method": "How UV coordinates are created when the result has none (or Recreate UVs is on)",
+    "uv_charts": ("Splits the result into nearly flat, disc-shaped charts, unwraps them conformally and packs "
+                  "them. About 40% fewer islands and seams than Smart UV Project, but slightly less texture "
+                  "space used and a few overlapping triangles (under 1%)"),
+    "uv_smart": "Blender's Smart UV Project followed by island packing (recommended)",
+    "recreate_uvs": "Create new UVs even if the result already has a UV map",
+    "bake_output_dir": ("Folder for the PNG files. '//' means next to the .blend file (save the file first) "
+                        "- or choose an absolute folder"),
 }
 
 

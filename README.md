@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3 und 4, Version 0.4.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5, Version 0.5.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.4.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.5.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -48,10 +48,53 @@ Deinstallieren: *Preferences → Get Extensions → SmartRetopo → Uninstall*.
 8. **Compare With Original**: misst Abweichungen und vergleicht mit Blenders
    Decimate-Modifier bei **gleicher** Dreieckszahl. Die Tabelle steht im
    Panel *Results*, ausführlich im Text-Editor unter `SmartRetopo_Report`.
-9. **Export FBX**: exportiert das aktive Objekt für Unreal Engine.
+9. Optional **Bake Detail Maps**: Normal-, AO-, Curvature- und Edge-Wear-Map
+   als PNG (siehe unten).
+10. **Export FBX**: exportiert das aktive Objekt für Unreal Engine.
 
 Lange Berechnungen zeigen einen Fortschrittsbalken in der Statusleiste und
 lassen sich mit **ESC** abbrechen. Alle Aktionen unterstützen Undo (Strg+Z).
+
+## Bake Detail Maps (neu in 0.5.0)
+
+![Luchsspäher, Stylized: ohne Maps, mit allen Maps, nur AO + Edge Wear](docs/images/bake_luchsspaeher.jpg)
+*Luchsspäher, Stylized Low Poly mit 5.000 Dreiecken. Links ohne Maps, Mitte mit
+Normal Map + AO + Edge Wear, rechts nur AO + Edge Wear.*
+
+Das Ergebnisobjekt auswählen, im Panel **Baking** die Einstellungen prüfen und
+**Bake Detail Maps** klicken. Die .blend-Datei muss vorher gespeichert sein
+(oder einen absoluten Ordner wählen). Es entstehen im Ordner
+`SmartRetopo_Bake` neben der .blend-Datei:
+
+| Datei | Inhalt | Verwendung in Unreal |
+|---|---|---|
+| `<Name>_normal.png` | Tangent-Space Normal Map vom Original (Cycles), standardmäßig **DirectX** (grüner Kanal gespiegelt) | Normal-Eingang. Textur-Kompression „Normalmap“ |
+| `<Name>_ao.png` | Ambient Occlusion des Originals | mit der Grundfarbe multiplizieren |
+| `<Name>_curvature.png` | 0,5 grau = flach, heller = konvexe Kante, dunkler = konkave Kante | als Maske, sRGB ausschalten |
+| `<Name>_edge_wear.png` | Weiß = abgenutzte, hervorgehobene Kante | Grundfarbe an Kanten aufhellen (Lerp mit hellerer Farbe), sRGB ausschalten |
+
+* Alle Maps in **256, 512, 1024 oder 2048** Pixeln.
+* **UVs** werden automatisch erzeugt, wenn das Ergebnis keine hat (oder bei
+  „Recreate UVs“). Standard ist Blenders *Smart UV Project*. Die Alternative
+  *Planar Charts* erzeugt rund 40 % weniger Inseln und Nähte.
+* **Curvature und Edge Wear** kommen standardmäßig aus den **Kanten des
+  Ergebnisses**: Sie liegen genau auf den Kanten, die die flach schattierte
+  Figur in Unreal zeigt. Breite und Mindestwinkel sind einstellbar. Die Option
+  „Original Surface“ misst stattdessen die Krümmung des Originals. Bei den
+  Meshy-Modellen ist sie fleckig und deshalb nicht empfohlen.
+* Das Ergebnis bekommt ein Material `SR_Bake_<Name>` mit den Maps zur
+  Vorschau in Blender. Das Original bleibt unverändert. Der High-Poly-Teil des
+  Bakes ist eine temporäre Kopie, die danach gelöscht wird. Render-Engine und
+  Einstellungen der Szene werden wiederhergestellt.
+* **Wichtig für Stylized Low Poly:** Die Normal Map überträgt die runde
+  Schattierung des Originals und lässt die Facetten verschwinden (Bild Mitte).
+  Für den kantigen Look nur AO, Curvature und Edge Wear verwenden. Das Add-on
+  warnt in diesem Fall.
+
+**Gemessen** (beide Meshy-Figuren, 5.000 Dreiecke, alle vier Maps, CPU):
+512 px ca. 6–7 s, 1024 px ca. 20–23 s, 2048 px ca. 64–78 s. Davon entfallen
+über 80 % auf AO. Während eines einzelnen Cycles-Bakes reagiert Blender nicht.
+ESC wirkt zwischen zwei Maps. Details: [docs/BAKING.md](docs/BAKING.md).
 
 ## Rebuild Topology (neu in 0.4.0)
 
@@ -172,7 +215,7 @@ Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28
 | FBX-Export | ✅ implementiert |
 | **Rebuild Topology** (Phase 3): adaptives, kantenerhaltendes Remeshing (Split/Collapse/Flip/Relax), Dichte nach Importance Map und Krümmung, sichere Projektion aufs Original, Anpassung an die Originaloberfläche; Quads über zusammengefügte Dreiecke oder QuadriFlow | ✅ implementiert (0.4.0), siehe [Messwerte](docs/REBUILD.md) |
 | **Stylized Low Poly** (Phase 4): Detailfilter (Falten, Unebenheiten), Erkennung ebener Facetten, facettenorientierte Reduktion, Abflachen der Facetten, Schutz wichtiger Bereiche | ✅ implementiert (0.3.0), siehe [Messwerte](docs/STYLIZED.md) |
-| **Bake Detail Maps** (Phase 5): UVs, Normal-, AO-, Curvature-, Edge-Wear-Maps | ❌ nicht implementiert. Button deaktiviert und gekennzeichnet |
+| **Bake Detail Maps** (Phase 5): automatische UVs, Tangent-Space Normal Map (DirectX/OpenGL), AO, Curvature Map, Edge Wear Mask; 256–2048 px; PNG-Export; Vorschau-Material | ✅ implementiert (0.5.0), siehe [Messwerte](docs/BAKING.md). Getestet nur im Hintergrundmodus, nicht in der Blender-Oberfläche |
 | KI-Segmentierung (Phase 6) | ❌ nicht implementiert. Die Architektur ist vorbereitet (ein weiteres Signal in der Importance Map) |
 | Vergleich mehrerer unterschiedlicher Parameter-Sätze (Phase 2) | ⚠️ teilweise: es werden mehrere Dreieckszahlen verglichen, nicht verschiedene Schutz-Gewichtungen |
 
@@ -228,9 +271,12 @@ ungetestet.
 
 ## Bekannte Einschränkungen
 
-* **UV-Koordinaten und Texturen werden nicht übernommen.** Das Ergebnis hat
-  keine UVs. Für einfarbige Figuren ist das unkritisch. Baking (Phase 5)
-  erzeugt später neue UVs. Materialzuweisungen pro Fläche bleiben erhalten.
+* **UV-Koordinaten und Texturen des Originals werden nicht übernommen.** Das
+  Ergebnis hat zunächst keine UVs. *Bake Detail Maps* erzeugt neue UVs.
+  Materialzuweisungen pro Fläche bleiben beim Optimieren erhalten. Beim Baken
+  werden sie durch ein einzelnes Bake-Material ersetzt.
+* Der FBX-Export bettet die gebackenen Texturen nicht ein. Die PNG-Dateien in
+  Unreal separat importieren und im Material verbinden.
 * Die Modifier des Originals werden als Eingabe verwendet („Use Modifiers“).
   Verändern sie die Vertexzahl, kann die Importance Map nicht als Vertex Group
   gespeichert und bemalt werden. Dann vorher die Modifier anwenden.
@@ -241,12 +287,13 @@ ungetestet.
 
 ```bash
 pip install bpy==5.3.1 pytest      # Blender als Python-Modul (Python 3.13)
-python -m pytest tests/            # 25 Tests: Kernalgorithmen, Rebuild, Stylized, Installation, alle Operatoren, UI
+python -m pytest tests/            # 30 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
 python scripts/build_zip.py        # → dist/smart_retopo-<version>.zip
 python scripts/benchmark.py        # → docs/BENCHMARK.md (ca. 20 Minuten, nimmt *.fbx im Hauptordner mit)
 python scripts/head_eval.py        # → docs/BENCHMARK_KOPF.md
 python scripts/stylized_eval.py    # → docs/STYLIZED.md (Stylized Low Poly, ca. 15 Minuten)
 python scripts/rebuild_eval.py     # → docs/REBUILD.md (Rebuild Topology, ca. 20 Minuten)
+python scripts/bake_eval.py        # → docs/BAKING.md (Baking, ca. 8 Minuten)
 python scripts/render_comparison.py ...   # Vergleichsbilder (Cycles, siehe Kopf der Datei)
 ```
 
@@ -256,6 +303,7 @@ Weitere Dokumentation:
 [Benchmark](docs/BENCHMARK.md) ·
 [Kopfbereich](docs/BENCHMARK_KOPF.md) ·
 [Stylized Low Poly](docs/STYLIZED.md) ·
-[Rebuild Topology](docs/REBUILD.md)
+[Rebuild Topology](docs/REBUILD.md) ·
+[Baking](docs/BAKING.md)
 
 Lizenz: GPL-3.0-or-later (erforderlich für Blender-Add-ons, die `bpy` verwenden).

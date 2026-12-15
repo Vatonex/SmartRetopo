@@ -112,6 +112,28 @@ def test_full_workflow(addon, tmp_path):
     assert bpy.data.texts.get("SmartRetopo_Report") is not None
     assert any(o.get("smart_retopo_decimate_of") == src.name for o in bpy.data.objects)
 
+    # bake detail maps onto the result (phase 5)
+    bpy.context.view_layer.objects.active = res
+    s.bake_output_dir = "//bake/"  # relative path in an unsaved file -> clear error, nothing baked
+    with pytest.raises(RuntimeError):
+        bpy.ops.smart_retopo.bake()
+    s.bake_output_dir = str(tmp_path / "bake")
+    s.bake_resolution = "256"
+    s.ao_samples = 8
+    engine = bpy.context.scene.render.engine
+    assert "FINISHED" in bpy.ops.smart_retopo.bake()
+    bake = json.loads(res["smart_retopo_report"])["bake"]
+    assert set(bake["files"]) == {"normal", "ao", "curvature", "edge_wear"}
+    for path in bake["files"].values():
+        assert os.path.getsize(path) > 100
+    assert bake["uv"]["created"] and res.data.uv_layers.active.name == "SR_UV"
+    assert bpy.context.scene.render.engine == engine
+    assert not any(o.name.startswith("SR_BakeHigh_tmp") for o in bpy.data.objects)
+    assert _snapshot(src) == before
+    out = str(tmp_path / "baked.fbx")
+    assert "FINISHED" in bpy.ops.smart_retopo.export_fbx(filepath=out)
+    assert os.path.getsize(out) > 1000
+
     # quads + smooth shading
     bpy.context.view_layer.objects.active = src
     s.topology = "QUADS"

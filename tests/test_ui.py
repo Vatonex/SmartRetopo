@@ -69,7 +69,7 @@ def test_panels_draw_without_errors(addon):  # noqa: F811
     log = _draw_all()
     names = {n for k, n in log if k == "op"}
     for op in ("smart_retopo.analyze", "smart_retopo.show_importance", "smart_retopo.paint_importance",
-               "smart_retopo.optimize", "smart_retopo.compare", "smart_retopo.export_fbx"):
+               "smart_retopo.optimize", "smart_retopo.compare", "smart_retopo.bake", "smart_retopo.export_fbx"):
         assert op in names
     bpy.context.scene.smart_retopo.mode = "REBUILD_TOPOLOGY"
     log = _draw_all()

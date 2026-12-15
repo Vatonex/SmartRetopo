@@ -9,7 +9,7 @@ See README.md for the full feature status.
 bl_info = {
     "name": "SmartRetopo",
     "author": "SmartRetopo contributors",
-    "version": (0, 4, 0),
+    "version": (0, 5, 0),
     "blender": (4, 2, 0),
     "location": "3D Viewport > Sidebar (N) > SmartRetopo",
     "description": "Feature-aware polygon reduction for AI-generated high-poly models",
@@ -19,13 +19,14 @@ bl_info = {
 import bpy  # noqa: E402
 
 from . import preferences, properties  # noqa: E402
-from .operators import analyze, compare, export, optimize, presets  # noqa: E402
+from .operators import analyze, bake, compare, export, optimize, presets  # noqa: E402
 from .ui import panels  # noqa: E402
 
 _classes = (
     *analyze.classes,
     *optimize.classes,
     *compare.classes,
+    *bake.classes,
     *export.classes,
     *presets.classes,
     *panels.classes,
