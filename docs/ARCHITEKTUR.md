@@ -51,11 +51,11 @@ Platzhalterdateien sollten bewusst vermieden werden. `presets_io.py` und
 Blender-Objekt ──(foreach_get, loop_triangles)──► TriMesh (NumPy, Objektraum)
         │                                              │
         │                    mesh_analysis.analyze ◄───┘
-        │                      ├ feature_detection  (Kantenstärke je Kante)
-        │                      ├ curvature          (markante Formen je Vertex)
-        │                      ├ silhouette         (Umriss-Relevanz je Vertex)
-        │                      ├ thin_geometry      (Dicke je Vertex)
-        │                      └ importance_map     → Wichtigkeit je Vertex
+        │                      ├ feature_detection  (Kantenstärke je Kante, nur lange Kantenketten)
+        │                      ├ curvature          (markante kleine Formen je Vertex)
+        │                      ├ silhouette         (Außenumriss-Relevanz, geglättet)
+        │                      ├ thin_geometry      (Dicke je Vertex, wirksam nur am Rand dünner Teile)
+        │                      └ importance_map     → relativ normiert + Kopf-Priorität
         │                                              │
         │       (optional: von Hand gemalte Vertex Group „SR_Importance“)
         │                                              ▼
@@ -82,9 +82,12 @@ Blender-Objekt ──(foreach_get, loop_triangles)──► TriMesh (NumPy, Obje
 
 ## Gewichtete QEM im Detail (`core/simplification.py`)
 
-1. Jede Fläche liefert eine Ebenen-Quadrik mit Gewicht `area^γ`. Dazu kommen
-   Constraint-Ebenen entlang Feature-Kanten (Stärke aus der Analyse) und
-   offenen Rändern, nach Garland & Heckbert.
+1. Jede Fläche liefert eine Ebenen-Quadrik mit Gewicht `area^γ` (γ = 0,5).
+   Dazu kommen Constraint-Ebenen entlang offener Ränder und, nur wenn
+   „Sharp Edge Protection“ über 0,8 steht, entlang von Feature-Kanten
+   (nach Garland & Heckbert). Auf den Meshy-Modellen haben Kanten-Constraints
+   die Qualität messbar verschlechtert; scharfe Kanten werden dort über die
+   Importance Map geschützt.
 2. Die Quadrik jedes Vertex wird mit `1 + Stärke × Wichtigkeit` skaliert.
    Wichtige Bereiche werden zuletzt vereinfacht und behalten ihre Lage.
 3. Optimale Position: Lösung des 3×3-Systems (leicht regularisiert zur

@@ -27,6 +27,8 @@ class AnalysisSettings:
     min_feature_size: float = 0.01      # fraction of bounding-box diagonal
     thin_threshold: float = 0.03        # fraction of bounding-box diagonal
     silhouette_views: int = 32
+    head_fraction: float = 0.14         # top part of the figure (by height) treated as head
+    up_axis: int = 2                    # 0=X, 1=Y, 2=Z (object space)
     weights: im.ImportanceWeights = field(default_factory=im.ImportanceWeights)
     compute_thickness: bool = True
 
@@ -82,13 +84,15 @@ def analyze(mesh: TriMesh, settings: AnalysisSettings | None = None):
     yield 0.15, "Feature edges (multi-scale)"
     t = time.perf_counter()
     feat = fd.detect_feature_edges(mesh, s.sharp_angle_deg, s.min_feature_size * diag)
-    edge_feature = feat["strength"].copy()
+    edge_feature = fd.filter_short_chains(mesh, feat["strength"], 5.0 * s.min_feature_size * diag)
     sharp_v = fd.vertex_max_from_edges(mesh, edge_feature)
     timings["features"] = time.perf_counter() - t
 
     yield 0.35, "Curvature (multi-scale)"
     t = time.perf_counter()
-    cs = curv.multiscale_curvature(mesh)
+    # small scales only: faces, fingers, claws, horn tips. Large bulges
+    # (chest plates, muscles) are handled well by the QEM error itself.
+    cs = curv.multiscale_curvature(mesh, scales=(2, 6))
     detail = curv.distinctive_curvature(mesh, cs)
     timings["curvature"] = time.perf_counter() - t
 
@@ -105,6 +109,11 @@ def analyze(mesh: TriMesh, settings: AnalysisSettings | None = None):
         th = thin.local_thickness(mesh, stride=stride)
         thin_s = thin.thin_score(th, s.thin_threshold * diag)
         stats["thin_vertices"] = int((thin_s > 0.5).sum())
+        # The flat inside of a thin part (cape, blade) needs no extra
+        # triangles; its rim and tips do. Rims are where thin parts meet
+        # sharp edges or the outline.
+        rim = np.clip(2.0 * curv.smooth_values(mesh, np.maximum(sharp_v, silv), 2), 0.0, 1.0)
+        thin_s = thin_s * rim
         timings["thin"] = time.perf_counter() - t
 
     yield 0.9, "Importance map"
@@ -123,6 +132,7 @@ def analyze(mesh: TriMesh, settings: AnalysisSettings | None = None):
     }
     if thin_s is not None:
         signals["thin"] = thin_s
+    signals["head"] = im.head_region(mesh, s.head_fraction, s.up_axis)
     importance = im.combine(mesh, signals, s.weights)
     stats["feature_edges"] = int((edge_feature > 0.5).sum())
     stats["mean_importance"] = float(importance.mean()) if len(importance) else 0.0

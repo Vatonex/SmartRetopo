@@ -18,7 +18,10 @@ TIPS = {
     # protection
     "silhouette_protection": "How strongly geometry that forms the outline (seen from many directions) is kept",
     "sharp_edge_protection": "How strongly creases and hard edges are kept. Detected on noise-filtered normals, "
-                             "so small AI artefacts are not treated as edges",
+                             "so small AI artefacts are not treated as edges. Above 0.8, edges are additionally "
+                             "pinned in place (good for weapons and props, can cost accuracy on organic figures)",
+    "head_priority": "Extra detail for the top part of the figure (head, face, ears, helmet). A simple height-based "
+                     "rule for upright figures, not a face detection. Set to 0 for objects that are not figures",
     "thin_protection": "How strongly thin parts (wings, blades, ears, capes) are kept from collapsing",
     "detail_preservation": "How strongly distinctive local shapes (tips, horns, noses, deep cavities) are kept",
     "island_protection": "Never delete separate mesh parts; every island keeps a minimum number of triangles",

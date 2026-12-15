@@ -97,7 +97,11 @@ def test_thin_plate_detected_and_not_collapsed():
     # vertices on the large faces must be detected as thin (rim vertices have
     # sideways normals and see the full plate width, so they are not thin)
     faces = np.abs(tm.verts[:, 2]) > 0.0149
-    assert (a.signals["thin"][faces] > 0.5).mean() > 0.95
+    assert a.stats["thin_vertices"] >= 0.95 * faces.sum()
+    # importance from thinness is concentrated on the rim, not the flat inside
+    rim = faces & (np.abs(tm.verts[:, :2]).max(axis=1) > 0.95)
+    inner = faces & (np.abs(tm.verts[:, :2]).max(axis=1) < 0.5)
+    assert a.signals["thin"][rim].mean() > 2.0 * a.signals["thin"][inner].mean()
     m = ma.run(va.compare(tm, r.mesh, va.ValidationSettings(n_views=12, resolution=96)))
     assert m["silhouette_iou_min"] > 0.97
     assert m["hausdorff_pct"] < 1.0

@@ -64,6 +64,7 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     thin_protection: _factor("Thin Geometry Protection", 0.7, "thin_protection")
     detail_preservation: _factor("Detail Preservation", 0.5, "detail_preservation")
     boundary_protection: _factor("Boundary Protection", 0.8, "boundary_protection")
+    head_priority: _factor("Head Priority", 0.5, "head_priority")
     island_protection: BoolProperty(name="Mesh Island Protection", description=tip("island_protection"),
                                     default=True)
     use_manual_importance: BoolProperty(name="Manual Importance Map", description=tip("use_manual_importance"),

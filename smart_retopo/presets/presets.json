@@ -6,7 +6,8 @@
     "sharp_edge_protection": 0.7,
     "thin_protection": 0.6,
     "detail_preservation": 0.3,
-    "facet_strength": 0.6
+    "facet_strength": 0.6,
+    "head_priority": 0.5
   },
   "DETAILED_NPC": {
     "label": "Detailed NPC",
@@ -15,7 +16,8 @@
     "sharp_edge_protection": 0.8,
     "thin_protection": 0.7,
     "detail_preservation": 0.5,
-    "facet_strength": 0.5
+    "facet_strength": 0.5,
+    "head_priority": 0.6
   },
   "SMALL_ENEMY": {
     "label": "Small Enemy",
@@ -24,7 +26,8 @@
     "sharp_edge_protection": 0.7,
     "thin_protection": 0.7,
     "detail_preservation": 0.3,
-    "facet_strength": 0.6
+    "facet_strength": 0.6,
+    "head_priority": 0.4
   },
   "STANDARD_ENEMY": {
     "label": "Standard Enemy",
@@ -33,7 +36,8 @@
     "sharp_edge_protection": 0.8,
     "thin_protection": 0.7,
     "detail_preservation": 0.5,
-    "facet_strength": 0.5
+    "facet_strength": 0.5,
+    "head_priority": 0.5
   },
   "PLAYABLE_CHARACTER": {
     "label": "Playable Character",
@@ -42,15 +46,17 @@
     "sharp_edge_protection": 0.8,
     "thin_protection": 0.8,
     "detail_preservation": 0.6,
-    "facet_strength": 0.4
+    "facet_strength": 0.4,
+    "head_priority": 0.6
   },
   "BOSS_ENEMY": {
     "label": "Boss Enemy",
     "target_tris": 25000,
     "silhouette_protection": 0.9,
-    "sharp_edge_protection": 0.9,
+    "sharp_edge_protection": 0.8,
     "thin_protection": 0.8,
     "detail_preservation": 0.7,
-    "facet_strength": 0.4
+    "facet_strength": 0.4,
+    "head_priority": 0.5
   }
 }

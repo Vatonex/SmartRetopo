@@ -9,7 +9,7 @@ For many orthographic view directions we determine
 
 A vertex that lies on a contour edge which is also on the outer silhouette
 in many views shapes the outline of the figure and is important. Interior
-contours (e.g. the edge of an arm in front of the body) count less.
+contours are ignored: on noisy AI surfaces they appear almost everywhere.
 """
 
 from __future__ import annotations
@@ -68,7 +68,7 @@ def _dilate(mask, r):
 
 
 def silhouette_importance(mesh: TriMesh, normals=None, n_views: int = 32, resolution: int = 256,
-                          seed: int = 0):
+                          seed: int = 0, smoothing: int = 4):
     """Per-vertex silhouette relevance in [0, 1].
 
     Parameters
@@ -88,7 +88,6 @@ def silhouette_importance(mesh: TriMesh, normals=None, n_views: int = 32, resolu
     pts = np.concatenate([pts, mesh.verts], axis=0)
     dirs = fibonacci_directions(n_views)
     outer_hits = np.zeros(mesh.n_verts)
-    inner_hits = np.zeros(mesh.n_verts)
     center = 0.5 * (mesh.verts.min(0) + mesh.verts.max(0))
     radius = 0.5 * mesh.bbox_diagonal()
     pix = 2.0 * radius / resolution
@@ -116,8 +115,11 @@ def silhouette_importance(mesh: TriMesh, normals=None, n_views: int = 32, resolu
         vy = np.clip(((vrel @ v + radius) / pix).astype(np.int64), 0, resolution - 1)
         on_rim = rim[vy, vx]
         outer_hits += cv & on_rim
-        inner_hits += cv & ~on_rim
     n = float(len(dirs))
+    # Contour edges on noisy AI surfaces flicker from vertex to vertex; the
+    # per-view hits are therefore diffused over the surface before scoring.
+    from .curvature import smooth_values
+
+    hits = smooth_values(mesh, outer_hits, smoothing)
     # being on the outer outline in >= 15 % of all views counts as fully relevant
-    score = np.clip(outer_hits / (0.15 * n) + 0.3 * inner_hits / (0.3 * n), 0.0, 1.0)
-    return score
+    return np.clip(hits / (0.15 * n), 0.0, 1.0)

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .mesh_data import TriMesh
+from .mesh_data import TriMesh, _connected_components
 
 
 def bilateral_filter_normals(mesh: TriMesh, iterations: int = 6, sigma_r: float = 0.35):
@@ -126,6 +126,28 @@ def detect_feature_edges(mesh: TriMesh, sharp_angle_deg: float = 35.0,
         "filtered_normals": fn,
         "iterations": it,
     }
+
+
+def filter_short_chains(mesh: TriMesh, strength, min_length, threshold=0.3):
+    """Attenuate feature edges that do not belong to a long connected chain.
+
+    Real creases (armour plates, blade edges, folds of a hood) form long
+    chains of feature edges. Noise on AI meshes produces many short,
+    isolated fragments. Each connected chain keeps its strength in
+    proportion to ``total length / min_length`` (capped at 1).
+    """
+    sel = strength > threshold
+    if not sel.any() or min_length <= 0:
+        return strength
+    edges, _ = mesh.edges()
+    e = edges[sel]
+    length = mesh.edge_lengths()[sel]
+    labels = _connected_components(mesh.n_verts, e)
+    comp = labels[e[:, 0]]
+    total = np.bincount(comp, weights=length, minlength=mesh.n_verts)
+    out = strength.copy()
+    out[sel] *= np.clip(total[comp] / min_length, 0.0, 1.0)
+    return out
 
 
 def vertex_max_from_edges(mesh: TriMesh, edge_values):

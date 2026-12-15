@@ -49,7 +49,7 @@ class SimplifySettings:
     target_tris: int = 5000
     max_error: float = 0.0              # fraction of bbox diagonal, 0 = no limit
     importance_strength: float = 5.0    # quadric scale = 1 + strength * importance
-    feature_weight: float = 4.0         # constraint plane weight for feature edges
+    feature_weight: float = 0.0         # constraint planes along feature edges (hard-surface)
     boundary_weight: float = 8.0        # constraint plane weight for open borders
     lock_threshold: float = 2.0         # importance >= this locks a vertex (>1 = off)
     island_min_tris: int = 8            # 0 disables island protection

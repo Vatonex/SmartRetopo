@@ -77,6 +77,7 @@ class SMARTRETOPO_PT_protection(_Base, bpy.types.Panel):
         col.prop(s, "thin_protection", slider=True)
         col.prop(s, "detail_preservation", slider=True)
         col.prop(s, "boundary_protection", slider=True)
+        col.prop(s, "head_priority", slider=True)
         col.prop(s, "island_protection")
         row = col.row(align=True)
         row.prop(s, "use_manual_importance")

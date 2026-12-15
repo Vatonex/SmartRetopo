@@ -4,9 +4,9 @@
 
 | Prüfung | Ergebnis |
 |---|---|
+| Zielversion des Auftraggebers | **5.3.2** (laut Auftraggeber). 5.3.2 ist noch nicht als Python-Modul auf PyPI; getestet wurde mit 5.3.1. Patch-Versionen ändern die Python-API nicht |
 | Entwicklungs-/Testumgebung | Blender **5.3.1** als Python-Modul `bpy` (PyPI), Python 3.13, NumPy 2.5, Linux x86_64, Hintergrundmodus |
 | Mindestversion des Add-ons | **4.2.0** (erste Version mit Extension-System und `blender_manifest.toml`) |
-| Lokale Installation des Auftraggebers | **konnte nicht geprüft werden**: die Entwicklung lief in einer Cloud-Umgebung ohne Zugriff auf den PC des Auftraggebers |
 
 Alle verwendeten API-Aufrufe wurden in Blender 5.3.1 tatsächlich ausgeführt
 (automatisierte Tests). Für Versionen zwischen 4.2 und 5.2 wird nur API
@@ -14,8 +14,7 @@ verwendet, die seit 4.2 unverändert existiert (`foreach_get/set`,
 `loop_triangles`, `color_attributes.new(name, type, domain)`,
 `vertex_groups`, `mathutils.bvhtree.BVHTree`, `bmesh.ops.join_triangles`,
 `bpy.ops.export_scene.fbx`, `bpy.utils.extension_path_user`). Ein Test unter
-4.2 selbst steht aus. Bitte die installierte Version nennen, dann wird gezielt
-dagegen getestet.
+4.2 selbst steht aus.
 
 ## 2. Bewertete Bibliotheken
 
@@ -45,7 +44,8 @@ Gemessen auf 4 vCPUs (Cloud-Container), siehe `docs/BENCHMARK.md`:
 
 Die Laufzeit wird vom Python-Interpreter bestimmt (Prioritätswarteschlange,
 Kostenberechnung, Gültigkeitsprüfung, gleichmäßig verteilt, laut Profiling
-kein einzelner Hotspot). Blenders Decimate (C) ist 10- bis 20-mal schneller.
+kein einzelner Hotspot). Blenders Decimate (C) ist bei typischen Modellen 13- bis 30-mal schneller
+(Meshy-Modelle mit 170k Dreiecken: 13 bis 18 s statt etwa 1 s).
 Eine spätere C++-Implementierung der Kernschleife (Phase-übergreifend
 optional) kann das ausgleichen. Die Benutzeroberfläche friert nicht ein: Die
 Berechnung läuft schrittweise in einem modalen Operator mit Fortschrittsanzeige

@@ -35,8 +35,17 @@ def analysis_settings(s) -> ma.AnalysisSettings:
             thin=s.thin_protection,
             detail=s.detail_preservation,
             boundary=s.boundary_protection,
+            head=s.head_priority,
         ),
     )
+
+
+def feature_constraint_weight(s):
+    """Sharp Edge Protection above 0.8 additionally pins feature edges with
+    QEM constraint planes (0 at 0.8, 4 at 1.0). Below it, sharp edges are
+    protected through the importance map only, which measured better on
+    organic AI characters (see docs/BENCHMARK.md)."""
+    return 4.0 * max(0.0, s.sharp_edge_protection - 0.8) / 0.2
 
 
 def target_count(s, n_tris):
@@ -50,6 +59,7 @@ def optimize_settings(s, n_tris, preview=False) -> ol.OptimizeSettings:
         target_tris=target_count(s, n_tris),
         max_error=s.max_geometry_error / 100.0,
         boundary_weight=8.0 * s.boundary_protection,
+        feature_weight=feature_constraint_weight(s),
         island_min_tris=8 if s.island_protection else 0,
     )
     q = ol.QualitySettings(

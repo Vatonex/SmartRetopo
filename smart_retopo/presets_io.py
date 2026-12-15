@@ -19,6 +19,7 @@ PRESET_FIELDS = (
     "sharp_edge_protection",
     "thin_protection",
     "detail_preservation",
+    "head_priority",
     "facet_strength",
 )
 

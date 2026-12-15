@@ -42,6 +42,21 @@ CASES = [
     ("ai_creature", lambda: models.ai_creature(voxel=0.008), 1500),
 ]
 
+
+def _fbx(path):
+    def build():
+        bpy.ops.import_scene.fbx(filepath=path)
+        return [o for o in bpy.context.scene.objects if o.type == "MESH"][0]
+    return build
+
+
+# real Meshy AI models, if present in the repository root
+for _f in sorted(os.listdir(ROOT)):
+    if _f.lower().endswith(".fbx"):
+        _label = "Meshy: " + _f.replace("Meshy_AI_", "").split("_roh")[0].split("_2026")[0]
+        for _t in (3000, 5000, 8000):
+            CASES.append((_label, _fbx(os.path.join(ROOT, _f)), _t))
+
 KEYS = ["silhouette_iou_min", "silhouette_iou_mean", "contour_dev_mean_pct", "contour_dev_max_pct",
         "depth_dev_mean_pct", "visible_edge_recall", "chamfer_pct", "hausdorff_pct", "p95_distance_pct",
         "surface_normal_dev_deg", "degenerate_triangles", "nonmanifold_edges", "lost_islands"]
