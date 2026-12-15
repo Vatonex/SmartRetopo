@@ -1,0 +1,240 @@
+"""SmartRetopo panel in the 3D Viewport sidebar (N panel)."""
+
+from __future__ import annotations
+
+import json
+
+import bpy
+
+from ..core.validation import format_metric
+from ..operators import common
+
+CATEGORY = "SmartRetopo"
+
+
+class _Base:
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = CATEGORY
+
+
+class SMARTRETOPO_PT_main(_Base, bpy.types.Panel):
+    bl_label = "SmartRetopo"
+    bl_idname = "SMARTRETOPO_PT_main"
+
+    def draw(self, context):
+        s = context.scene.smart_retopo
+        layout = self.layout
+        obj = context.active_object
+        if obj is None or obj.type != "MESH":
+            layout.label(text="Select a mesh object", icon="INFO")
+        else:
+            me = obj.data
+            box = layout.box()
+            box.label(text=obj.name, icon="OBJECT_DATA")
+            n_tri = sum(len(p.vertices) - 2 for p in me.polygons) if len(me.polygons) < 400_000 else None
+            row = box.row()
+            row.label(text=f"Vertices: {len(me.vertices):,}")
+            row.label(text=f"Triangles: {n_tri:,}" if n_tri is not None else "Triangles: many")
+            if obj.get(common.RESULT_SOURCE_KEY):
+                box.label(text=f"Result of: {obj[common.RESULT_SOURCE_KEY]}", icon="LINKED")
+        layout.prop(s, "mode")
+        if s.mode != "SMART_REDUCTION":
+            layout.label(text="This mode is not implemented yet.", icon="ERROR")
+        row = layout.row(align=True)
+        row.prop(s, "preset")
+        row.operator("smart_retopo.preset_save", text="", icon="FILE_TICK")
+        row.operator("smart_retopo.preset_reset", text="", icon="LOOP_BACK")
+
+
+class SMARTRETOPO_PT_target(_Base, bpy.types.Panel):
+    bl_label = "Target Geometry"
+    bl_parent_id = "SMARTRETOPO_PT_main"
+
+    def draw(self, context):
+        s = context.scene.smart_retopo
+        col = self.layout.column()
+        col.prop(s, "target_mode", expand=True)
+        if s.target_mode == "COUNT":
+            col.prop(s, "target_tris")
+        else:
+            col.prop(s, "target_percent")
+        col.prop(s, "topology")
+        col.prop(s, "max_geometry_error")
+        col.prop(s, "shading")
+        col.prop(s, "use_modifiers")
+
+
+class SMARTRETOPO_PT_protection(_Base, bpy.types.Panel):
+    bl_label = "Geometry Protection"
+    bl_parent_id = "SMARTRETOPO_PT_main"
+
+    def draw(self, context):
+        s = context.scene.smart_retopo
+        col = self.layout.column()
+        col.prop(s, "silhouette_protection", slider=True)
+        col.prop(s, "sharp_edge_protection", slider=True)
+        col.prop(s, "thin_protection", slider=True)
+        col.prop(s, "detail_preservation", slider=True)
+        col.prop(s, "boundary_protection", slider=True)
+        col.prop(s, "island_protection")
+        row = col.row(align=True)
+        row.prop(s, "use_manual_importance")
+        row.operator("smart_retopo.paint_importance", text="", icon="BRUSH_DATA")
+
+
+class SMARTRETOPO_PT_stylization(_Base, bpy.types.Panel):
+    bl_label = "Stylization / Analysis Scale"
+    bl_parent_id = "SMARTRETOPO_PT_main"
+    bl_options = {"DEFAULT_CLOSED"}
+
+    def draw(self, context):
+        s = context.scene.smart_retopo
+        col = self.layout.column()
+        col.label(text="Used by the analysis:")
+        col.prop(s, "min_feature_size")
+        col.prop(s, "sharp_edge_threshold")
+        col.separator()
+        sub = col.column()
+        sub.label(text="Stylized Low Poly (phase 4, not implemented):", icon="INFO")
+        sub.enabled = False
+        sub.prop(s, "surface_flattening", slider=True)
+        sub.prop(s, "facet_strength", slider=True)
+        sub.prop(s, "small_detail_removal", slider=True)
+
+
+class SMARTRETOPO_PT_quality(_Base, bpy.types.Panel):
+    bl_label = "Quality Control"
+    bl_parent_id = "SMARTRETOPO_PT_main"
+    bl_options = {"DEFAULT_CLOSED"}
+
+    def draw_header(self, context):
+        self.layout.prop(context.scene.smart_retopo, "use_validation", text="")
+
+    def draw(self, context):
+        s = context.scene.smart_retopo
+        col = self.layout.column()
+        col.active = s.use_validation
+        col.prop(s, "n_views")
+        col.prop(s, "validation_resolution")
+        col.prop(s, "min_silhouette_similarity")
+        col.prop(s, "max_surface_deviation")
+        col.prop(s, "max_iterations")
+
+
+class SMARTRETOPO_PT_actions(_Base, bpy.types.Panel):
+    bl_label = "Actions"
+    bl_parent_id = "SMARTRETOPO_PT_main"
+
+    def draw(self, context):
+        s = context.scene.smart_retopo
+        col = self.layout.column(align=True)
+        col.operator("smart_retopo.analyze", icon="VIEWZOOM")
+        row = col.row(align=True)
+        row.operator("smart_retopo.show_importance", icon="COLOR")
+        row.operator("smart_retopo.paint_importance", text="Paint", icon="BRUSH_DATA")
+        col.separator()
+        op = col.operator("smart_retopo.optimize", text="Generate Preview", icon="HIDE_OFF")
+        op.preview = True
+        big = col.row(align=True)
+        big.scale_y = 1.4
+        op = big.operator("smart_retopo.optimize", text="Optimize Mesh", icon="MOD_DECIM")
+        op.preview = False
+        col.separator()
+        col.operator("smart_retopo.compare", icon="ARROW_LEFTRIGHT")
+        col.prop(s, "keep_decimate_object")
+        col.prop(s, "hide_original")
+        col.separator()
+        sub = col.row()
+        sub.enabled = False
+        sub.label(text="Bake Detail Maps (phase 5, not implemented)", icon="TEXTURE")
+        col.operator("smart_retopo.export_fbx", icon="EXPORT")
+
+
+class SMARTRETOPO_PT_results(_Base, bpy.types.Panel):
+    bl_label = "Results"
+    bl_parent_id = "SMARTRETOPO_PT_main"
+
+    def draw(self, context):
+        layout = self.layout
+        obj = context.active_object
+        rep = common.load_report(obj)
+        if rep is None:
+            if obj is not None and common.ANALYSIS_KEY in obj:
+                try:
+                    a = json.loads(obj[common.ANALYSIS_KEY])
+                except ValueError:
+                    a = None
+                if a:
+                    col = layout.column(align=True)
+                    col.label(text="Last analysis:")
+                    for k in ("triangles", "feature_edges", "islands", "boundary_edges", "nonmanifold_edges",
+                              "degenerate_triangles", "thin_vertices"):
+                        if k in a:
+                            col.label(text=f"  {k.replace('_', ' ').capitalize()}: {a[k]:,}")
+                    return
+            layout.label(text="No results for the active object.")
+            return
+        col = layout.column(align=True)
+        col.label(text=f"{rep['input_triangles']:,} -> {rep['output_triangles']:,} triangles "
+                       f"(target {rep['target_triangles']:,})")
+        col.label(text=f"Time: {rep.get('seconds_total', 0):.1f}s")
+        for w in rep.get("warnings", []):
+            for chunk in _wrap(w, 48):
+                col.label(text=chunk, icon="ERROR")
+        m = rep.get("metrics")
+        if not m:
+            col.label(text="Quality not validated.")
+        else:
+            box = layout.box()
+            bc = box.column(align=True)
+            for key in ("silhouette_iou_min", "contour_dev_mean_pct", "chamfer_pct", "hausdorff_pct",
+                        "p95_distance_pct", "surface_normal_dev_deg", "visible_edge_recall",
+                        "degenerate_triangles", "nonmanifold_edges", "lost_islands"):
+                if key in m:
+                    label, val = format_metric(key, m[key])
+                    row = bc.row()
+                    row.label(text=label)
+                    row.label(text=val)
+        comp = rep.get("comparison")
+        if comp:
+            box = layout.box()
+            box.label(text="vs. Decimate (same triangle count)")
+            bc = box.column(align=True)
+            row = bc.row()
+            row.label(text="")
+            row.label(text="SR")
+            row.label(text="Decimate")
+            for key in ("silhouette_iou_min", "chamfer_pct", "hausdorff_pct", "visible_edge_recall",
+                        "surface_normal_dev_deg"):
+                label, a = format_metric(key, comp["smart_retopo"][key])
+                _, b = format_metric(key, comp["decimate"][key])
+                row = bc.row()
+                row.label(text=label.split(" (")[0])
+                row.label(text=a)
+                row.label(text=b)
+        layout.label(text="Details: Text Editor > SmartRetopo_Report", icon="TEXT")
+
+
+def _wrap(text, width):
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        if len(cur) + len(w) + 1 > width:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = f"{cur} {w}".strip()
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+classes = (
+    SMARTRETOPO_PT_main,
+    SMARTRETOPO_PT_target,
+    SMARTRETOPO_PT_protection,
+    SMARTRETOPO_PT_stylization,
+    SMARTRETOPO_PT_quality,
+    SMARTRETOPO_PT_actions,
+    SMARTRETOPO_PT_results,
+)

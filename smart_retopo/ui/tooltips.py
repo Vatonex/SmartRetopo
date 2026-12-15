@@ -1,0 +1,53 @@
+"""Tooltip texts for every user-facing parameter (single source of truth)."""
+
+TIPS = {
+    # mode
+    "mode": "Optimization strategy",
+    "mode_smart": "Feature-aware weighted QEM reduction: keeps silhouette, sharp edges and thin parts",
+    "mode_rebuild": "Builds a new polygon structure (NOT IMPLEMENTED YET, planned for phase 3)",
+    "mode_stylized": "Faceted low-poly look with large flat areas (NOT IMPLEMENTED YET, planned for phase 4)",
+    "preset": "Starting values for typical board-game figures. Values can be changed and saved afterwards",
+    # target
+    "target_mode": "Define the goal as an absolute triangle count or as a percentage of the original",
+    "target_tris": "Desired triangle count. This is a goal, not a guarantee: if reaching it would damage "
+                   "the shape, SmartRetopo stops earlier or raises the count and tells you why",
+    "target_percent": "Desired triangle count as a percentage of the original triangle count",
+    "topology": "Output polygon type. Quads are created by joining suitable triangle pairs after reduction",
+    "max_geometry_error": "Maximum estimated local shape error per collapse, in percent of the model's "
+                          "bounding-box diagonal. 0 disables the limit",
+    # protection
+    "silhouette_protection": "How strongly geometry that forms the outline (seen from many directions) is kept",
+    "sharp_edge_protection": "How strongly creases and hard edges are kept. Detected on noise-filtered normals, "
+                             "so small AI artefacts are not treated as edges",
+    "thin_protection": "How strongly thin parts (wings, blades, ears, capes) are kept from collapsing",
+    "detail_preservation": "How strongly distinctive local shapes (tips, horns, noses, deep cavities) are kept",
+    "island_protection": "Never delete separate mesh parts; every island keeps a minimum number of triangles",
+    "boundary_protection": "How strongly open borders (holes, edges of single-sided surfaces) are kept",
+    "use_manual_importance": "Use the painted 'SR_Importance' vertex group instead of recomputing it. "
+                             "Run 'Analyze Mesh' first, then paint in Weight Paint mode",
+    # stylization
+    "surface_flattening": "Planned for phase 4: merge nearly planar regions into large flat facets",
+    "facet_strength": "Planned for phase 4: how strongly round shapes are turned into facets",
+    "small_detail_removal": "Planned for phase 4: remove small bumps and cloth folds",
+    "min_feature_size": "Structures smaller than this (percent of the bounding-box diagonal) count as noise "
+                        "during edge and curvature analysis. Raise it for noisy AI meshes",
+    "sharp_edge_threshold": "Angle (on noise-filtered normals) above which an edge counts as a sharp feature",
+    # quality
+    "use_validation": "Compare result and original from many orthographic views and on the surface; "
+                      "raise the triangle count automatically if thresholds are missed",
+    "n_views": "Number of orthographic view directions used for silhouette comparison (minimum 12)",
+    "validation_resolution": "Pixel resolution of each comparison view. Higher is more precise but slower",
+    "min_silhouette_similarity": "Minimum silhouette Intersection-over-Union (worst view) between result and original",
+    "max_surface_deviation": "Maximum allowed surface distance (95th percentile, percent of bounding-box diagonal)",
+    "max_iterations": "How many increasingly larger triangle counts may be tried if quality thresholds are missed",
+    # output
+    "shading": "Flat: every triangle shaded flat (faceted look). Smooth + Sharp: smooth shading with "
+               "detected feature edges marked sharp",
+    "use_modifiers": "Use the mesh with its modifiers applied (as shown in the viewport) as input",
+    "hide_original": "Hide the original object after creating the result (it is never modified)",
+    "keep_decimate_object": "Keep the Decimate comparison mesh as a separate object for visual comparison",
+}
+
+
+def tip(key):
+    return TIPS.get(key, "")

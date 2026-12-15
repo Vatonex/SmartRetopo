@@ -1,0 +1,153 @@
+"""End-to-end test: install the built ZIP as an extension and run every operator.
+
+Run with the ``bpy`` module (pip install bpy) or inside Blender:
+    python -m pytest tests/test_addon_e2e.py
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+
+bpy = pytest.importorskip("bpy")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import models  # noqa: E402
+
+
+def _ensure_extensions_enabled_repo():
+    repos = bpy.context.preferences.extensions.repos
+    for r in repos:
+        if r.module == "user_default":
+            return r.module
+    r = repos.new(name="User Default", module="user_default")
+    return r.module
+
+
+@pytest.fixture(scope="module")
+def addon():
+    zpath = subprocess.check_output([sys.executable, os.path.join(ROOT, "scripts", "build_zip.py")],
+                                    text=True).strip().splitlines()[-1]
+    models.reset_scene()
+    repo = _ensure_extensions_enabled_repo()
+    res = bpy.ops.extensions.package_install_files(filepath=zpath, repo=repo, enable_on_install=True)
+    assert "FINISHED" in res
+    assert hasattr(bpy.types.Scene, "smart_retopo"), "add-on did not register"
+    yield
+    bpy.ops.extensions.package_uninstall(repo_index=_repo_index(repo), pkg_id="smart_retopo")
+
+
+def _repo_index(module):
+    for i, r in enumerate(bpy.context.preferences.extensions.repos):
+        if r.module == module:
+            return i
+    return 0
+
+
+def _snapshot(obj):
+    me = obj.data
+    import numpy as np
+
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    return len(me.vertices), len(me.polygons), co.tobytes(), tuple(obj.matrix_world.col[3])
+
+
+def test_full_workflow(addon, tmp_path):
+    models.reset_scene()
+    src = models.ai_creature(voxel=0.02)
+    src.location = (1.0, 2.0, 0.5)
+    src.rotation_euler = (0.1, 0.2, 0.3)
+    src.scale = (1.5, 1.5, 1.5)
+    bpy.context.view_layer.update()
+    before = _snapshot(src)
+    n_tris = sum(len(p.vertices) - 2 for p in src.data.polygons)
+    s = bpy.context.scene.smart_retopo
+
+    # presets
+    s.preset = "SMALL_ENEMY"
+    assert s.target_tris == 3000
+    s.preset = "BOSS_ENEMY"
+    assert s.target_tris == 25000
+    s.target_tris = 2500
+    s.n_views = 12
+    s.validation_resolution = 96
+
+    bpy.context.view_layer.objects.active = src
+    assert "FINISHED" in bpy.ops.smart_retopo.analyze()
+    assert src.vertex_groups.get("SR_Importance") is not None
+    assert src.data.color_attributes.get("SR_Importance_Color") is not None
+    assert json.loads(src["smart_retopo_analysis"])["triangles"] == n_tris
+
+    # preview twice -> only one preview object
+    assert "FINISHED" in bpy.ops.smart_retopo.optimize(preview=True)
+    bpy.context.view_layer.objects.active = src
+    assert "FINISHED" in bpy.ops.smart_retopo.optimize(preview=True)
+    previews = [o for o in bpy.data.objects if o.get("smart_retopo_preview")]
+    assert len(previews) == 1
+
+    # real optimisation
+    bpy.context.view_layer.objects.active = src
+    s.use_manual_importance = True  # uses the analysed vertex group
+    assert "FINISHED" in bpy.ops.smart_retopo.optimize()
+    res = bpy.context.active_object
+    assert res is not src and res.get("smart_retopo_source") == src.name
+    rep = json.loads(res["smart_retopo_report"])
+    assert rep["validated"] and rep["metrics"]["triangles"] == rep["output_triangles"]
+    assert rep["output_triangles"] <= n_tris
+    # transform / pivot preserved
+    for a, b in zip(res.matrix_world, src.matrix_world):
+        assert tuple(a) == pytest.approx(tuple(b))
+    # original untouched
+    assert _snapshot(src) == before
+
+    # compare with original + decimate
+    assert "FINISHED" in bpy.ops.smart_retopo.compare()
+    rep = json.loads(res["smart_retopo_report"])
+    comp = rep["comparison"]
+    assert abs(comp["decimate"]["triangles"] - rep["output_triangles"]) <= max(2, 0.01 * rep["output_triangles"])
+    assert bpy.data.texts.get("SmartRetopo_Report") is not None
+    assert any(o.get("smart_retopo_decimate_of") == src.name for o in bpy.data.objects)
+
+    # quads + smooth shading
+    bpy.context.view_layer.objects.active = src
+    s.topology = "QUADS"
+    s.shading = "SMOOTH_SHARP"
+    s.use_validation = False
+    assert "FINISHED" in bpy.ops.smart_retopo.optimize()
+    q = bpy.context.active_object
+    assert any(len(p.vertices) == 4 for p in q.data.polygons)
+    assert json.loads(q["smart_retopo_report"])["metrics"] is None  # nothing reported if not measured
+
+    # export
+    out = str(tmp_path / "figure.fbx")
+    assert "FINISHED" in bpy.ops.smart_retopo.export_fbx(filepath=out)
+    assert os.path.getsize(out) > 1000
+
+    # result object cannot be optimised again
+    bpy.context.view_layer.objects.active = q
+    with pytest.raises(RuntimeError):
+        bpy.ops.smart_retopo.optimize()
+
+    # unimplemented modes refuse to run
+    bpy.context.view_layer.objects.active = src
+    s.mode = "STYLIZED_LOW_POLY"
+    with pytest.raises(RuntimeError):
+        bpy.ops.smart_retopo.optimize()
+    s.mode = "SMART_REDUCTION"
+
+    # original still untouched at the end (except the added importance group/colours)
+    assert _snapshot(src) == before
+
+
+def test_operators_support_undo(addon):
+    mods = [m for n, m in sys.modules.items() if n.endswith("smart_retopo.operators.analyze")
+            or n.endswith("smart_retopo.operators.optimize") or n.endswith("smart_retopo.operators.compare")]
+    assert len(mods) == 3
+    for m in mods:
+        for cls in m.classes:
+            if cls.bl_idname in ("smart_retopo.analyze", "smart_retopo.optimize", "smart_retopo.compare"):
+                assert "UNDO" in cls.bl_options

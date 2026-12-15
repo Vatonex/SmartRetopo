@@ -1,0 +1,77 @@
+"""Human-readable reports in the Blender text block ``SmartRetopo_Report``."""
+
+from __future__ import annotations
+
+import time
+
+import bpy
+
+from ..core.validation import METRIC_LABELS, format_metric
+
+TEXT_NAME = "SmartRetopo_Report"
+
+
+def _metrics_lines(m, indent="  "):
+    lines = []
+    for key in METRIC_LABELS:
+        if key in m:
+            label, val = format_metric(key, m[key])
+            lines.append(f"{indent}{label:<36} {val}")
+    return lines
+
+
+def comparison_lines(comp):
+    sr = comp["smart_retopo"]
+    dec = comp["decimate"]
+    lines = [f"  {'Metric':<36} {'SmartRetopo':>12} {'Decimate':>12}  better"]
+    lower_better = {"contour_dev_mean_pct", "contour_dev_max_pct", "depth_dev_mean_pct", "image_normal_dev_deg",
+                    "chamfer_pct", "hausdorff_pct", "p95_distance_pct", "surface_normal_dev_deg",
+                    "degenerate_triangles", "nonmanifold_edges", "lost_islands"}
+    higher_better = {"silhouette_iou_mean", "silhouette_iou_min", "visible_edge_recall"}
+    for key in METRIC_LABELS:
+        if key not in sr or key not in dec:
+            continue
+        label, a = format_metric(key, sr[key])
+        _, b = format_metric(key, dec[key])
+        better = ""
+        if sr[key] != dec[key]:
+            if key in lower_better:
+                better = "SR" if sr[key] < dec[key] else "Decimate"
+            elif key in higher_better:
+                better = "SR" if sr[key] > dec[key] else "Decimate"
+        lines.append(f"  {label:<36} {a:>12} {b:>12}  {better}")
+    lines.append(f"  {'Processing time (s)':<36} {comp['smart_retopo_seconds']:>12.2f} {comp['decimate_seconds']:>12.2f}")
+    return lines
+
+
+def write_text_report(obj, report):
+    txt = bpy.data.texts.get(TEXT_NAME) or bpy.data.texts.new(TEXT_NAME)
+    out = [
+        "=" * 72,
+        f"SmartRetopo report  {time.strftime('%Y-%m-%d %H:%M:%S')}",
+        f"Result object: {obj.name}   Source: {report.get('source')}",
+        f"Triangles: {report.get('input_triangles')} -> {report.get('output_triangles')} "
+        f"(target {report.get('target_triangles')}), output faces: {report.get('output_faces')}",
+        f"Time: {report.get('seconds_total', 0):.1f}s (simplification {report.get('seconds_simplify', 0):.1f}s)",
+    ]
+    for w in report.get("warnings", []):
+        out.append(f"WARNING: {w}")
+    if report.get("metrics"):
+        out.append("Quality metrics (measured against the original):")
+        out += _metrics_lines(report["metrics"])
+    else:
+        out.append("Quality metrics: not computed (validation disabled).")
+    cands = report.get("candidates") or []
+    if len(cands) > 1:
+        out.append("Tried candidates:")
+        for c in cands:
+            state = "passed" if c.get("passed") else ("failed: " + "; ".join(c.get("failures") or []))
+            out.append(f"  {c['triangles']:>7} triangles  {state}")
+    comp = report.get("comparison")
+    if comp:
+        out.append(f"Comparison with Blender Decimate (Collapse) at {comp['decimate']['triangles']} triangles "
+                   f"(ratio {comp['decimate_ratio']:.5f}):")
+        out += comparison_lines(comp)
+    out.append("")
+    txt.write("\n".join(out) + "\n")
+    return txt

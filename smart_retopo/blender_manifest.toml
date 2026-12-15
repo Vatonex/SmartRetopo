@@ -1,0 +1,16 @@
+schema_version = "1.0.0"
+
+id = "smart_retopo"
+version = "0.1.0"
+name = "SmartRetopo"
+tagline = "Feature-aware polygon reduction for AI-generated models"
+maintainer = "SmartRetopo contributors"
+type = "add-on"
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["Mesh", "Modeling"]
+
+[permissions]
+files = "Read and write user presets, export FBX files"
