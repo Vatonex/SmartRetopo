@@ -304,6 +304,7 @@ Weitere Dokumentation:
 [Kopfbereich](docs/BENCHMARK_KOPF.md) ·
 [Stylized Low Poly](docs/STYLIZED.md) ·
 [Rebuild Topology](docs/REBUILD.md) ·
-[Baking](docs/BAKING.md)
+[Baking](docs/BAKING.md) ·
+[Segmentierung – Plan](docs/SEGMENTIERUNG_PLAN.md)
 
 Lizenz: GPL-3.0-or-later (erforderlich für Blender-Add-ons, die `bpy` verwenden).
