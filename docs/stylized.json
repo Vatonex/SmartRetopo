@@ -1,0 +1,363 @@
+{
+ "blender": "5.3.1",
+ "rows": [
+  {
+   "model": "dorfwachen_hauptmann",
+   "target": 3000,
+   "triangles": 3000,
+   "warnings": [],
+   "candidates": [
+    [
+     3000,
+     true
+    ]
+   ],
+   "sty": {
+    "silhouette_iou_min": 0.9777676950998185,
+    "contour_dev_mean_pct": 0.15744861623258116,
+    "chamfer_pct": 0.1851314171350522,
+    "p95_distance_pct": 0.514933842138282,
+    "hausdorff_pct": 1.1832745000020302,
+    "surface_normal_dev_deg": 16.403595922830473,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 2110,
+    "triangles_per_facet": 1.4218009478672986,
+    "area_in_multi_triangle_facets": 0.6557438640180396,
+    "triangles": 3000,
+    "seconds": 22.63277455499997,
+    "detail_filter_p95_pct": 0.02912240815877283
+   },
+   "sr": {
+    "silhouette_iou_min": 0.9915004903563256,
+    "contour_dev_mean_pct": 0.05731043420101162,
+    "chamfer_pct": 0.06082935874048147,
+    "p95_distance_pct": 0.16900860065198575,
+    "hausdorff_pct": 0.6531896870204471,
+    "surface_normal_dev_deg": 9.723288430862699,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 2706,
+    "triangles_per_facet": 1.1086474501108647,
+    "area_in_multi_triangle_facets": 0.2610881662255646,
+    "triangles": 3000,
+    "seconds": 14.401229932000206
+   },
+   "dec": {
+    "silhouette_iou_min": 0.9884081632653061,
+    "contour_dev_mean_pct": 0.0725302798653278,
+    "chamfer_pct": 0.06623589639062101,
+    "p95_distance_pct": 0.18105776490842965,
+    "hausdorff_pct": 0.6992032794865053,
+    "surface_normal_dev_deg": 10.147059269990438,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 2730,
+    "triangles_per_facet": 1.0981684981684983,
+    "area_in_multi_triangle_facets": 0.2491691931784447,
+    "triangles": 2998,
+    "seconds": 0.933864801000027
+   }
+  },
+  {
+   "model": "dorfwachen_hauptmann",
+   "target": 5000,
+   "triangles": 5000,
+   "warnings": [],
+   "candidates": [
+    [
+     5000,
+     true
+    ]
+   ],
+   "sty": {
+    "silhouette_iou_min": 0.9819403611927762,
+    "contour_dev_mean_pct": 0.11345251430862285,
+    "chamfer_pct": 0.13206162772210617,
+    "p95_distance_pct": 0.3624647927148262,
+    "hausdorff_pct": 0.9238933300925697,
+    "surface_normal_dev_deg": 13.464608825281106,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 3262,
+    "triangles_per_facet": 1.5328019619865114,
+    "area_in_multi_triangle_facets": 0.7268518051703345,
+    "triangles": 5000,
+    "seconds": 23.78316265300009,
+    "detail_filter_p95_pct": 0.02912240815877283
+   },
+   "sr": {
+    "silhouette_iou_min": 0.9939522719843086,
+    "contour_dev_mean_pct": 0.03468002572423854,
+    "chamfer_pct": 0.0353221125268762,
+    "p95_distance_pct": 0.09655109573276145,
+    "hausdorff_pct": 0.5063324653730905,
+    "surface_normal_dev_deg": 7.74146394627894,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 4383,
+    "triangles_per_facet": 1.1407711613050422,
+    "area_in_multi_triangle_facets": 0.32561277928630183,
+    "triangles": 5000,
+    "seconds": 15.529153963999988
+   },
+   "dec": {
+    "silhouette_iou_min": 0.9936043855641845,
+    "contour_dev_mean_pct": 0.04191175191108698,
+    "chamfer_pct": 0.041167526622686725,
+    "p95_distance_pct": 0.10997047260476646,
+    "hausdorff_pct": 0.33431315102655185,
+    "surface_normal_dev_deg": 7.984474885738958,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 4382,
+    "triangles_per_facet": 1.1410314924691922,
+    "area_in_multi_triangle_facets": 0.30764967117978753,
+    "triangles": 5000,
+    "seconds": 1.146640171000172
+   }
+  },
+  {
+   "model": "dorfwachen_hauptmann",
+   "target": 8000,
+   "triangles": 8000,
+   "warnings": [],
+   "candidates": [
+    [
+     8000,
+     true
+    ]
+   ],
+   "sty": {
+    "silhouette_iou_min": 0.9877730681447668,
+    "contour_dev_mean_pct": 0.08250346633904426,
+    "chamfer_pct": 0.09268073582839857,
+    "p95_distance_pct": 0.2559684844149935,
+    "hausdorff_pct": 0.8535255989060638,
+    "surface_normal_dev_deg": 11.338035261393681,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 4860,
+    "triangles_per_facet": 1.646090534979424,
+    "area_in_multi_triangle_facets": 0.7670998706463943,
+    "triangles": 8000,
+    "seconds": 23.726008984000146,
+    "detail_filter_p95_pct": 0.02912240815877283
+   },
+   "sr": {
+    "silhouette_iou_min": 0.9954768928220256,
+    "contour_dev_mean_pct": 0.024896523618615742,
+    "chamfer_pct": 0.023302870416044785,
+    "p95_distance_pct": 0.06275508666518811,
+    "hausdorff_pct": 0.2111258970322433,
+    "surface_normal_dev_deg": 6.4627782713177595,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 6842,
+    "triangles_per_facet": 1.169248757673195,
+    "area_in_multi_triangle_facets": 0.38788545582157996,
+    "triangles": 8000,
+    "seconds": 15.845280426000045
+   },
+   "dec": {
+    "silhouette_iou_min": 0.9959096858638743,
+    "contour_dev_mean_pct": 0.02803751646259317,
+    "chamfer_pct": 0.02807731442146159,
+    "p95_distance_pct": 0.07428704382293948,
+    "hausdorff_pct": 0.2948087677183566,
+    "surface_normal_dev_deg": 6.739964902206149,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 6878,
+    "triangles_per_facet": 1.1631288165164293,
+    "area_in_multi_triangle_facets": 0.36971541302512967,
+    "triangles": 8000,
+    "seconds": 0.9105390720001196
+   }
+  },
+  {
+   "model": "luchsspaeher",
+   "target": 3000,
+   "triangles": 5466,
+   "warnings": [
+    "Triangle count raised from 3000 to 5466 to meet the quality thresholds."
+   ],
+   "candidates": [
+    [
+     3000,
+     false
+    ],
+    [
+     4050,
+     false
+    ],
+    [
+     5466,
+     true
+    ]
+   ],
+   "sty": {
+    "silhouette_iou_min": 0.9558750619732276,
+    "contour_dev_mean_pct": 0.15719593671932472,
+    "chamfer_pct": 0.1465881233325009,
+    "p95_distance_pct": 0.4026995284151123,
+    "hausdorff_pct": 0.8176612602765477,
+    "surface_normal_dev_deg": 20.00113966557076,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 4159,
+    "triangles_per_facet": 1.314258235152681,
+    "area_in_multi_triangle_facets": 0.5603676872306497,
+    "triangles": 5466,
+    "seconds": 28.442545059999702,
+    "detail_filter_p95_pct": 0.03707846265019272
+   },
+   "sr": {
+    "silhouette_iou_min": 0.9860362567368937,
+    "contour_dev_mean_pct": 0.039653082538205035,
+    "chamfer_pct": 0.03510535728425052,
+    "p95_distance_pct": 0.09089451362265184,
+    "hausdorff_pct": 0.25165311135612634,
+    "surface_normal_dev_deg": 10.230250771388851,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 5063,
+    "triangles_per_facet": 1.0795970768319179,
+    "area_in_multi_triangle_facets": 0.18815602225688857,
+    "triangles": 5466,
+    "seconds": 14.992229866999878
+   },
+   "dec": {
+    "silhouette_iou_min": 0.9866202836499867,
+    "contour_dev_mean_pct": 0.04247159865919971,
+    "chamfer_pct": 0.039465632008038355,
+    "p95_distance_pct": 0.10077017418956309,
+    "hausdorff_pct": 0.2951054664682909,
+    "surface_normal_dev_deg": 10.882400822598466,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 5065,
+    "triangles_per_facet": 1.0791707798617967,
+    "area_in_multi_triangle_facets": 0.19818358022153695,
+    "triangles": 5466,
+    "seconds": 0.8736032259998865
+   }
+  },
+  {
+   "model": "luchsspaeher",
+   "target": 5000,
+   "triangles": 5000,
+   "warnings": [],
+   "candidates": [
+    [
+     5000,
+     true
+    ]
+   ],
+   "sty": {
+    "silhouette_iou_min": 0.9630646368854504,
+    "contour_dev_mean_pct": 0.1322285800390768,
+    "chamfer_pct": 0.11895770152805307,
+    "p95_distance_pct": 0.33443253190904637,
+    "hausdorff_pct": 0.7555778742891195,
+    "surface_normal_dev_deg": 17.621264411352353,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 3366,
+    "triangles_per_facet": 1.4854426619132501,
+    "area_in_multi_triangle_facets": 0.6983883264071323,
+    "triangles": 5000,
+    "seconds": 24.86669380400008,
+    "detail_filter_p95_pct": 0.03707846265019272
+   },
+   "sr": {
+    "silhouette_iou_min": 0.9858061060524906,
+    "contour_dev_mean_pct": 0.04183404540352697,
+    "chamfer_pct": 0.03797923415645053,
+    "p95_distance_pct": 0.0988899130370553,
+    "hausdorff_pct": 0.31739334625780596,
+    "surface_normal_dev_deg": 10.642570968517067,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 4633,
+    "triangles_per_facet": 1.0792143319663285,
+    "area_in_multi_triangle_facets": 0.18400948593355346,
+    "triangles": 5000,
+    "seconds": 15.729643981000208
+   },
+   "dec": {
+    "silhouette_iou_min": 0.9863490364025695,
+    "contour_dev_mean_pct": 0.04449067025587909,
+    "chamfer_pct": 0.042058196659877964,
+    "p95_distance_pct": 0.10763740286340183,
+    "hausdorff_pct": 0.3014863760888575,
+    "surface_normal_dev_deg": 11.021982266803066,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 4640,
+    "triangles_per_facet": 1.0775862068965518,
+    "area_in_multi_triangle_facets": 0.19414298630865404,
+    "triangles": 5000,
+    "seconds": 1.0007319389997065
+   }
+  },
+  {
+   "model": "luchsspaeher",
+   "target": 8000,
+   "triangles": 8000,
+   "warnings": [],
+   "candidates": [
+    [
+     8000,
+     true
+    ]
+   ],
+   "sty": {
+    "silhouette_iou_min": 0.9715501196490295,
+    "contour_dev_mean_pct": 0.09492252972381968,
+    "chamfer_pct": 0.08524982001534852,
+    "p95_distance_pct": 0.23631439357804335,
+    "hausdorff_pct": 0.5889818309736367,
+    "surface_normal_dev_deg": 14.948988182393705,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 4918,
+    "triangles_per_facet": 1.626677511183408,
+    "area_in_multi_triangle_facets": 0.7562416612809092,
+    "triangles": 8000,
+    "seconds": 24.456700815000204,
+    "detail_filter_p95_pct": 0.03707846265019272
+   },
+   "sr": {
+    "silhouette_iou_min": 0.9903479806959614,
+    "contour_dev_mean_pct": 0.027366978818325262,
+    "chamfer_pct": 0.025045634814884157,
+    "p95_distance_pct": 0.06428787126059218,
+    "hausdorff_pct": 0.2005844832892513,
+    "surface_normal_dev_deg": 8.714757417295207,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 7290,
+    "triangles_per_facet": 1.0973936899862826,
+    "area_in_multi_triangle_facets": 0.2230202170823105,
+    "triangles": 8000,
+    "seconds": 14.098820483000054
+   },
+   "dec": {
+    "silhouette_iou_min": 0.9908396946564886,
+    "contour_dev_mean_pct": 0.029205066064272547,
+    "chamfer_pct": 0.027932666115305392,
+    "p95_distance_pct": 0.0711164730411875,
+    "hausdorff_pct": 0.20210806048823854,
+    "surface_normal_dev_deg": 9.113861547684634,
+    "degenerate_triangles": 0,
+    "lost_islands": 0,
+    "flat_facets": 7324,
+    "triangles_per_facet": 1.0922992900054616,
+    "area_in_multi_triangle_facets": 0.21680149674352317,
+    "triangles": 8000,
+    "seconds": 0.5894001550000212
+   }
+  }
+ ]
+}

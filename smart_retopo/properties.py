@@ -8,7 +8,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
 from . import presets_io
 from .ui.tooltips import tip
 
-IMPLEMENTED_MODES = {"SMART_REDUCTION"}
+IMPLEMENTED_MODES = {"SMART_REDUCTION", "STYLIZED_LOW_POLY"}
 
 PRESET_ITEMS = [
     ("CUSTOM", "Custom", "Your own values"),
@@ -38,7 +38,7 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
         items=[
             ("SMART_REDUCTION", "Smart Reduction", tip("mode_smart")),
             ("REBUILD_TOPOLOGY", "Rebuild Topology (planned)", tip("mode_rebuild")),
-            ("STYLIZED_LOW_POLY", "Stylized Low Poly (planned)", tip("mode_stylized")),
+            ("STYLIZED_LOW_POLY", "Stylized Low Poly", tip("mode_stylized")),
         ],
         default="SMART_REDUCTION",
     )
@@ -87,6 +87,9 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     min_silhouette_similarity: FloatProperty(name="Minimum Silhouette Similarity",
                                              description=tip("min_silhouette_similarity"),
                                              default=0.97, min=0.5, max=1.0, precision=3)
+    min_silhouette_similarity_stylized: FloatProperty(
+        name="Minimum Silhouette Similarity", description=tip("min_silhouette_similarity_stylized"),
+        default=0.95, min=0.5, max=1.0, precision=3)
     max_surface_deviation: FloatProperty(name="Maximum Surface Deviation", description=tip("max_surface_deviation"),
                                          default=1.0, min=0.01, max=20.0, precision=2, subtype="PERCENTAGE")
     max_iterations: IntProperty(name="Maximum Optimization Iterations", description=tip("max_iterations"),

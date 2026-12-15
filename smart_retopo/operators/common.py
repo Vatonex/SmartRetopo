@@ -15,6 +15,7 @@ from ..core import importance_map as im
 from ..core import mesh_analysis as ma
 from ..core import optimization_loop as ol
 from ..core import simplification as sp
+from ..core import stylization as st
 from ..core import validation as va
 from ..utils import logging as slog
 
@@ -22,6 +23,7 @@ RESULT_SOURCE_KEY = "smart_retopo_source"
 REPORT_KEY = "smart_retopo_report"
 ANALYSIS_KEY = "smart_retopo_analysis"
 DECIMATE_KEY = "smart_retopo_decimate_of"
+FACET_ATTRIBUTE = "SR_Facet"
 
 
 # ----------------------------------------------------------- settings mapping
@@ -64,12 +66,25 @@ def optimize_settings(s, n_tris, preview=False) -> ol.OptimizeSettings:
     )
     q = ol.QualitySettings(
         enabled=bool(s.use_validation) and not preview,
-        min_silhouette_iou=s.min_silhouette_similarity,
+        min_silhouette_iou=(s.min_silhouette_similarity_stylized if s.mode == "STYLIZED_LOW_POLY"
+                            else s.min_silhouette_similarity),
         max_surface_deviation_pct=s.max_surface_deviation,
         max_iterations=s.max_iterations,
         validation=va.ValidationSettings(n_views=s.n_views, resolution=s.validation_resolution),
     )
-    return ol.OptimizeSettings(analysis=analysis_settings(s), simplify=simp, quality=q)
+    sty = None
+    if s.mode == "STYLIZED_LOW_POLY":
+        sty = stylize_settings(s)
+    return ol.OptimizeSettings(analysis=analysis_settings(s), simplify=simp, quality=q, stylize=sty)
+
+
+def stylize_settings(s) -> st.StylizeSettings:
+    return st.StylizeSettings(
+        surface_flattening=s.surface_flattening,
+        facet_strength=s.facet_strength,
+        small_detail_removal=s.small_detail_removal,
+        detail_scale=s.min_feature_size / 100.0,
+    )
 
 
 def validation_settings(s) -> va.ValidationSettings:
@@ -100,7 +115,7 @@ def importance_maps_to_object(obj, tm, importance):
 
 # --------------------------------------------------------------- result object
 def create_result_object(context, src, tm, name, importance=None, shading="FLAT",
-                         sharp_angle=0.61, topology="TRIS", replace=None):
+                         sharp_angle=0.61, topology="TRIS", replace=None, face_labels=None):
     """New object next to ``src`` with identical transform, parent and collections."""
     if replace is not None:
         old_mesh = replace.data
@@ -120,6 +135,9 @@ def create_result_object(context, src, tm, name, importance=None, shading="FLAT"
     if importance is not None and len(importance) == tm.n_verts:
         bb.write_vertex_group(obj, bb.IMPORTANCE_GROUP, importance)
         bb.write_color_attribute(obj, bb.IMPORTANCE_COLOR, im.heat_colors(importance))
+    if face_labels is not None and len(face_labels) == len(me.polygons):
+        attr = me.attributes.new(FACET_ATTRIBUTE, "INT", "FACE")
+        attr.data.foreach_set("value", np.asarray(face_labels, dtype=np.int32))
     if topology == "QUADS":
         bb.join_to_quads(me)
     bb.apply_shading(me, shading, sharp_angle)

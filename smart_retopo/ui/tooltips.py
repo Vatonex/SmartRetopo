@@ -5,7 +5,8 @@ TIPS = {
     "mode": "Optimization strategy",
     "mode_smart": "Feature-aware weighted QEM reduction: keeps silhouette, sharp edges and thin parts",
     "mode_rebuild": "Builds a new polygon structure (NOT IMPLEMENTED YET, planned for phase 3)",
-    "mode_stylized": "Faceted low-poly look with large flat areas (NOT IMPLEMENTED YET, planned for phase 4)",
+    "mode_stylized": ("Faceted low-poly look: removes small details, detects planar facets and makes them "
+                      "flat, while keeping silhouette, creases and important regions"),
     "preset": "Starting values for typical board-game figures. Values can be changed and saved afterwards",
     # target
     "target_mode": "Define the goal as an absolute triangle count or as a percentage of the original",
@@ -29,9 +30,12 @@ TIPS = {
     "use_manual_importance": "Use the painted 'SR_Importance' vertex group instead of recomputing it. "
                              "Run 'Analyze Mesh' first, then paint in Weight Paint mode",
     # stylization
-    "surface_flattening": "Planned for phase 4: merge nearly planar regions into large flat facets",
-    "facet_strength": "Planned for phase 4: how strongly round shapes are turned into facets",
-    "small_detail_removal": "Planned for phase 4: remove small bumps and cloth folds",
+    "surface_flattening": ("Stylized Low Poly: how far vertices may move to make facets exactly planar "
+                           "(0 = barely, 1 = up to 1% of the model size). Important regions move less"),
+    "facet_strength": ("Stylized Low Poly: size of the flat facets. Higher = fewer, larger planes "
+                       "(about 2 triangles per facet at 0, about 10 at 1)"),
+    "small_detail_removal": ("Stylized Low Poly: strength of the feature-preserving filter that removes "
+                             "bumps, noise and cloth folds smaller than the Minimum Feature Size. Creases are kept"),
     "min_feature_size": "Structures smaller than this (percent of the bounding-box diagonal) count as noise "
                         "during edge and curvature analysis. Raise it for noisy AI meshes",
     "sharp_edge_threshold": "Angle (on noise-filtered normals) above which an edge counts as a sharp feature",
@@ -41,6 +45,9 @@ TIPS = {
     "n_views": "Number of orthographic view directions used for silhouette comparison (minimum 12)",
     "validation_resolution": "Pixel resolution of each comparison view. Higher is more precise but slower",
     "min_silhouette_similarity": "Minimum silhouette Intersection-over-Union (worst view) between result and original",
+    "min_silhouette_similarity_stylized": ("Stylized Low Poly: minimum silhouette IoU (worst view). Lower than in "
+                                           "Smart Reduction because faceting turns round outlines into straight "
+                                           "edges on purpose; higher values add triangles and weaken the style"),
     "max_surface_deviation": "Maximum allowed surface distance (95th percentile, percent of bounding-box diagonal)",
     "max_iterations": "How many increasingly larger triangle counts may be tried if quality thresholds are missed",
     # output

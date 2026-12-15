@@ -80,7 +80,8 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
             replace = None
         obj = common.create_result_object(
             context, src, res.mesh, name, importance=imp, shading=s.shading,
-            sharp_angle=s.sharp_edge_threshold, topology=s.topology, replace=replace)
+            sharp_angle=s.sharp_edge_threshold, topology=s.topology, replace=replace,
+            face_labels=res.face_labels)
         if self.preview:
             obj["smart_retopo_preview"] = True
             obj.display_type = "WIRE"
@@ -103,6 +104,7 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
             "analysis_timings": res.analysis.timings,
             "rejected_collapses": res.simplify.rejected,
             "warnings": res.warnings,
+            "stylization": res.stylization,
             "validated": res.chosen.metrics is not None,
             "metrics": res.chosen.metrics,
             "candidates": [

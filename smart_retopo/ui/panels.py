@@ -9,6 +9,7 @@ import numpy as np
 
 from ..core.validation import format_metric
 from ..operators import common
+from ..properties import IMPLEMENTED_MODES
 
 CATEGORY = "SmartRetopo"
 
@@ -39,7 +40,7 @@ class SMARTRETOPO_PT_main(_Base, bpy.types.Panel):
             if obj.get(common.RESULT_SOURCE_KEY):
                 box.label(text=f"Result of: {obj[common.RESULT_SOURCE_KEY]}", icon="LINKED")
         layout.prop(s, "mode")
-        if s.mode != "SMART_REDUCTION":
+        if s.mode not in IMPLEMENTED_MODES:
             layout.label(text="This mode is not implemented yet.", icon="ERROR")
         row = layout.row(align=True)
         row.prop(s, "preset")
@@ -97,8 +98,11 @@ class SMARTRETOPO_PT_stylization(_Base, bpy.types.Panel):
         col.prop(s, "sharp_edge_threshold")
         col.separator()
         sub = col.column()
-        sub.label(text="Stylized Low Poly (phase 4, not implemented):", icon="INFO")
-        sub.enabled = False
+        if s.mode == "STYLIZED_LOW_POLY":
+            sub.label(text="Stylized Low Poly:", icon="MOD_DECIM")
+        else:
+            sub.label(text="Only used in 'Stylized Low Poly' mode", icon="INFO")
+            sub.enabled = False
         sub.prop(s, "surface_flattening", slider=True)
         sub.prop(s, "facet_strength", slider=True)
         sub.prop(s, "small_detail_removal", slider=True)
@@ -118,7 +122,10 @@ class SMARTRETOPO_PT_quality(_Base, bpy.types.Panel):
         col.active = s.use_validation
         col.prop(s, "n_views")
         col.prop(s, "validation_resolution")
-        col.prop(s, "min_silhouette_similarity")
+        if s.mode == "STYLIZED_LOW_POLY":
+            col.prop(s, "min_silhouette_similarity_stylized")
+        else:
+            col.prop(s, "min_silhouette_similarity")
         col.prop(s, "max_surface_deviation")
         col.prop(s, "max_iterations")
 
@@ -183,6 +190,10 @@ class SMARTRETOPO_PT_results(_Base, bpy.types.Panel):
         for w in rep.get("warnings", []):
             for chunk in _wrap(w, 48):
                 col.label(text=chunk, icon="ERROR")
+        sty = rep.get("stylization")
+        if sty:
+            col.label(text=f"Flat facets: {sty['flat_facets']:,} "
+                           f"({100 * sty['area_in_multi_triangle_facets']:.0f}% of area in multi-triangle facets)")
         m = rep.get("metrics")
         if not m:
             col.label(text="Quality not validated.")

@@ -57,6 +57,7 @@ class SimplifySettings:
     min_tri_quality: float = 0.03       # reject collapses producing slivers
     area_exponent: float = 0.5          # face weight ~ area^gamma (1 = classic area weighting,
                                         # 0 = every face counts equally -> distance-balanced)
+    plane_blend: float = 0.0            # with face_planes: 0 = own planes, 1 = proxy planes only
     checkpoints: list = field(default_factory=list)  # extra tri counts to snapshot
 
 
@@ -113,7 +114,12 @@ def _best_positions_np(q, va, vb):
 
 
 # -------------------------------------------------------------- main entry
-def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: SimplifySettings | None = None):
+def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: SimplifySettings | None = None,
+             face_planes=None):
+    """``face_planes`` = (normals (m, 3), offsets (m,)[, blend (m,)]) optionally replaces the
+    plane of every face in the collapse cost (blended by ``plane_blend``);
+    used by the stylized mode to snap vertices to planar facet proxies. The
+    error estimate always uses the true face planes."""
     s = settings or SimplifySettings()
     t_start = time.perf_counter()
     nv, nf = mesh.n_verts, mesh.n_tris
@@ -138,7 +144,16 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         wq = mean_area * (area / mean_area) ** gamma
         fqw = plane_quadrics(fn, d, wq)
     else:
+        wq = area
         fqw = fq
+    if face_planes is not None and s.plane_blend > 0:
+        pn, pd = face_planes[0], face_planes[1]
+        al = np.clip(s.plane_blend, 0.0, 1.0)
+        if len(face_planes) > 2 and face_planes[2] is not None:   # per-face blend factor
+            al = al * np.clip(np.asarray(face_planes[2], dtype=np.float64), 0.0, 1.0)
+        al = np.broadcast_to(np.asarray(al, dtype=np.float64), (nf,))[:, None]
+        fqw = (1.0 - al) * fqw + al * plane_quadrics(np.asarray(pn, dtype=np.float64),
+                                                     np.asarray(pd, dtype=np.float64), wq)
     G = np.zeros((nv, 10))
     GW = np.zeros((nv, 10))
     A = np.zeros(nv)

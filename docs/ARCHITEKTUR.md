@@ -27,7 +27,8 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── thin_geometry.py          Dicke per BVH-Raycast
 │   ├── importance_map.py         Kombination der Signale → Wichtigkeit 0…1
 │   ├── mesh_analysis.py          Ablauf der Analyse, Mesh-Statistik
-│   ├── simplification.py         Gewichtete QEM-Edge-Collapse-Reduktion
+│   ├── simplification.py         Gewichtete QEM-Edge-Collapse-Reduktion (optional mit Facetten-Ebenen)
+│   ├── stylization.py            Stylized Low Poly: Detailfilter, VSA-Facetten, Abflachen, Facetten-Statistik
 │   ├── validation.py             Qualitätsmetriken (Multi-View + Oberfläche)
 │   └── optimization_loop.py      Analyse → Reduktion → Validierung → ggf. mehr Dreiecke
 ├── backends/
@@ -37,9 +38,10 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 tests/                            pytest (läuft mit dem bpy-Modul oder in Blender)
 scripts/build_zip.py              baut dist/smart_retopo-<version>.zip
 scripts/benchmark.py              Vergleich mit Decimate → docs/BENCHMARK.md
+scripts/stylized_eval.py          Stylized Low Poly vs. Smart Reduction vs. Decimate → docs/STYLIZED.md
 ```
 
-Abweichungen vom vorgeschlagenen Aufbau: `remeshing.py`, `stylization.py`,
+Abweichungen vom vorgeschlagenen Aufbau: `remeshing.py`,
 `projection.py`, `meshoptimizer_backend.py`, `quadriflow_backend.py` und
 `bake.py` existieren noch nicht. Sie gehören zu späteren Phasen, und leere
 Platzhalterdateien sollten bewusst vermieden werden. `presets_io.py` und
@@ -101,3 +103,45 @@ Blender-Objekt ──(foreach_get, loop_triangles)──► TriMesh (NumPy, Obje
    Sonst bleiben am Ende nur „schlechte“ Collapses übrig.
 6. Das Ziel ist ein Optimierungsziel: Ist kein gültiger Collapse unter der
    Fehlergrenze mehr möglich, endet die Reduktion früher, mit Meldung.
+
+## Stylized Low Poly (`core/stylization.py`, `optimization_loop.optimize_stylized`)
+
+Ziel ist ein bewusst kantiges Objekt: große ebene Flächen, die an klaren
+Kanten aufeinandertreffen. „Shade Flat“ auf einem reduzierten Mesh reicht
+dafür nicht, weil dann jedes unregelmäßige Dreieck seine eigene Richtung
+zeigt. Der Modus macht die Geometrie selbst stückweise eben.
+
+```
+Original ─► Analyse (Importance Map, wie Smart Reduction)
+        ─► 1. Detailfilter        bilaterale Normalenfilterung + normalengeführte
+                                  Vertex-Verschiebung (Sun et al. 2007). Falten und
+                                  Unebenheiten < Minimum Feature Size verschwinden,
+                                  Knicke bleiben. Wichtige Bereiche werden weniger
+                                  verschoben.
+        ─► 2. Vor-Reduktion       gewichtete QEM auf ≥ 20.000 Dreiecke
+                                  (3 × größter Kandidat der Qualitätsschleife)
+        ─► 3. Facetten finden     Variational Shape Approximation (Cohen-Steiner,
+                                  Alliez & Desbrun 2004, L2,1-Normalenmetrik) mit
+                                  Teleportation. Anzahl ≈ Ziel / (2 + 8 · Facet Strength).
+                                  Wichtige Bereiche erhalten kleinere Facetten,
+                                  jede Insel mindestens 4.
+        ─► 4. Facetten-Reduktion  QEM bis zum Ziel; die Ebene jedes Dreiecks wird
+                                  durch die Ebene seiner Facette ersetzt (gemischt,
+                                  vgl. Salinas, Lafarge & Alliez 2015). Innen kostet
+                                  ein Collapse nichts, Ecken landen auf den
+                                  Schnittlinien der Facetten.
+        ─► 5. Abflachen           je Kandidat: Facetten-Label pro Dreieck (BVH),
+                                  fast parallele Nachbarfacetten zusammenfassen,
+                                  dann abwechselnd Ebenen einpassen und Vertices
+                                  auf Ebene/Kante/Ecke setzen (begrenzte Verschiebung,
+                                  Ränder fest, umklappende Flächen zurückgesetzt).
+        ─► Validierung gegen das Original (wie Smart Reduction)
+```
+
+* Die Abweichung des Detailfilters allein wird gemessen. Liegt ihr
+  95-%-Wert über der eingestellten Schwelle, wird die Flächenschwelle auf
+  das 1,25-Fache davon angehoben und das als Warnung gemeldet.
+* `facet_statistics` misst den Look tatsächlich: benachbarte Dreiecke mit
+  weniger als 2° Normalenunterschied bilden eine flache Facette.
+* Das Ergebnis trägt das Flächenattribut `SR_Facet` (Facetten-ID).
+

@@ -132,9 +132,23 @@ def test_full_workflow(addon, tmp_path):
     with pytest.raises(RuntimeError):
         bpy.ops.smart_retopo.optimize()
 
-    # unimplemented modes refuse to run
+    # Stylized Low Poly: new object with facet attribute and measured stats
     bpy.context.view_layer.objects.active = src
     s.mode = "STYLIZED_LOW_POLY"
+    s.use_validation = True
+    assert "FINISHED" in bpy.ops.smart_retopo.optimize()
+    sty = bpy.context.active_object
+    assert sty is not src and sty.get("smart_retopo_source") == src.name
+    assert "SR_Facet" in sty.data.attributes
+    rep = json.loads(sty["smart_retopo_report"])
+    assert rep["mode"] == "STYLIZED_LOW_POLY" and rep["validated"]
+    assert rep["stylization"]["flat_facets"] > 0
+    for a, b in zip(sty.matrix_world, src.matrix_world):
+        assert tuple(a) == pytest.approx(tuple(b))
+
+    # unimplemented modes refuse to run
+    bpy.context.view_layer.objects.active = src
+    s.mode = "REBUILD_TOPOLOGY"
     with pytest.raises(RuntimeError):
         bpy.ops.smart_retopo.optimize()
     s.mode = "SMART_REDUCTION"

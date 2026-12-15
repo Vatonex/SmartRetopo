@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phase 1 (MVP), Version 0.2.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phase 1 und Phase 4 (Stylized Low Poly), Version 0.3.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.2.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.3.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -31,24 +31,75 @@ Deinstallieren: *Preferences → Get Extensions → SmartRetopo → Uninstall*.
 ## Arbeitsablauf
 
 1. Das High-Poly-Modell auswählen.
-2. **Preset** wählen (z. B. *Standard Enemy*, 8.000 Dreiecke) oder die
+2. **Optimization Mode** wählen: *Smart Reduction* (möglichst originalgetreu)
+   oder *Stylized Low Poly* (kantiger Low-Poly-Look, siehe unten).
+3. **Preset** wählen (z. B. *Standard Enemy*, 8.000 Dreiecke) oder die
    Zielanzahl selbst setzen.
-3. **Analyze Mesh**: erkennt Kanten, Silhouette, dünne Teile und markante
+4. **Analyze Mesh**: erkennt Kanten, Silhouette, dünne Teile und markante
    Formen und schreibt die *Importance Map* auf das Modell.
-4. Optional **Show Importance Map** (Blau = wird stark reduziert, Rot = bleibt
+5. Optional **Show Importance Map** (Blau = wird stark reduziert, Rot = bleibt
    detailliert). Mit **Paint** lässt sich die Karte im Weight-Paint-Modus von
    Hand nachbessern, z. B. Gesicht oder Waffe rot malen. „Manual Importance
    Map“ wird dabei automatisch eingeschaltet.
-5. **Generate Preview**: schnelle Vorschau als Drahtgitter, ohne Validierung.
-6. **Optimize Mesh**: erzeugt das neue Objekt `<Name>_SR`. Das Original bleibt
+6. **Generate Preview**: schnelle Vorschau als Drahtgitter, ohne Validierung.
+7. **Optimize Mesh**: erzeugt das neue Objekt `<Name>_SR`. Das Original bleibt
    unverändert und wird nur ausgeblendet.
-7. **Compare With Original**: misst Abweichungen und vergleicht mit Blenders
+8. **Compare With Original**: misst Abweichungen und vergleicht mit Blenders
    Decimate-Modifier bei **gleicher** Dreieckszahl. Die Tabelle steht im
    Panel *Results*, ausführlich im Text-Editor unter `SmartRetopo_Report`.
-8. **Export FBX**: exportiert das aktive Objekt für Unreal Engine.
+9. **Export FBX**: exportiert das aktive Objekt für Unreal Engine.
 
 Lange Berechnungen zeigen einen Fortschrittsbalken in der Statusleiste und
 lassen sich mit **ESC** abbrechen. Alle Aktionen unterstützen Undo (Strg+Z).
+
+## Stylized Low Poly (neu in 0.3.0)
+
+![Hauptmann, 5.000 Dreiecke: Original, Stylized Low Poly, Smart Reduction](docs/images/hauptmann_stylized_5000.jpg)
+*Hauptmann mit 5.000 Dreiecken, flach schattiert. Links das Original, in der Mitte
+**Stylized Low Poly**, rechts Smart Reduction mit gleicher Dreieckszahl. Brustpanzer,
+Umhang und Rock bestehen im Stylized-Modus aus großen ebenen Flächen mit klaren Kanten
+statt aus vielen unregelmäßig geneigten Dreiecken.*
+
+![Kopf in Nahaufnahme](docs/images/hauptmann_stylized_kopf.jpg)
+![Luchsspäher, 5.000 Dreiecke](docs/images/luchs_stylized_5000.jpg)
+
+**So arbeitet der Modus**, Details in der [Architektur](docs/ARCHITEKTUR.md):
+
+1. **Kleine Details entfernen:** Ein kantenerhaltender Filter glättet Rauschen und
+   Unebenheiten, die kleiner als *Minimum Feature Size* sind. Knicke bleiben scharf.
+2. **Ebene Facetten erkennen:** Die Oberfläche wird in große, möglichst ebene Bereiche
+   zerlegt (Variational Shape Approximation). Wichtige Bereiche wie Kopf, Silhouette
+   und dünne Teile bekommen kleinere Facetten.
+3. **Reduzieren entlang der Facetten:** Die Polygonreduktion richtet sich nach diesen
+   Ebenen. Innerhalb einer Facette werden Punkte frei entfernt, an den Übergängen
+   entstehen klare Kanten.
+4. **Abflachen:** Die Facetten werden tatsächlich eben gemacht, mit begrenzter
+   Verschiebung und ohne umklappende Flächen.
+
+**Regler** (Bereich *Stylization*):
+
+| Regler | Wirkung |
+|---|---|
+| Facet Strength | Größe der Facetten: 0 ≈ 2 Dreiecke je Facette, 1 ≈ 10 |
+| Surface Flattening | Wie weit Punkte verschoben werden dürfen, um Facetten eben zu machen (bis 1 % der Modellgröße) |
+| Small Detail Removal | Stärke des Detailfilters |
+| Minimum Feature Size | Größe, unterhalb derer Strukturen als Detail gelten. **Größere Stofffalten verschwinden erst bei höherem Wert** (z. B. 2–3 %) |
+| Minimum Silhouette Similarity (Quality Control) | Eigener Wert für diesen Modus, Standard 0,95, weil Facetten runde Umrisse absichtlich begradigen |
+
+**Gemessen** ([alle Werte](docs/STYLIZED.md)): Bei gleicher Dreieckszahl liegen im
+Stylized-Modus **56–77 %** der Oberfläche in ebenen Facetten aus mehreren Dreiecken.
+Bei Smart Reduction und Decimate sind es 18–39 %. Dafür weicht die Form stärker vom
+Original ab, das ist bei diesem Stil gewollt: Chamfer 0,09–0,19 % statt 0,02–0,07 %,
+Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28 s statt
+14–16 s.
+
+**Grenzen:**
+* Feine Gesichtsdetails werden im Stylized-Modus stärker vereinfacht als bei Smart
+  Reduction (siehe Nahaufnahme: die Nase wird flacher). Wer mehr Gesicht will, stellt
+  *Head Priority* höher oder malt das Gesicht in der Importance Map rot.
+* Einzelne Haarspitzen können verloren gehen.
+* Beim Luchs auf 3.000 Dreiecke hat die Qualitätsschleife automatisch auf 5.466
+  erhöht, um die Silhouettenschwelle einzuhalten.
 
 ## Funktionsstatus
 
@@ -71,14 +122,14 @@ lassen sich mit **ESC** abbrechen. Alle Aktionen unterstützen Undo (Strg+Z).
 | Fortschrittsanzeige, Abbruch mit ESC, Fehler-Log (`SmartRetopo_Log`) | ✅ implementiert |
 | FBX-Export | ✅ implementiert |
 | **Rebuild Topology** (Phase 3) | ❌ nicht implementiert. Modus ist sichtbar, verweigert aber die Ausführung |
-| **Stylized Low Poly** (Phase 4): Flächenvereinfachung, Facettierung | ❌ nicht implementiert. Regler sind sichtbar, aber deaktiviert und gekennzeichnet |
+| **Stylized Low Poly** (Phase 4): Detailfilter (Falten, Unebenheiten), Erkennung ebener Facetten, facettenorientierte Reduktion, Abflachen der Facetten, Schutz wichtiger Bereiche | ✅ implementiert (0.3.0), siehe [Messwerte](docs/STYLIZED.md) |
 | **Bake Detail Maps** (Phase 5): UVs, Normal-, AO-, Curvature-, Edge-Wear-Maps | ❌ nicht implementiert. Button deaktiviert und gekennzeichnet |
 | KI-Segmentierung (Phase 6) | ❌ nicht implementiert. Die Architektur ist vorbereitet (ein weiteres Signal in der Importance Map) |
 | Vergleich mehrerer unterschiedlicher Parameter-Sätze (Phase 2) | ⚠️ teilweise: es werden mehrere Dreieckszahlen verglichen, nicht verschiedene Schutz-Gewichtungen |
 
-Aktiv in der Analyse sind **Minimum Feature Size** und **Sharp Edge
-Threshold** aus dem Bereich „Stylization“. Die übrigen Stylization-Regler
-gehören zu Phase 4.
+**Minimum Feature Size** und **Sharp Edge Threshold** wirken in beiden
+Modi. **Surface Flattening**, **Facet Strength** und **Small Detail Removal**
+wirken nur im Modus *Stylized Low Poly*.
 
 ## Qualität: ehrlicher Vergleich mit Decimate
 
@@ -141,10 +192,11 @@ ungetestet.
 
 ```bash
 pip install bpy==5.3.1 pytest      # Blender als Python-Modul (Python 3.13)
-python -m pytest tests/            # 14 Tests: Kernalgorithmen, Installation, alle Operatoren, UI
+python -m pytest tests/            # 20 Tests: Kernalgorithmen, Stylized, Installation, alle Operatoren, UI
 python scripts/build_zip.py        # → dist/smart_retopo-<version>.zip
 python scripts/benchmark.py        # → docs/BENCHMARK.md (ca. 20 Minuten, nimmt *.fbx im Hauptordner mit)
 python scripts/head_eval.py        # → docs/BENCHMARK_KOPF.md
+python scripts/stylized_eval.py    # → docs/STYLIZED.md (Stylized Low Poly, ca. 15 Minuten)
 python scripts/render_comparison.py ...   # Vergleichsbilder (Cycles, siehe Kopf der Datei)
 ```
 
@@ -152,6 +204,7 @@ Weitere Dokumentation:
 [Architektur](docs/ARCHITEKTUR.md) ·
 [Technische Analyse & Bibliotheken](docs/TECHNISCHE_ANALYSE.md) ·
 [Benchmark](docs/BENCHMARK.md) ·
-[Kopfbereich](docs/BENCHMARK_KOPF.md)
+[Kopfbereich](docs/BENCHMARK_KOPF.md) ·
+[Stylized Low Poly](docs/STYLIZED.md)
 
 Lizenz: GPL-3.0-or-later (erforderlich für Blender-Add-ons, die `bpy` verwenden).

@@ -56,6 +56,16 @@ def write_text_report(obj, report):
     ]
     for w in report.get("warnings", []):
         out.append(f"WARNING: {w}")
+    sty = report.get("stylization")
+    if sty:
+        out.append("Stylized Low Poly (measured on the result):")
+        out.append(f"  Planar facet proxies detected:       {sty['facet_proxies']}")
+        out.append(f"  Flat regions (normals within 2 deg): {sty['flat_facets']} "
+                   f"({sty['triangles_per_facet']:.2f} triangles each)")
+        out.append(f"  Area in multi-triangle flat facets:  {100 * sty['area_in_multi_triangle_facets']:.1f}%")
+        p95 = (sty.get("timings") or {}).get("detail_filter_p95_pct")
+        if p95 is not None:
+            out.append(f"  Deviation of the detail filter alone (p95): {p95:.3f}%")
     if report.get("metrics"):
         out.append("Quality metrics (measured against the original):")
         out += _metrics_lines(report["metrics"])
