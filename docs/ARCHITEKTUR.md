@@ -36,6 +36,7 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── uv_charts.py              UV-Aufteilung in ebene Scheiben („Planar Charts“), UV-Statistik
 │   ├── bake_maps.py              Curvature/Edge Wear: Kantenraster im UV-Raum, Krümmung des Originals
 │   └── optimization_loop.py      Analyse → Reduktion → Validierung → ggf. mehr Dreiecke
+├── wheels/                       xatlas-Wheels (MIT) für Windows/macOS/Linux, Python 3.11 und 3.13
 ├── backends/
 │   ├── blender_backend.py        bpy ↔ NumPy, Decimate-Referenz, Quads, Shading
 │   ├── quadriflow_backend.py     Blenders eingebautes QuadriFlow (reine Quads)
@@ -196,7 +197,13 @@ QuadriFlow verteilt Quads gleichmäßig und folgt der Importance Map nicht.
 Ablauf von **Bake Detail Maps** (`operators/bake.py`, als Fortschritts-Generator):
 
 1. **UVs** (nur wenn keine vorhanden oder „Recreate UVs“): neue UV-Map `SR_UV`.
-   * *Smart UV Project* (Standard): `bpy.ops.uv.smart_project`.
+   * *xatlas* (Standard ab 0.6.0): Die Schleifendreiecke des Ergebnisses gehen an
+     `xatlas.Atlas` (Paket `xatlas` 0.0.11, als Wheel im Manifest eingetragen;
+     Blender installiert beim Einrichten der Extension das passende Wheel).
+     Packen mit `resolution` = Texturgröße, Padding ≈ 4 px pro 1024, `bruteForce`.
+     Die UVs werden pro Schleife zurückgeschrieben. Fehlt das Paket, nimmt das
+     Add-on Smart UV Project und meldet es.
+   * *Smart UV Project*: `bpy.ops.uv.smart_project`.
    * *Planar Charts*: VSA-Segmentierung (aus `stylization.py`) in etwa
      `Dreiecke / 60` Bereiche. Jeder Bereich wird halbiert (BFS von den zwei
      entferntesten Flächen aus), bis er eine Scheibe ist (Euler-Charakteristik
@@ -206,7 +213,8 @@ Ablauf von **Bake Detail Maps** (`operators/bake.py`, als Fortschritts-Generator
      ursprünglichen Naht-Markierungen werden danach wiederhergestellt.
    * Danach `bpy.ops.uv.pack_islands` mit Drehung, Form „Concave“ und einem
      Abstand von etwa 4 Texeln. Gemessen werden genutzte Fläche, Inselzahl,
-     Texeldichte-Streuung und gespiegelte Dreiecke.
+     Texeldichte-Streuung und gespiegelte Dreiecke (pro Insel gezählt, weil eine
+     ganz gespiegelte Insel zulässig ist).
 2. **High-Poly-Seite:** eine temporäre Kopie des (ausgewerteten) Originals,
    gleiche Weltmatrix. Das Original selbst wird nie angefasst.
 3. **Cycles-Bakes** `bpy.ops.object.bake(use_selected_to_active=True)`:
@@ -218,7 +226,9 @@ Ablauf von **Bake Detail Maps** (`operators/bake.py`, als Fortschritts-Generator
    Strahlen (sonst verdunkelt es das AO), danach wird alles wiederhergestellt
    (Engine, Samples, Welt, Sichtbarkeiten).
 4. **Kanten-Maps aus dem Ergebnis** (Standard, `bake_maps.rasterize_edge_maps`):
-   Kanten mit Diederwinkel ab „Wear Edge Angle“ erhalten eine Stärke (+ konvex,
+   Kanten mit Diederwinkel ab „Wear Edge Angle“ (Standard 40°), die in einem
+   zusammenhängenden Kantenzug gleichen Vorzeichens von mindestens „Wear Min
+   Length“ liegen (Union-Find über die Kanten), erhalten eine Stärke (+ konvex,
    − konkav, voll ab 30° darüber). Für jedes Dreieck werden die Texel in UV
    gerastert, auf 3D zurückgerechnet und ihr Abstand zu den Kanten an den drei
    Eckpunkten bestimmt. Ein Smoothstep-Abfall über „Wear Width“ ergibt Edge

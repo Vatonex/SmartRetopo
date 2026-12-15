@@ -60,13 +60,18 @@ def edge_wear_from_curvature(curv01, threshold: float = 0.3, width: float = 0.25
 
 
 # ------------------------------------------------------------- low-poly source
-def feature_edges(verts, tris, min_angle_deg: float = 30.0, full_angle_deg: float = 60.0):
+def feature_edges(verts, tris, min_angle_deg: float = 30.0, full_angle_deg: float = 60.0,
+                  min_chain_length: float = 0.0):
     """Sharp edges of a triangle mesh with a signed strength.
 
     Returns (edges (k, 2) vertex pairs, strength (k,)) where strength is
     +1 for a fully convex edge, -1 for a fully concave one, ramping smoothly
     between ``min_angle_deg`` and ``full_angle_deg`` of dihedral angle.
     Boundary edges count as convex (they are silhouette edges of open parts).
+
+    ``min_chain_length`` (world units) drops edges whose connected chain of
+    same-sign sharp edges is shorter: on AI meshes, isolated short creases are
+    mostly noise and would draw scattered dashes instead of clean lines.
     """
     mesh = TriMesh(verts, tris)
     edges, _ = mesh.edges()
@@ -86,7 +91,40 @@ def feature_edges(verts, tris, min_angle_deg: float = 30.0, full_angle_deg: floa
     strength[two] = np.where(convex, st, -st)
     strength[count == 1] = 1.0
     keep = strength != 0.0
-    return edges[keep].astype(np.int64), strength[keep]
+    e_out = edges[keep].astype(np.int64)
+    s_out = strength[keep]
+    if min_chain_length > 0.0 and len(e_out):
+        ok = _long_chains(np.asarray(verts, dtype=np.float64), e_out, s_out, min_chain_length)
+        e_out, s_out = e_out[ok], s_out[ok]
+    return e_out, s_out
+
+
+def _long_chains(verts, edges, strength, min_length):
+    """Mask of edges in connected same-sign chains of total length >= min_length."""
+    n = len(verts)
+    keep = np.zeros(len(edges), dtype=bool)
+    length = np.linalg.norm(verts[edges[:, 0]] - verts[edges[:, 1]], axis=1)
+    for sign in (1.0, -1.0):
+        sel = np.flatnonzero(np.sign(strength) == sign)
+        if not len(sel):
+            continue
+        parent = np.arange(n)
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for a, b in edges[sel].tolist():
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                parent[rb] = ra
+        roots = np.array([find(a) for a in edges[sel, 0].tolist()])
+        uniq, inv = np.unique(roots, return_inverse=True)
+        total = np.bincount(inv, weights=length[sel], minlength=len(uniq))
+        keep[sel] = total[inv] >= min_length
+    return keep
 
 
 def _segment_distance(p, a, b):

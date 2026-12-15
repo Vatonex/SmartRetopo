@@ -159,6 +159,7 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
         sub.prop(s, "curvature_source")
         if s.curvature_source == "LOW":
             sub.prop(s, "wear_edge_angle")
+            sub.prop(s, "wear_min_length")
             sub.prop(s, "wear_width")
         sub = col.column()
         sub.active = s.bake_normal or s.bake_ao or s.curvature_source == "HIGH"

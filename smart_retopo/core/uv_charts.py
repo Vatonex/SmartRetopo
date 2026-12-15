@@ -144,11 +144,13 @@ def chart_seam_mask(edge_face_labels):
     return out
 
 
-def uv_layout_stats(uv_tris, tris_3d_area):
+def uv_layout_stats(uv_tris, tris_3d_area, island=None):
     """Measured quality of a UV layout.
 
     ``uv_tris`` is (m, 3, 2) UV coordinates per triangle, ``tris_3d_area`` (m,).
+    ``island`` (m,) optional UV island of every triangle.
     Returns coverage (fraction of the unit square used), flipped-triangle share
+    (within their island)
     and the 5th/95th percentile of the UV-to-3D area ratio normalised by its
     median (1.0 = uniform texel density).
     """
@@ -165,10 +167,14 @@ def uv_layout_stats(uv_tris, tris_3d_area):
         p5, p95 = (float(x) for x in np.percentile(r, [5, 95]))
     else:
         p5 = p95 = 0.0
-    # orientation: charts may be mirrored as a whole by the packer, so count
-    # triangles whose orientation disagrees with the majority of the layout
-    pos = int((signed > 0).sum())
-    neg = int((signed < 0).sum())
-    flipped = min(pos, neg) / max(len(signed), 1)
+    # orientation: a whole island may be mirrored (legal, e.g. xatlas), so count
+    # triangles whose orientation disagrees with the majority of their island
+    if island is None:
+        island = np.zeros(len(signed), dtype=np.int64)
+    island = np.asarray(island, dtype=np.int64)
+    k = int(island.max()) + 1 if len(island) else 0
+    pos = np.bincount(island, weights=(signed > 0).astype(float), minlength=k)
+    neg = np.bincount(island, weights=(signed < 0).astype(float), minlength=k)
+    flipped = float(np.minimum(pos, neg).sum()) / max(len(signed), 1)
     return {"coverage": coverage, "texel_ratio_p5": p5, "texel_ratio_p95": p95,
             "flipped_share": flipped}

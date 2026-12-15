@@ -140,7 +140,9 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
         items=[("LOW", "Result Edges", tip("curvature_low")),
                ("HIGH", "Original Surface", tip("curvature_high"))], default="LOW")
     wear_edge_angle: FloatProperty(name="Wear Edge Angle", description=tip("wear_edge_angle"),
-                                   default=0.5236, min=0.0873, max=2.0944, subtype="ANGLE")
+                                   default=0.6981, min=0.0873, max=2.0944, subtype="ANGLE")
+    wear_min_length: FloatProperty(name="Wear Min Length", description=tip("wear_min_length"), default=3.0,
+                                   min=0.0, max=30.0, precision=1, subtype="PERCENTAGE")
     wear_width: FloatProperty(name="Wear Width", description=tip("wear_width"), default=0.6, min=0.05,
                               max=5.0, precision=2, subtype="PERCENTAGE")
     bake_ray_distance: FloatProperty(name="Ray Distance", description=tip("bake_ray_distance"), default=2.0,
@@ -150,8 +152,9 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     ao_samples: IntProperty(name="AO Samples", description=tip("ao_samples"), default=64, min=4, max=1024)
     uv_method: EnumProperty(
         name="UV Method", description=tip("uv_method"),
-        items=[("SMART", "Smart UV Project", tip("uv_smart")),
-               ("CHARTS", "Planar Charts (fewer seams)", tip("uv_charts"))], default="SMART")
+        items=[("XATLAS", "xatlas", tip("uv_xatlas")),
+               ("SMART", "Smart UV Project", tip("uv_smart")),
+               ("CHARTS", "Planar Charts", tip("uv_charts"))], default="XATLAS")
     recreate_uvs: BoolProperty(name="Recreate UVs", description=tip("recreate_uvs"), default=False)
     bake_output_dir: _dir_property("Output Folder", "//SmartRetopo_Bake/", "bake_output_dir")
 

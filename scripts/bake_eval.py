@@ -61,11 +61,12 @@ def main():
             cp.data = low.data.copy()
             bpy.context.scene.collection.objects.link(cp)
             smart_uv = bk.create_uvs(bpy.context, cp, "SMART", RESOLUTIONS[0])
+            charts_uv = bk.create_uvs(bpy.context, cp, "CHARTS", RESOLUTIONS[0])
             cp_me = cp.data
             bpy.data.objects.remove(cp, do_unlink=True)
             bpy.data.meshes.remove(cp_me)
             for res in RESOLUTIONS:
-                bs = bk.BakeSettings(resolution=res, uv_method="CHARTS", output_dir=os.path.join(out_root, label, mode, str(res)),
+                bs = bk.BakeSettings(resolution=res, uv_method="XATLAS", output_dir=os.path.join(out_root, label, mode, str(res)),
                                      base_name=low.name, margin_px=max(2, res // 512),
                                      recreate_uvs=(res == RESOLUTIONS[0]))
                 rep = ma.run(bk.bake(bpy.context, low, tm, bs))
@@ -73,7 +74,7 @@ def main():
                        "resolution": res, "seconds": rep["seconds"], "uv": rep["uv"],
                        "feature_edges": rep.get("feature_edges"),
                        "feature_edges_convex": rep.get("feature_edges_convex"),
-                       "files": rep["files"], "smart_uv": smart_uv}
+                       "files": rep["files"], "smart_uv": smart_uv, "charts_uv": charts_uv}
                 rows.append(row)
                 print(label, mode, res, {k: round(v, 2) for k, v in rep["seconds"].items()}, flush=True)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_root, f"{label}.blend"))
@@ -86,8 +87,9 @@ def write_md(rows):
     L = ["# Baking – Messwerte (Phase 5)", "",
          "Gemessen mit `scripts/bake_eval.py` (Blender 5.3.1 als Python-Modul, Cycles auf der CPU, "
          "Hintergrundmodus) an den beiden Meshy-Modellen im Repository. Ergebnis jeweils mit 5.000 Dreiecken. "
-         "Alle vier Maps mit den Standardeinstellungen des Add-ons (AO 64 Samples, Kanten aus dem Ergebnis). "
-         "Die UVs werden beim ersten Durchlauf (1024 px) mit *Planar Charts* erzeugt und für 512 und 2048 px "
+         "Alle vier Maps mit den Standardeinstellungen des Add-ons (AO 64 Samples, Kanten aus dem Ergebnis ab 40°, "
+         "Kantenzüge ab 3 % der Modellgröße). "
+         "Die UVs werden beim ersten Durchlauf (1024 px) mit *xatlas* (Standard ab 0.6.0) erzeugt und für 512 und 2048 px "
          "weiterverwendet. Die Zeiten schwanken zwischen Läufen auf derselben Maschine um bis zu etwa 50 % "
          "(gemeinsam genutzte Cloud-CPU).", "",
          "## Zeiten in Sekunden", "",
@@ -98,8 +100,8 @@ def write_md(rows):
         L.append(f"| {r['model']} | {r['mode']} | {r['resolution']} | {sec.get('uv', 0):.1f} | "
                  f"{sec.get('normal', 0):.1f} | {sec.get('ao', 0):.1f} | {sec.get('edge_maps', 0):.1f} | "
                  f"{sec['total']:.1f} |")
-    L += ["", "## Erzeugte UVs (Planar Charts)", "",
-          "| Modell | Modus | Inseln | genutzte Texturfläche | Texeldichte p5 / p95 | gespiegelte Dreiecke | "
+    L += ["", "## Erzeugte UVs (xatlas)", "",
+          "| Modell | Modus | Inseln | genutzte Texturfläche | Texeldichte p5 / p95 | gespiegelt (in ihrer Insel) | "
           "Kanten (davon konvex) |", "|---|---|---|---|---|---|---|"]
     for r in rows:
         uv = r["uv"]
@@ -108,16 +110,16 @@ def write_md(rows):
         L.append(f"| {r['model']} | {r['mode']} | {uv['islands']} | {100 * uv['coverage']:.0f} % | "
                  f"{uv['texel_ratio_p5']:.2f} / {uv['texel_ratio_p95']:.2f} | "
                  f"{100 * uv['flipped_share']:.2f} % | {r['feature_edges']} ({r['feature_edges_convex']}) |")
-    L += ["", "Zum Vergleich Blenders *Smart UV Project* (gleiches Packen, gleicher Inselabstand) auf "
-          "denselben Netzen:", "",
-          "| Modell | Modus | Inseln | genutzte Texturfläche | Texeldichte p5 / p95 | gespiegelte Dreiecke |",
-          "|---|---|---|---|---|---|"]
-    for r in rows:
-        uv = r["smart_uv"]
-        if not r["uv"].get("created"):
-            continue
-        L.append(f"| {r['model']} | {r['mode']} | {uv['islands']} | {100 * uv['coverage']:.0f} % | "
-                 f"{uv['texel_ratio_p5']:.2f} / {uv['texel_ratio_p95']:.2f} | {100 * uv['flipped_share']:.2f} % |")
+    for key, title in (("smart_uv", "Blenders *Smart UV Project*"), ("charts_uv", "*Planar Charts*")):
+        L += ["", f"Zum Vergleich {title} auf denselben Netzen:", "",
+              "| Modell | Modus | Inseln | genutzte Texturfläche | Texeldichte p5 / p95 | gespiegelt (in ihrer Insel) |",
+              "|---|---|---|---|---|---|"]
+        for r in rows:
+            uv = r[key]
+            if not r["uv"].get("created"):
+                continue
+            L.append(f"| {r['model']} | {r['mode']} | {uv['islands']} | {100 * uv['coverage']:.0f} % | "
+                     f"{uv['texel_ratio_p5']:.2f} / {uv['texel_ratio_p95']:.2f} | {100 * uv['flipped_share']:.2f} % |")
     L += ["", "Texeldichte: Verhältnis von UV-Fläche zu 3D-Fläche je Dreieck, geteilt durch den Median "
           "(1,0 = überall gleich scharf).", ""]
     with open(os.path.join(ROOT, "docs", "BAKING.md"), "w") as fh:

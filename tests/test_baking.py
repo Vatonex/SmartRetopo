@@ -75,10 +75,12 @@ def test_uv_charts_are_discs():
 def test_uv_creation_and_stats():
     models.reset_scene()
     o = models.sphere(seg=48, rings=24)
-    for m in ("CHARTS", "SMART"):
+    methods = ["CHARTS", "SMART"] + (["XATLAS"] if bk.xatlas_available() else [])
+    for m in methods:
         while o.data.uv_layers:
             o.data.uv_layers.remove(o.data.uv_layers[0])
         st = bk.create_uvs(bpy.context, o, m, 512)
+        assert st["method"] == m
         assert st["islands"] >= 1
         assert 0.2 < st["coverage"] <= 1.0
         assert st["flipped_share"] < 0.01
@@ -129,3 +131,16 @@ def _cube_tm_scaled(tm):
     for a, b, cc, d in q:
         t += [(a, b, cc), (a, cc, d)]
     return md.TriMesh(v, np.array(t))
+
+
+def test_wear_chain_filter_drops_short_creases():
+    # a long convex fold plus one isolated short crease
+    v = np.array([[0, 0, 0], [4, 0, 0], [0, 1, 1], [4, 1, 1], [0, 2, 0], [4, 2, 0],
+                  [10, 0, 0], [10.2, 0, 0], [10.1, 0.2, 0.2], [10.1, -0.2, 0.2]], dtype=float)
+    t = np.array([[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4], [6, 7, 8], [7, 6, 9]])
+    e_all, _ = bm.feature_edges(v, t, 30.0, 60.0)
+    e_long, s_long = bm.feature_edges(v, t, 30.0, 60.0, min_chain_length=1.0)
+    ridge = {tuple(sorted(x)) for x in e_long.tolist() if s_long[e_long.tolist().index(x)] > 0}
+    assert (2, 3) in ridge
+    assert any({a, b} == {6, 7} for a, b in e_all.tolist())
+    assert not any({a, b} == {6, 7} for a, b in e_long.tolist())

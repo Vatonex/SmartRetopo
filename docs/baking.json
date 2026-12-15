@@ -6,28 +6,30 @@
   "input_triangles": 177518,
   "resolution": 1024,
   "seconds": {
-   "uv": 2.2030690130004587,
-   "normal": 1.6395352859999548,
-   "ao": 16.829841103000035,
-   "edge_maps": 1.6822183569993285,
-   "total": 22.779986372000167
+   "uv": 2.7693795860000137,
+   "normal": 1.569084008000118,
+   "ao": 14.460133458999962,
+   "edge_maps": 0.9593752200000836,
+   "total": 20.137992709999935
   },
   "uv": {
-   "coverage": 0.5798021780119955,
-   "texel_ratio_p5": 0.7318464907783072,
-   "texel_ratio_p95": 1.1786835495838346,
-   "flipped_share": 0.0004,
-   "islands": 358,
-   "method": "CHARTS",
+   "coverage": 0.5481245631748364,
+   "texel_ratio_p5": 0.7896788636242515,
+   "texel_ratio_p95": 1.1634366943103416,
+   "flipped_share": 0.0,
+   "islands": 277,
+   "atlas_count": 1,
+   "quad_corner_conflicts": 0,
+   "method": "XATLAS",
    "created": true
   },
-  "feature_edges": 2848,
-  "feature_edges_convex": 1545,
+  "feature_edges": 2059,
+  "feature_edges_convex": 1058,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/1024/dorfwachen_hauptmann_smart_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/1024/dorfwachen_hauptmann_smart_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/1024/dorfwachen_hauptmann_smart_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/1024/dorfwachen_hauptmann_smart_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/1024/dorfwachen_hauptmann_smart_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/1024/dorfwachen_hauptmann_smart_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/1024/dorfwachen_hauptmann_smart_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/1024/dorfwachen_hauptmann_smart_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.6321718072907121,
@@ -35,7 +37,17 @@
    "texel_ratio_p95": 1.1346207289056018,
    "flipped_share": 0.0,
    "islands": 599,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5798021780119955,
+   "texel_ratio_p5": 0.7318464907783072,
+   "texel_ratio_p95": 1.1786835495838346,
+   "flipped_share": 0.0004,
+   "islands": 358,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -45,27 +57,27 @@
   "input_triangles": 177518,
   "resolution": 512,
   "seconds": {
-   "uv": 0.023632732999431028,
-   "normal": 0.5914833649994762,
-   "ao": 5.193578936000449,
-   "edge_maps": 1.2963075699999536,
-   "total": 7.319136184999479
+   "uv": 0.021608450999792694,
+   "normal": 0.5873387449998972,
+   "ao": 5.2744941500000095,
+   "edge_maps": 0.7613980280000305,
+   "total": 6.8246142220000365
   },
   "uv": {
-   "coverage": 0.5798021780119955,
-   "texel_ratio_p5": 0.7318464907783072,
-   "texel_ratio_p95": 1.1786835495838346,
-   "flipped_share": 0.0004,
-   "islands": 358,
+   "coverage": 0.5481245631748364,
+   "texel_ratio_p5": 0.7896788636242515,
+   "texel_ratio_p95": 1.1634366943103416,
+   "flipped_share": 0.0,
+   "islands": 277,
    "created": false
   },
-  "feature_edges": 2848,
-  "feature_edges_convex": 1545,
+  "feature_edges": 2059,
+  "feature_edges_convex": 1058,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/512/dorfwachen_hauptmann_smart_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/512/dorfwachen_hauptmann_smart_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/512/dorfwachen_hauptmann_smart_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/512/dorfwachen_hauptmann_smart_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/512/dorfwachen_hauptmann_smart_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/512/dorfwachen_hauptmann_smart_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/512/dorfwachen_hauptmann_smart_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/512/dorfwachen_hauptmann_smart_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.6321718072907121,
@@ -73,7 +85,17 @@
    "texel_ratio_p95": 1.1346207289056018,
    "flipped_share": 0.0,
    "islands": 599,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5798021780119955,
+   "texel_ratio_p5": 0.7318464907783072,
+   "texel_ratio_p95": 1.1786835495838346,
+   "flipped_share": 0.0004,
+   "islands": 358,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -83,27 +105,27 @@
   "input_triangles": 177518,
   "resolution": 2048,
   "seconds": {
-   "uv": 0.02787841500048671,
-   "normal": 6.784591333000208,
-   "ao": 66.8380770699996,
-   "edge_maps": 3.217837821000103,
-   "total": 78.09158510900033
+   "uv": 0.028474300999960178,
+   "normal": 5.8016621270001,
+   "ao": 58.40077781500008,
+   "edge_maps": 2.5889895489999617,
+   "total": 67.74584942600018
   },
   "uv": {
-   "coverage": 0.5798021780119955,
-   "texel_ratio_p5": 0.7318464907783072,
-   "texel_ratio_p95": 1.1786835495838346,
-   "flipped_share": 0.0004,
-   "islands": 358,
+   "coverage": 0.5481245631748364,
+   "texel_ratio_p5": 0.7896788636242515,
+   "texel_ratio_p95": 1.1634366943103416,
+   "flipped_share": 0.0,
+   "islands": 277,
    "created": false
   },
-  "feature_edges": 2848,
-  "feature_edges_convex": 1545,
+  "feature_edges": 2059,
+  "feature_edges_convex": 1058,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/2048/dorfwachen_hauptmann_smart_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/2048/dorfwachen_hauptmann_smart_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/2048/dorfwachen_hauptmann_smart_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/smart/2048/dorfwachen_hauptmann_smart_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/2048/dorfwachen_hauptmann_smart_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/2048/dorfwachen_hauptmann_smart_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/2048/dorfwachen_hauptmann_smart_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/smart/2048/dorfwachen_hauptmann_smart_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.6321718072907121,
@@ -111,7 +133,17 @@
    "texel_ratio_p95": 1.1346207289056018,
    "flipped_share": 0.0,
    "islands": 599,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5798021780119955,
+   "texel_ratio_p5": 0.7318464907783072,
+   "texel_ratio_p95": 1.1786835495838346,
+   "flipped_share": 0.0004,
+   "islands": 358,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -121,28 +153,30 @@
   "input_triangles": 177518,
   "resolution": 1024,
   "seconds": {
-   "uv": 3.5550190859994473,
-   "normal": 1.8463328239995462,
-   "ao": 16.55578551400049,
-   "edge_maps": 1.1013260729996546,
-   "total": 23.44417380499999
+   "uv": 2.709981742000082,
+   "normal": 1.6673207700000603,
+   "ao": 14.885617012000012,
+   "edge_maps": 1.2639304450001418,
+   "total": 20.984734949999847
   },
   "uv": {
-   "coverage": 0.5743338472942361,
-   "texel_ratio_p5": 0.5604259613081032,
-   "texel_ratio_p95": 1.2155409618827928,
-   "flipped_share": 0.0052,
-   "islands": 323,
-   "method": "CHARTS",
+   "coverage": 0.5669725502971434,
+   "texel_ratio_p5": 0.8595369011987755,
+   "texel_ratio_p95": 1.1419212632775966,
+   "flipped_share": 0.0,
+   "islands": 304,
+   "atlas_count": 1,
+   "quad_corner_conflicts": 0,
+   "method": "XATLAS",
    "created": true
   },
-  "feature_edges": 2628,
-  "feature_edges_convex": 1565,
+  "feature_edges": 1908,
+  "feature_edges_convex": 1150,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/1024/dorfwachen_hauptmann_stylized_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/1024/dorfwachen_hauptmann_stylized_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/1024/dorfwachen_hauptmann_stylized_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/1024/dorfwachen_hauptmann_stylized_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/1024/dorfwachen_hauptmann_stylized_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/1024/dorfwachen_hauptmann_stylized_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/1024/dorfwachen_hauptmann_stylized_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/1024/dorfwachen_hauptmann_stylized_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.6326203178828468,
@@ -150,7 +184,17 @@
    "texel_ratio_p95": 1.1602152330024136,
    "flipped_share": 0.0,
    "islands": 523,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5743338472942361,
+   "texel_ratio_p5": 0.5604259613081032,
+   "texel_ratio_p95": 1.2155409618827928,
+   "flipped_share": 0.0052,
+   "islands": 323,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -160,27 +204,27 @@
   "input_triangles": 177518,
   "resolution": 512,
   "seconds": {
-   "uv": 0.020718890000352985,
-   "normal": 0.6313962429994717,
-   "ao": 4.700826317999599,
-   "edge_maps": 0.8704748769996513,
-   "total": 6.408520257999953
+   "uv": 0.03681708400017669,
+   "normal": 0.5694898430001558,
+   "ao": 4.475151961999927,
+   "edge_maps": 0.7007877050000388,
+   "total": 5.977216917000078
   },
   "uv": {
-   "coverage": 0.5743338472942361,
-   "texel_ratio_p5": 0.5604259613081032,
-   "texel_ratio_p95": 1.2155409618827928,
-   "flipped_share": 0.0052,
-   "islands": 323,
+   "coverage": 0.5669725502971434,
+   "texel_ratio_p5": 0.8595369011987755,
+   "texel_ratio_p95": 1.1419212632775966,
+   "flipped_share": 0.0,
+   "islands": 304,
    "created": false
   },
-  "feature_edges": 2628,
-  "feature_edges_convex": 1565,
+  "feature_edges": 1908,
+  "feature_edges_convex": 1150,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/512/dorfwachen_hauptmann_stylized_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/512/dorfwachen_hauptmann_stylized_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/512/dorfwachen_hauptmann_stylized_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/512/dorfwachen_hauptmann_stylized_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/512/dorfwachen_hauptmann_stylized_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/512/dorfwachen_hauptmann_stylized_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/512/dorfwachen_hauptmann_stylized_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/512/dorfwachen_hauptmann_stylized_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.6326203178828468,
@@ -188,7 +232,17 @@
    "texel_ratio_p95": 1.1602152330024136,
    "flipped_share": 0.0,
    "islands": 523,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5743338472942361,
+   "texel_ratio_p5": 0.5604259613081032,
+   "texel_ratio_p95": 1.2155409618827928,
+   "flipped_share": 0.0052,
+   "islands": 323,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -198,27 +252,27 @@
   "input_triangles": 177518,
   "resolution": 2048,
   "seconds": {
-   "uv": 0.021267979000185733,
-   "normal": 6.293904487999498,
-   "ao": 65.43156258199997,
-   "edge_maps": 3.102909911000097,
-   "total": 75.94755549599995
+   "uv": 0.021438407999994524,
+   "normal": 5.528545469999926,
+   "ao": 57.25404149199994,
+   "edge_maps": 2.563801708000028,
+   "total": 66.30065638000019
   },
   "uv": {
-   "coverage": 0.5743338472942361,
-   "texel_ratio_p5": 0.5604259613081032,
-   "texel_ratio_p95": 1.2155409618827928,
-   "flipped_share": 0.0052,
-   "islands": 323,
+   "coverage": 0.5669725502971434,
+   "texel_ratio_p5": 0.8595369011987755,
+   "texel_ratio_p95": 1.1419212632775966,
+   "flipped_share": 0.0,
+   "islands": 304,
    "created": false
   },
-  "feature_edges": 2628,
-  "feature_edges_convex": 1565,
+  "feature_edges": 1908,
+  "feature_edges_convex": 1150,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/2048/dorfwachen_hauptmann_stylized_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/2048/dorfwachen_hauptmann_stylized_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/2048/dorfwachen_hauptmann_stylized_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/dorfwachen_hauptmann/stylized/2048/dorfwachen_hauptmann_stylized_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/2048/dorfwachen_hauptmann_stylized_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/2048/dorfwachen_hauptmann_stylized_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/2048/dorfwachen_hauptmann_stylized_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/dorfwachen_hauptmann/stylized/2048/dorfwachen_hauptmann_stylized_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.6326203178828468,
@@ -226,7 +280,17 @@
    "texel_ratio_p95": 1.1602152330024136,
    "flipped_share": 0.0,
    "islands": 523,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5743338472942361,
+   "texel_ratio_p5": 0.5604259613081032,
+   "texel_ratio_p95": 1.2155409618827928,
+   "flipped_share": 0.0052,
+   "islands": 323,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -236,28 +300,30 @@
   "input_triangles": 163504,
   "resolution": 1024,
   "seconds": {
-   "uv": 3.2991976590001286,
-   "normal": 1.7078257610000946,
-   "ao": 14.734827837999546,
-   "edge_maps": 1.2740243409998584,
-   "total": 21.38345133599978
+   "uv": 3.049536969999963,
+   "normal": 1.4964866960001473,
+   "ao": 12.606208431000141,
+   "edge_maps": 1.143143255999803,
+   "total": 18.627894970999932
   },
   "uv": {
-   "coverage": 0.5581732940236871,
-   "texel_ratio_p5": 0.6489789991380585,
-   "texel_ratio_p95": 1.1814383691036767,
-   "flipped_share": 0.0024,
-   "islands": 372,
-   "method": "CHARTS",
+   "coverage": 0.5139727626438646,
+   "texel_ratio_p5": 0.8461519534088201,
+   "texel_ratio_p95": 1.1595328868710386,
+   "flipped_share": 0.0,
+   "islands": 378,
+   "atlas_count": 1,
+   "quad_corner_conflicts": 0,
+   "method": "XATLAS",
    "created": true
   },
-  "feature_edges": 2842,
-  "feature_edges_convex": 1686,
+  "feature_edges": 1888,
+  "feature_edges_convex": 1085,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/1024/luchsspaeher_smart_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/1024/luchsspaeher_smart_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/1024/luchsspaeher_smart_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/1024/luchsspaeher_smart_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/1024/luchsspaeher_smart_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/1024/luchsspaeher_smart_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/1024/luchsspaeher_smart_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/1024/luchsspaeher_smart_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.5893326806665645,
@@ -265,7 +331,17 @@
    "texel_ratio_p95": 1.1775759864341169,
    "flipped_share": 0.0,
    "islands": 730,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5581732940236871,
+   "texel_ratio_p5": 0.6489789991380585,
+   "texel_ratio_p95": 1.1814383691036767,
+   "flipped_share": 0.0024,
+   "islands": 372,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -275,27 +351,27 @@
   "input_triangles": 163504,
   "resolution": 512,
   "seconds": {
-   "uv": 0.021173621999878378,
-   "normal": 0.5642222320002475,
-   "ao": 4.320472336999956,
-   "edge_maps": 1.0647595959999308,
-   "total": 6.144156839999596
+   "uv": 0.021073956000009275,
+   "normal": 0.5402568189999783,
+   "ao": 3.9447915240000384,
+   "edge_maps": 0.7050042089999806,
+   "total": 5.373230468999964
   },
   "uv": {
-   "coverage": 0.5581732940236871,
-   "texel_ratio_p5": 0.6489789991380585,
-   "texel_ratio_p95": 1.1814383691036767,
-   "flipped_share": 0.0024,
-   "islands": 372,
+   "coverage": 0.5139727626438646,
+   "texel_ratio_p5": 0.8461519534088201,
+   "texel_ratio_p95": 1.1595328868710386,
+   "flipped_share": 0.0,
+   "islands": 378,
    "created": false
   },
-  "feature_edges": 2842,
-  "feature_edges_convex": 1686,
+  "feature_edges": 1888,
+  "feature_edges_convex": 1085,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/512/luchsspaeher_smart_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/512/luchsspaeher_smart_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/512/luchsspaeher_smart_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/512/luchsspaeher_smart_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/512/luchsspaeher_smart_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/512/luchsspaeher_smart_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/512/luchsspaeher_smart_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/512/luchsspaeher_smart_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.5893326806665645,
@@ -303,7 +379,17 @@
    "texel_ratio_p95": 1.1775759864341169,
    "flipped_share": 0.0,
    "islands": 730,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5581732940236871,
+   "texel_ratio_p5": 0.6489789991380585,
+   "texel_ratio_p95": 1.1814383691036767,
+   "flipped_share": 0.0024,
+   "islands": 372,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -313,27 +399,27 @@
   "input_triangles": 163504,
   "resolution": 2048,
   "seconds": {
-   "uv": 0.02140720900024462,
-   "normal": 6.503242092000619,
-   "ao": 59.69653355999981,
-   "edge_maps": 3.6211657909998394,
-   "total": 71.15255645600064
+   "uv": 0.021326712000018233,
+   "normal": 5.3769228080000175,
+   "ao": 48.38807515899998,
+   "edge_maps": 2.1481456079998225,
+   "total": 56.82931906900012
   },
   "uv": {
-   "coverage": 0.5581732940236871,
-   "texel_ratio_p5": 0.6489789991380585,
-   "texel_ratio_p95": 1.1814383691036767,
-   "flipped_share": 0.0024,
-   "islands": 372,
+   "coverage": 0.5139727626438646,
+   "texel_ratio_p5": 0.8461519534088201,
+   "texel_ratio_p95": 1.1595328868710386,
+   "flipped_share": 0.0,
+   "islands": 378,
    "created": false
   },
-  "feature_edges": 2842,
-  "feature_edges_convex": 1686,
+  "feature_edges": 1888,
+  "feature_edges_convex": 1085,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/2048/luchsspaeher_smart_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/2048/luchsspaeher_smart_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/2048/luchsspaeher_smart_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/smart/2048/luchsspaeher_smart_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/2048/luchsspaeher_smart_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/2048/luchsspaeher_smart_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/2048/luchsspaeher_smart_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/smart/2048/luchsspaeher_smart_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.5893326806665645,
@@ -341,7 +427,17 @@
    "texel_ratio_p95": 1.1775759864341169,
    "flipped_share": 0.0,
    "islands": 730,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5581732940236871,
+   "texel_ratio_p5": 0.6489789991380585,
+   "texel_ratio_p95": 1.1814383691036767,
+   "flipped_share": 0.0024,
+   "islands": 372,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -351,28 +447,30 @@
   "input_triangles": 163504,
   "resolution": 1024,
   "seconds": {
-   "uv": 2.7239712400005374,
-   "normal": 1.5651511140004004,
-   "ao": 13.48106121300043,
-   "edge_maps": 1.9175858969992987,
-   "total": 20.18232720299966
+   "uv": 3.402107630999808,
+   "normal": 1.5438468419999936,
+   "ao": 13.984589404999952,
+   "edge_maps": 1.1044351540001571,
+   "total": 20.409453915000086
   },
   "uv": {
-   "coverage": 0.5420768723869929,
-   "texel_ratio_p5": 0.37262626299507945,
-   "texel_ratio_p95": 1.1952173799144221,
-   "flipped_share": 0.0086,
-   "islands": 343,
-   "method": "CHARTS",
+   "coverage": 0.5176347381996205,
+   "texel_ratio_p5": 0.8860331303511587,
+   "texel_ratio_p95": 1.1738692292573942,
+   "flipped_share": 0.0,
+   "islands": 382,
+   "atlas_count": 1,
+   "quad_corner_conflicts": 0,
+   "method": "XATLAS",
    "created": true
   },
-  "feature_edges": 2696,
-  "feature_edges_convex": 1736,
+  "feature_edges": 1930,
+  "feature_edges_convex": 1269,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/1024/luchsspaeher_stylized_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/1024/luchsspaeher_stylized_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/1024/luchsspaeher_stylized_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/1024/luchsspaeher_stylized_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/1024/luchsspaeher_stylized_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/1024/luchsspaeher_stylized_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/1024/luchsspaeher_stylized_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/1024/luchsspaeher_stylized_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.5911769093280373,
@@ -380,7 +478,17 @@
    "texel_ratio_p95": 1.1786622046652298,
    "flipped_share": 0.0,
    "islands": 601,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5420768723869929,
+   "texel_ratio_p5": 0.37262626299507945,
+   "texel_ratio_p95": 1.1952173799144221,
+   "flipped_share": 0.0086,
+   "islands": 343,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -390,27 +498,27 @@
   "input_triangles": 163504,
   "resolution": 512,
   "seconds": {
-   "uv": 0.03736709599979804,
-   "normal": 0.6276506739995966,
-   "ao": 4.322213950999867,
-   "edge_maps": 0.861993837999762,
-   "total": 6.089292587999807
+   "uv": 0.028040879999934987,
+   "normal": 0.5771260970000185,
+   "ao": 3.7830523929999345,
+   "edge_maps": 0.6983130329999767,
+   "total": 5.259672655000031
   },
   "uv": {
-   "coverage": 0.5420768723869929,
-   "texel_ratio_p5": 0.37262626299507945,
-   "texel_ratio_p95": 1.1952173799144221,
-   "flipped_share": 0.0086,
-   "islands": 343,
+   "coverage": 0.5176347381996205,
+   "texel_ratio_p5": 0.8860331303511587,
+   "texel_ratio_p95": 1.1738692292573942,
+   "flipped_share": 0.0,
+   "islands": 382,
    "created": false
   },
-  "feature_edges": 2696,
-  "feature_edges_convex": 1736,
+  "feature_edges": 1930,
+  "feature_edges_convex": 1269,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/512/luchsspaeher_stylized_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/512/luchsspaeher_stylized_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/512/luchsspaeher_stylized_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/512/luchsspaeher_stylized_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/512/luchsspaeher_stylized_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/512/luchsspaeher_stylized_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/512/luchsspaeher_stylized_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/512/luchsspaeher_stylized_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.5911769093280373,
@@ -418,7 +526,17 @@
    "texel_ratio_p95": 1.1786622046652298,
    "flipped_share": 0.0,
    "islands": 601,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5420768723869929,
+   "texel_ratio_p5": 0.37262626299507945,
+   "texel_ratio_p95": 1.1952173799144221,
+   "flipped_share": 0.0086,
+   "islands": 343,
+   "method": "CHARTS",
+   "warnings": []
   }
  },
  {
@@ -428,27 +546,27 @@
   "input_triangles": 163504,
   "resolution": 2048,
   "seconds": {
-   "uv": 0.02118093500030227,
-   "normal": 6.083548426999187,
-   "ao": 54.09528657899955,
-   "edge_maps": 3.193204655000045,
-   "total": 64.38964624500022
+   "uv": 0.021598436999965998,
+   "normal": 5.451200755000173,
+   "ao": 49.54147383700001,
+   "edge_maps": 2.33058634300005,
+   "total": 58.278778054999975
   },
   "uv": {
-   "coverage": 0.5420768723869929,
-   "texel_ratio_p5": 0.37262626299507945,
-   "texel_ratio_p95": 1.1952173799144221,
-   "flipped_share": 0.0086,
-   "islands": 343,
+   "coverage": 0.5176347381996205,
+   "texel_ratio_p5": 0.8860331303511587,
+   "texel_ratio_p95": 1.1738692292573942,
+   "flipped_share": 0.0,
+   "islands": 382,
    "created": false
   },
-  "feature_edges": 2696,
-  "feature_edges_convex": 1736,
+  "feature_edges": 1930,
+  "feature_edges_convex": 1269,
   "files": {
-   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/2048/luchsspaeher_stylized_normal.png",
-   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/2048/luchsspaeher_stylized_ao.png",
-   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/2048/luchsspaeher_stylized_curvature.png",
-   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval/luchsspaeher/stylized/2048/luchsspaeher_stylized_edge_wear.png"
+   "normal": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/2048/luchsspaeher_stylized_normal.png",
+   "ao": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/2048/luchsspaeher_stylized_ao.png",
+   "curvature": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/2048/luchsspaeher_stylized_curvature.png",
+   "edge_wear": "/tmp/claude-0/s/569862452131/scratchpad/bake_eval6/luchsspaeher/stylized/2048/luchsspaeher_stylized_edge_wear.png"
   },
   "smart_uv": {
    "coverage": 0.5911769093280373,
@@ -456,7 +574,17 @@
    "texel_ratio_p95": 1.1786622046652298,
    "flipped_share": 0.0,
    "islands": 601,
-   "method": "SMART"
+   "method": "SMART",
+   "warnings": []
+  },
+  "charts_uv": {
+   "coverage": 0.5420768723869929,
+   "texel_ratio_p5": 0.37262626299507945,
+   "texel_ratio_p95": 1.1952173799144221,
+   "flipped_share": 0.0086,
+   "islands": 343,
+   "method": "CHARTS",
+   "warnings": []
   }
  }
 ]

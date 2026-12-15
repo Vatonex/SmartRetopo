@@ -127,6 +127,9 @@ def test_full_workflow(addon, tmp_path):
     for path in bake["files"].values():
         assert os.path.getsize(path) > 100
     assert bake["uv"]["created"] and res.data.uv_layers.active.name == "SR_UV"
+    # xatlas comes as a bundled wheel and must be installed with the extension
+    assert bake["uv"]["method"] == "XATLAS", bake.get("warnings")
+    assert bake["uv"]["flipped_share"] == 0.0
     assert bpy.context.scene.render.engine == engine
     assert not any(o.name.startswith("SR_BakeHigh_tmp") for o in bpy.data.objects)
     assert _snapshot(src) == before

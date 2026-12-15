@@ -43,12 +43,13 @@ class BakeSettings:
     ao_distance: float = 0.2             # fraction of the bounding-box diagonal
     ao_samples: int = 64
     curvature_source: str = "LOW"        # LOW (result edges) or HIGH (original surface)
-    edge_angle_deg: float = 30.0         # LOW: minimum dihedral angle of a wear edge
+    edge_angle_deg: float = 40.0         # LOW: minimum dihedral angle of a wear edge
     edge_width: float = 0.006            # LOW: band half width, fraction of the diagonal
+    edge_min_chain: float = 0.03         # LOW: drop wear chains shorter than this, fraction of the diagonal
     feature_size: float = 0.01           # HIGH: curvature radius, fraction of the diagonal
     curvature_contrast: float = 4.0      # HIGH
     wear_threshold: float = 0.3
-    uv_method: str = "SMART"             # SMART or CHARTS
+    uv_method: str = "XATLAS"            # XATLAS, SMART or CHARTS
     recreate_uvs: bool = False
     output_dir: str = ""
     base_name: str = "model"
@@ -125,21 +126,23 @@ def _verts(me):
 def uv_layout_stats(obj):
     """Measured layout quality of the active UV map of ``obj``."""
     me = obj.data
-    tv, uvt, _ = _uv_triangles(me)
+    tv, uvt, tp = _uv_triangles(me)
     v = _verts(me)
     a3 = 0.5 * np.linalg.norm(np.cross(v[tv[:, 1]] - v[tv[:, 0]], v[tv[:, 2]] - v[tv[:, 0]]), axis=1)
-    stats = uc.uv_layout_stats(uvt, a3)
     bmh = bmesh.new()
     try:
         bmh.from_mesh(me)
         uv_layer = bmh.loops.layers.uv.active
-        stats["islands"] = _count_uv_islands(bmh, uv_layer)
+        face_island = _uv_island_labels(bmh, uv_layer)
     finally:
         bmh.free()
+    stats = uc.uv_layout_stats(uvt, a3, face_island[tp])
+    stats["islands"] = int(len(np.unique(face_island))) if len(face_island) else 0
     return stats
 
 
-def _count_uv_islands(bmh, uv_layer):
+def _uv_island_labels(bmh, uv_layer):
+    """UV island index of every face (faces sharing UV-connected corners)."""
     parent = list(range(len(bmh.faces)))
 
     def find(x):
@@ -161,13 +164,68 @@ def _count_uv_islands(bmh, uv_layer):
                 ra, rb = find(f.index), find(o)
                 if ra != rb:
                     parent[ra] = rb
-    return len({find(i) for i in range(len(bmh.faces))})
+    roots = np.array([find(i) for i in range(len(bmh.faces))], dtype=np.int64)
+    return np.unique(roots, return_inverse=True)[1] if len(roots) else roots
 
 
 # -------------------------------------------------------------------- UVs
-def create_uvs(context, obj, method="SMART", resolution=1024):
-    """Create a new UV map on ``obj`` (made active). Returns layout stats."""
+def xatlas_available():
+    try:
+        import xatlas  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def _xatlas_uvs(me, resolution, padding_px):
+    """UVs from xatlas (MIT, bundled as a wheel). Returns (per-loop uv, stats)."""
+    import xatlas
+
+    me.calc_loop_triangles()
+    m = len(me.loop_triangles)
+    tv = np.empty(m * 3, dtype=np.int64)
+    tl = np.empty(m * 3, dtype=np.int64)
+    me.loop_triangles.foreach_get("vertices", tv)
+    me.loop_triangles.foreach_get("loops", tl)
+    tv = tv.reshape(-1, 3)
+    tl = tl.reshape(-1, 3)
+    atlas = xatlas.Atlas()
+    atlas.add_mesh(_verts(me).astype(np.float32), tv.astype(np.uint32))
+    co = xatlas.ChartOptions()
+    po = xatlas.PackOptions()
+    po.resolution = int(resolution)
+    po.padding = int(padding_px)
+    po.bilinear = True
+    po.rotate_charts = True
+    po.bruteForce = True  # about 2 s for 5,000 triangles, 4-5 % more texture used
+    atlas.generate(co, po)
+    _vmap, idx, uv = atlas[0]
+    if len(idx) != m:
+        raise RuntimeError("xatlas changed the triangle count; UVs cannot be mapped back.")
+    loop_uv = np.zeros((len(me.loops), 2), dtype=np.float64)
+    written = np.zeros(len(me.loops), dtype=bool)
+    conflicts = 0
+    tri_uv = np.asarray(uv, dtype=np.float64)[np.asarray(idx, dtype=np.int64)]
+    for c in range(3):
+        loops = tl[:, c]
+        new = tri_uv[:, c]
+        clash = written[loops] & (np.abs(loop_uv[loops] - new).max(1) > 1e-6)
+        conflicts += int(clash.sum())
+        loop_uv[loops] = new
+        written[loops] = True
+    return loop_uv, {"atlas_count": int(atlas.atlas_count), "quad_corner_conflicts": conflicts}
+
+
+def create_uvs(context, obj, method="XATLAS", resolution=1024):
+    """Create a new UV map on ``obj`` (made active). Returns layout stats.
+
+    Methods: XATLAS (default, falls back to SMART if the wheel is missing),
+    SMART (Blender's Smart UV Project) or CHARTS (planar disc charts)."""
     me = obj.data
+    warnings = []
+    if method == "XATLAS" and not xatlas_available():
+        warnings.append("xatlas is not installed; used Smart UV Project instead.")
+        method = "SMART"
     uvl = me.uv_layers.get(UV_NAME) or me.uv_layers.new(name=UV_NAME)
     me.uv_layers.active = uvl
     uvl.active_render = True
@@ -191,6 +249,19 @@ def create_uvs(context, obj, method="SMART", resolution=1024):
             bmh.to_mesh(me)
         finally:
             bmh.free()
+    if method == "XATLAS":
+        loop_uv, xstats = _xatlas_uvs(me, resolution, max(2, int(round(resolution / 256))))
+        uvl.data.foreach_set("uv", loop_uv.ravel())
+        me.update()
+        stats = uv_layout_stats(obj)
+        stats.update(xstats)
+        stats["method"] = method
+        if xstats["atlas_count"] != 1:
+            warnings.append(f"xatlas produced {xstats['atlas_count']} atlases; only the first fits the texture.")
+        if xstats["quad_corner_conflicts"]:
+            warnings.append(f"{xstats['quad_corner_conflicts']} quad corners got two UVs; the last one was kept.")
+        stats["warnings"] = warnings
+        return stats
     with _Selection(context, [obj], obj):
         bpy.ops.object.mode_set(mode="EDIT")
         try:
@@ -207,6 +278,7 @@ def create_uvs(context, obj, method="SMART", resolution=1024):
         me.edges.foreach_set("use_seam", old_seams)
     stats = uv_layout_stats(obj)
     stats["method"] = method
+    stats["warnings"] = warnings
     return stats
 
 
@@ -407,6 +479,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
     if s.recreate_uvs or not has_uvs(low):
         report["uv"] = create_uvs(context, low, s.uv_method, res)
         report["uv"]["created"] = True
+        report.setdefault("warnings", []).extend(report["uv"].pop("warnings", []))
     else:
         report["uv"] = uv_layout_stats(low)
         report["uv"]["created"] = False
@@ -463,7 +536,8 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         t = time.perf_counter()
         tv, uvt, _ = _uv_triangles(low.data)
         v = _verts(low.data)
-        edges, strength = bm_.feature_edges(v, tv, s.edge_angle_deg, s.edge_angle_deg + 30.0)
+        edges, strength = bm_.feature_edges(v, tv, s.edge_angle_deg, s.edge_angle_deg + 30.0,
+                                            min_chain_length=s.edge_min_chain * diag)
         gen = bm_.rasterize_edge_maps(v, tv, uvt, res, edges, strength, s.edge_width * diag,
                                       wear_threshold=0.0)
         try:

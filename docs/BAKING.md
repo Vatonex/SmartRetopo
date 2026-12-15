@@ -1,41 +1,50 @@
 # Baking – Messwerte (Phase 5)
 
-Gemessen mit `scripts/bake_eval.py` (Blender 5.3.1 als Python-Modul, Cycles auf der CPU, Hintergrundmodus) an den beiden Meshy-Modellen im Repository. Ergebnis jeweils mit 5.000 Dreiecken. Alle vier Maps mit den Standardeinstellungen des Add-ons (AO 64 Samples, Kanten aus dem Ergebnis). Die UVs werden beim ersten Durchlauf (1024 px) mit *Planar Charts* erzeugt und für 512 und 2048 px weiterverwendet. Die Zeiten schwanken zwischen Läufen auf derselben Maschine um bis zu etwa 50 % (gemeinsam genutzte Cloud-CPU).
+Gemessen mit `scripts/bake_eval.py` (Blender 5.3.1 als Python-Modul, Cycles auf der CPU, Hintergrundmodus) an den beiden Meshy-Modellen im Repository. Ergebnis jeweils mit 5.000 Dreiecken. Alle vier Maps mit den Standardeinstellungen des Add-ons (AO 64 Samples, Kanten aus dem Ergebnis ab 40°, Kantenzüge ab 3 % der Modellgröße). Die UVs werden beim ersten Durchlauf (1024 px) mit *xatlas* (Standard ab 0.6.0) erzeugt und für 512 und 2048 px weiterverwendet. Die Zeiten schwanken zwischen Läufen auf derselben Maschine um bis zu etwa 50 % (gemeinsam genutzte Cloud-CPU).
 
 ## Zeiten in Sekunden
 
 | Modell | Modus | Auflösung | UVs | Normal | AO | Kanten-Maps | Gesamt |
 |---|---|---|---|---|---|---|---|
-| dorfwachen_hauptmann | smart | 1024 | 2.2 | 1.6 | 16.8 | 1.7 | 22.8 |
-| dorfwachen_hauptmann | smart | 512 | 0.0 | 0.6 | 5.2 | 1.3 | 7.3 |
-| dorfwachen_hauptmann | smart | 2048 | 0.0 | 6.8 | 66.8 | 3.2 | 78.1 |
-| dorfwachen_hauptmann | stylized | 1024 | 3.6 | 1.8 | 16.6 | 1.1 | 23.4 |
-| dorfwachen_hauptmann | stylized | 512 | 0.0 | 0.6 | 4.7 | 0.9 | 6.4 |
-| dorfwachen_hauptmann | stylized | 2048 | 0.0 | 6.3 | 65.4 | 3.1 | 75.9 |
-| luchsspaeher | smart | 1024 | 3.3 | 1.7 | 14.7 | 1.3 | 21.4 |
-| luchsspaeher | smart | 512 | 0.0 | 0.6 | 4.3 | 1.1 | 6.1 |
-| luchsspaeher | smart | 2048 | 0.0 | 6.5 | 59.7 | 3.6 | 71.2 |
-| luchsspaeher | stylized | 1024 | 2.7 | 1.6 | 13.5 | 1.9 | 20.2 |
-| luchsspaeher | stylized | 512 | 0.0 | 0.6 | 4.3 | 0.9 | 6.1 |
-| luchsspaeher | stylized | 2048 | 0.0 | 6.1 | 54.1 | 3.2 | 64.4 |
+| dorfwachen_hauptmann | smart | 1024 | 2.8 | 1.6 | 14.5 | 1.0 | 20.1 |
+| dorfwachen_hauptmann | smart | 512 | 0.0 | 0.6 | 5.3 | 0.8 | 6.8 |
+| dorfwachen_hauptmann | smart | 2048 | 0.0 | 5.8 | 58.4 | 2.6 | 67.7 |
+| dorfwachen_hauptmann | stylized | 1024 | 2.7 | 1.7 | 14.9 | 1.3 | 21.0 |
+| dorfwachen_hauptmann | stylized | 512 | 0.0 | 0.6 | 4.5 | 0.7 | 6.0 |
+| dorfwachen_hauptmann | stylized | 2048 | 0.0 | 5.5 | 57.3 | 2.6 | 66.3 |
+| luchsspaeher | smart | 1024 | 3.0 | 1.5 | 12.6 | 1.1 | 18.6 |
+| luchsspaeher | smart | 512 | 0.0 | 0.5 | 3.9 | 0.7 | 5.4 |
+| luchsspaeher | smart | 2048 | 0.0 | 5.4 | 48.4 | 2.1 | 56.8 |
+| luchsspaeher | stylized | 1024 | 3.4 | 1.5 | 14.0 | 1.1 | 20.4 |
+| luchsspaeher | stylized | 512 | 0.0 | 0.6 | 3.8 | 0.7 | 5.3 |
+| luchsspaeher | stylized | 2048 | 0.0 | 5.5 | 49.5 | 2.3 | 58.3 |
 
-## Erzeugte UVs (Planar Charts)
+## Erzeugte UVs (xatlas)
 
-| Modell | Modus | Inseln | genutzte Texturfläche | Texeldichte p5 / p95 | gespiegelte Dreiecke | Kanten (davon konvex) |
+| Modell | Modus | Inseln | genutzte Texturfläche | Texeldichte p5 / p95 | gespiegelt (in ihrer Insel) | Kanten (davon konvex) |
 |---|---|---|---|---|---|---|
-| dorfwachen_hauptmann | smart | 358 | 58 % | 0.73 / 1.18 | 0.04 % | 2848 (1545) |
-| dorfwachen_hauptmann | stylized | 323 | 57 % | 0.56 / 1.22 | 0.52 % | 2628 (1565) |
-| luchsspaeher | smart | 372 | 56 % | 0.65 / 1.18 | 0.24 % | 2842 (1686) |
-| luchsspaeher | stylized | 343 | 54 % | 0.37 / 1.20 | 0.86 % | 2696 (1736) |
+| dorfwachen_hauptmann | smart | 277 | 55 % | 0.79 / 1.16 | 0.00 % | 2059 (1058) |
+| dorfwachen_hauptmann | stylized | 304 | 57 % | 0.86 / 1.14 | 0.00 % | 1908 (1150) |
+| luchsspaeher | smart | 378 | 51 % | 0.85 / 1.16 | 0.00 % | 1888 (1085) |
+| luchsspaeher | stylized | 382 | 52 % | 0.89 / 1.17 | 0.00 % | 1930 (1269) |
 
-Zum Vergleich Blenders *Smart UV Project* (gleiches Packen, gleicher Inselabstand) auf denselben Netzen:
+Zum Vergleich Blenders *Smart UV Project* auf denselben Netzen:
 
-| Modell | Modus | Inseln | genutzte Texturfläche | Texeldichte p5 / p95 | gespiegelte Dreiecke |
+| Modell | Modus | Inseln | genutzte Texturfläche | Texeldichte p5 / p95 | gespiegelt (in ihrer Insel) |
 |---|---|---|---|---|---|
 | dorfwachen_hauptmann | smart | 599 | 63 % | 0.78 / 1.13 | 0.00 % |
 | dorfwachen_hauptmann | stylized | 523 | 63 % | 0.78 / 1.16 | 0.00 % |
 | luchsspaeher | smart | 730 | 59 % | 0.80 / 1.18 | 0.00 % |
 | luchsspaeher | stylized | 601 | 59 % | 0.80 / 1.18 | 0.00 % |
+
+Zum Vergleich *Planar Charts* auf denselben Netzen:
+
+| Modell | Modus | Inseln | genutzte Texturfläche | Texeldichte p5 / p95 | gespiegelt (in ihrer Insel) |
+|---|---|---|---|---|---|
+| dorfwachen_hauptmann | smart | 358 | 58 % | 0.73 / 1.18 | 0.04 % |
+| dorfwachen_hauptmann | stylized | 323 | 57 % | 0.56 / 1.22 | 0.52 % |
+| luchsspaeher | smart | 372 | 56 % | 0.65 / 1.18 | 0.24 % |
+| luchsspaeher | stylized | 343 | 54 % | 0.37 / 1.20 | 0.86 % |
 
 Texeldichte: Verhältnis von UV-Fläche zu 3D-Fläche je Dreieck, geteilt durch den Median (1,0 = überall gleich scharf).
 
@@ -61,9 +70,20 @@ Texeldichte: Verhältnis von UV-Fläche zu 3D-Fläche je Dreieck, geteilt durch 
   Modelle daher nicht empfohlen.
 * **AO** ist der langsamste Teil (über 80 % der Zeit bei 2048 px). Weniger
   „AO Samples“ beschleunigen ihn auf Kosten von Rauschen.
-* **UVs:** Blenders Smart UV Project (Standard) nutzt etwas mehr Texturfläche,
-  hat keine gespiegelten Dreiecke und eine gleichmäßigere Texeldichte. Die
-  eigene Aufteilung *Planar Charts* erzeugt rund 40 % weniger Inseln und damit
-  weniger Nähte, hat aber bis zu 0,9 % überlappende Dreiecke.
+* **UVs (ab 0.6.0):** *xatlas* ist Standard. Gegenüber Smart UV Project
+  erzeugt es 37–54 % weniger Inseln (also weniger Nähte und eine
+  aufgeräumtere Textur), die gleichmäßigste Texeldichte und keine gespiegelten
+  Dreiecke. Dafür nutzt es etwas weniger Texturfläche (51–57 % statt 59–63 %).
+  *Planar Charts* hat bis zu 0,9 % gespiegelte Dreiecke innerhalb ihrer Insel
+  (pro Insel gemessen; die frühere, globale Messung war fehlerhaft) und ist
+  nur noch als Option vorhanden.
+* **Edge Wear (ab 0.6.0):** Mindestwinkel 40° statt 30° und Kantenzüge erst ab
+  3 % der Modellgröße. Das entfernt rund ein Viertel der Kanten (Hauptmann:
+  2.848 → 2.059), vor allem kurze Rauschkanten.
+
+![Edge Wear vorher/nachher](images/wear_before_after.jpg)
+*Edge Wear auf dem Hauptmann (Stylized). Links 0.5.0 (Smart UV Project, 30°),
+rechts 0.6.0 (xatlas, 40°, Kantenzüge ab 3 %). Oben auf dem Modell, unten die
+Textur.*
 * Während eines Cycles-Bakes reagiert Blender nicht (der Bake-Operator
   blockiert). Abbrechen mit ESC wirkt erst zwischen zwei Maps.

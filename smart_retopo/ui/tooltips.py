@@ -91,7 +91,11 @@ TIPS = {
     "uv_charts": ("Splits the result into nearly flat, disc-shaped charts, unwraps them conformally and packs "
                   "them. About 40% fewer islands and seams than Smart UV Project, but slightly less texture "
                   "space used and a few overlapping triangles (under 1%)"),
-    "uv_smart": "Blender's Smart UV Project followed by island packing (recommended)",
+    "uv_smart": "Blender's Smart UV Project followed by island packing",
+    "uv_xatlas": ("xatlas (MIT, bundled): about half as many islands and seams as Smart UV Project, even texel "
+                  "density, no overlapping triangles (recommended)"),
+    "wear_min_length": ("Result Edges: connected edge chains shorter than this (percent of the model size) get no "
+                        "wear. Removes scattered dashes from small noisy creases"),
     "recreate_uvs": "Create new UVs even if the result already has a UV map",
     "bake_output_dir": ("Folder for the PNG files. '//' means next to the .blend file (save the file first) "
                         "- or choose an absolute folder"),

@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5, Version 0.5.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5, Version 0.6.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.5.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.6.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -75,11 +75,15 @@ Das Ergebnisobjekt auswählen, im Panel **Baking** die Einstellungen prüfen und
 
 * Alle Maps in **256, 512, 1024 oder 2048** Pixeln.
 * **UVs** werden automatisch erzeugt, wenn das Ergebnis keine hat (oder bei
-  „Recreate UVs“). Standard ist Blenders *Smart UV Project*. Die Alternative
-  *Planar Charts* erzeugt rund 40 % weniger Inseln und Nähte.
+  „Recreate UVs“). Standard ist ab 0.6.0 **xatlas** (MIT, im Add-on
+  mitgeliefert, nichts zu installieren): 37–54 % weniger Inseln als Blenders
+  *Smart UV Project*, gleichmäßige Texelschärfe, keine gespiegelten Dreiecke.
+  Smart UV Project und *Planar Charts* sind als Option vorhanden.
 * **Curvature und Edge Wear** kommen standardmäßig aus den **Kanten des
   Ergebnisses**: Sie liegen genau auf den Kanten, die die flach schattierte
-  Figur in Unreal zeigt. Breite und Mindestwinkel sind einstellbar. Die Option
+  Figur in Unreal zeigt. Ab 0.6.0 zählen nur Kanten ab 40° und nur
+  zusammenhängende Kantenzüge ab 3 % der Modellgröße, kurze Rauschkanten
+  fallen weg. Winkel, Mindestlänge und Breite sind einstellbar. Die Option
   „Original Surface“ misst stattdessen die Krümmung des Originals. Bei den
   Meshy-Modellen ist sie fleckig und deshalb nicht empfohlen.
 * Das Ergebnis bekommt ein Material `SR_Bake_<Name>` mit den Maps zur
@@ -90,6 +94,10 @@ Das Ergebnisobjekt auswählen, im Panel **Baking** die Einstellungen prüfen und
   Schattierung des Originals und lässt die Facetten verschwinden (Bild Mitte).
   Für den kantigen Look nur AO, Curvature und Edge Wear verwenden. Das Add-on
   warnt in diesem Fall.
+
+![Edge Wear vorher/nachher](docs/images/wear_before_after.jpg)
+*Edge Wear auf dem Hauptmann (Stylized). Links 0.5.0, rechts 0.6.0 mit xatlas
+und gefilterten Kanten. Oben auf dem Modell, unten die Textur.*
 
 **Gemessen** (beide Meshy-Figuren, 5.000 Dreiecke, alle vier Maps, CPU):
 512 px ca. 6–7 s, 1024 px ca. 20–23 s, 2048 px ca. 64–78 s. Davon entfallen
@@ -215,7 +223,7 @@ Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28
 | FBX-Export | ✅ implementiert |
 | **Rebuild Topology** (Phase 3): adaptives, kantenerhaltendes Remeshing (Split/Collapse/Flip/Relax), Dichte nach Importance Map und Krümmung, sichere Projektion aufs Original, Anpassung an die Originaloberfläche; Quads über zusammengefügte Dreiecke oder QuadriFlow | ✅ implementiert (0.4.0), siehe [Messwerte](docs/REBUILD.md) |
 | **Stylized Low Poly** (Phase 4): Detailfilter (Falten, Unebenheiten), Erkennung ebener Facetten, facettenorientierte Reduktion, Abflachen der Facetten, Schutz wichtiger Bereiche | ✅ implementiert (0.3.0), siehe [Messwerte](docs/STYLIZED.md) |
-| **Bake Detail Maps** (Phase 5): automatische UVs, Tangent-Space Normal Map (DirectX/OpenGL), AO, Curvature Map, Edge Wear Mask; 256–2048 px; PNG-Export; Vorschau-Material | ✅ implementiert (0.5.0), siehe [Messwerte](docs/BAKING.md). Getestet nur im Hintergrundmodus, nicht in der Blender-Oberfläche |
+| **Bake Detail Maps** (Phase 5): automatische UVs (xatlas), Tangent-Space Normal Map (DirectX/OpenGL), AO, Curvature Map, Edge Wear Mask; 256–2048 px; PNG-Export; Vorschau-Material | ✅ implementiert (0.5.0), siehe [Messwerte](docs/BAKING.md). Getestet nur im Hintergrundmodus, nicht in der Blender-Oberfläche |
 | KI-Segmentierung (Phase 6) | ❌ nicht implementiert. Die Architektur ist vorbereitet (ein weiteres Signal in der Importance Map) |
 | Vergleich mehrerer unterschiedlicher Parameter-Sätze (Phase 2) | ⚠️ teilweise: es werden mehrere Dreieckszahlen verglichen, nicht verschiedene Schutz-Gewichtungen |
 
@@ -287,7 +295,7 @@ ungetestet.
 
 ```bash
 pip install bpy==5.3.1 pytest      # Blender als Python-Modul (Python 3.13)
-python -m pytest tests/            # 30 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
+python -m pytest tests/            # 31 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
 python scripts/build_zip.py        # → dist/smart_retopo-<version>.zip
 python scripts/benchmark.py        # → docs/BENCHMARK.md (ca. 20 Minuten, nimmt *.fbx im Hauptordner mit)
 python scripts/head_eval.py        # → docs/BENCHMARK_KOPF.md

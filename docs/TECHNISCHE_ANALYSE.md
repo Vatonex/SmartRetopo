@@ -26,6 +26,7 @@ verwendet, die seit 4.2 unverändert existiert (`foreach_get/set`,
 | **PyMeshLab** | GPL-3 | 25 Wheels, aber sehr groß (Qt, VCG, Plugins) | QEM mit Qualitäts-/Normalen-Optionen, aber ohne Pro-Vertex-Gewichte | zu schwer für ein Add-on. Eventuell als optionales Vergleichswerkzeug |
 | **QuadriFlow** | MIT/BSD | **in Blender eingebaut** (`bpy.ops.object.quadriflow_remesh`, Remesh-Panel) | – (Retopologie, keine Reduktion) | **genutzt in Phase 3** als Quad-Methode. Lehnt die Meshy-Originale ab („needs to be manifold“), funktioniert auf dem reduzierten Startnetz (1,7 s bei 20.000 Dreiecken) |
 | **Instant Meshes** | BSD | eigenständiges Programm, keine Python-API | – | nicht genutzt: nur als externes Programm verfügbar, würde eine zusätzliche Installation erfordern |
+| **xatlas** (`pip install xatlas` 0.0.11) | MIT | fertige Wheels für Windows, macOS (Intel/ARM), Linux; Python 3.11 und 3.13 | – (UV-Erzeugung) | **genutzt ab 0.6.0** für die UVs beim Baken, als Wheel mitgeliefert. Gemessen: 37–54 % weniger UV-Inseln als Smart UV Project, 0,2 s (mit gründlichem Packen ca. 2 s) |
 | **OpenCV** | Apache-2 | nicht in Blender enthalten, müsste gebündelt werden | – | **nicht nötig**: Silhouettenvergleich ist mit Raycasting und NumPy umgesetzt |
 | **NumPy / mathutils / BMesh** | in Blender enthalten | immer verfügbar | – | **Basis der Implementierung** |
 
