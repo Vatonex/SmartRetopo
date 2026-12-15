@@ -22,8 +22,10 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import mesh_analysis as ma
+from . import remeshing as rm
 from . import simplification as sp
 from . import stylization as st
+from .projection import SurfaceProjector
 from . import validation as va
 from .mesh_data import TriMesh
 
@@ -44,6 +46,7 @@ class OptimizeSettings:
     simplify: sp.SimplifySettings = field(default_factory=sp.SimplifySettings)
     quality: QualitySettings = field(default_factory=QualitySettings)
     stylize: st.StylizeSettings | None = None   # set -> Stylized Low Poly mode
+    rebuild: rm.RemeshSettings | None = None    # set -> Rebuild Topology mode
 
 
 @dataclass
@@ -67,6 +70,8 @@ class OptimizeResult:
     seconds: float
     face_labels: np.ndarray | None = None       # stylized: facet id per face
     stylization: dict | None = None            # stylized: measured facet statistics
+    polygons: list | None = None               # rebuild with QuadriFlow: quad faces (mesh = triangulated)
+    rebuild: dict | None = None                # rebuild: measured remesh statistics
 
 
 def check_thresholds(m: dict, q: QualitySettings, max_dev_pct: float | None = None):
@@ -129,9 +134,11 @@ def _not_reached_warning(sres, target):
             "Reduction was limited to protect quality.")
 
 
-def optimize(mesh, settings: OptimizeSettings, manual_importance=None):
+def optimize(mesh, settings: OptimizeSettings, manual_importance=None, quad_remesher=None):
     if settings.stylize is not None:
         return (yield from optimize_stylized(mesh, settings, manual_importance))
+    if settings.rebuild is not None:
+        return (yield from optimize_rebuild(mesh, settings, manual_importance, quad_remesher))
     t0 = time.perf_counter()
     warnings = []
 
@@ -334,3 +341,140 @@ def optimize_stylized(mesh, settings: OptimizeSettings, manual_importance=None):
     idx = tried.index(chosen)
     yield 1.0, "Done"
     return finish(idx, tried, flats[idx])
+
+
+# ------------------------------------------------------------- rebuild mode
+def _triangulate_polys(polys):
+    tris = []
+    for p in polys:
+        for k in range(1, len(p) - 1):
+            tris.append((p[0], p[k], p[k + 1]))
+    return np.array(tris, dtype=np.int64).reshape(-1, 3)
+
+
+def optimize_rebuild(mesh, settings: OptimizeSettings, manual_importance=None, quad_remesher=None):
+    """Rebuild Topology: Smart Reduction start mesh -> adaptive remeshing
+    (or QuadriFlow quads via ``quad_remesher``) -> projection onto the
+    original -> validation loop over growing triangle budgets.
+
+    ``quad_remesher(start: TriMesh, target_quads) -> (verts, polygons)`` is
+    injected by the Blender layer (QuadriFlow is a Blender operator).
+    """
+    t0 = time.perf_counter()
+    warnings = []
+    rs = settings.rebuild
+    q = settings.quality
+    simp = settings.simplify
+    diag = mesh.bbox_diagonal()
+    analysis, importance = yield from _analyze(mesh, settings, manual_importance, warnings, 0.15)
+
+    target = max(int(simp.target_tris), 8)
+    budgets = [target] + _checkpoints(target, q, 10 ** 12)
+    if not q.enabled:
+        budgets = [target]
+    factor = 3.0 if quad_remesher is not None else 1.5
+    starts = [min(int(max(factor * b, 20000 if quad_remesher is not None else 0)), mesh.n_tris) for b in budgets]
+    first = starts[0]
+    pre = sp.SimplifySettings(**{**simp.__dict__, "target_tris": first, "max_error": 0.0,
+                                 "checkpoints": [c for c in starts[1:] if c < mesh.n_tris]})
+    if first < mesh.n_tris:
+        sres = yield from _sub(sp.simplify(mesh, importance, analysis.edge_feature, pre), 0.15, 0.4,
+                               "Start mesh: ")
+    else:
+        sres = None
+    yield 0.4, "Building projection structure"
+    proj = SurfaceProjector(mesh, importance)
+
+    def start_mesh(c):
+        if sres is None or c >= mesh.n_tris:
+            return mesh
+        if c == first:
+            return sres.mesh
+        return sres.snapshots.get(c, (sres.mesh,))[0]
+
+    tried = []
+    results = []
+    chosen = None
+    cache = {}
+    n = len(budgets)
+    for i, (b, c) in enumerate(zip(budgets, starts)):
+        lo = 0.42 + 0.58 * i / n
+        span = 0.58 / n
+        start = start_mesh(c)
+        polys = None
+        if quad_remesher is not None:
+            yield lo, f"[{i + 1}/{n}] QuadriFlow remeshing ({b // 2} quads)"
+            tq = time.perf_counter()
+            qv, polys = quad_remesher(start, max(b // 2, 4))
+            tris = _triangulate_polys(polys)
+            tmp = TriMesh(np.asarray(qv, dtype=np.float64), tris)
+            pts, _, ok = proj.project(tmp.verts, tmp.vertex_normals(), 0.02 * diag)
+            out = TriMesh(pts, tris)
+            stats = rm.mesh_quality_stats(out)
+            stats.update({"method": "quadriflow", "quads": len(polys),
+                          "projection_failures": int((~ok).sum()), "start_triangles": int(start.n_tris)})
+            rres = rm.RemeshResult(out, stats, time.perf_counter() - tq)
+        else:
+            rset = rm.RemeshSettings(**{**rs.__dict__, "target_tris": b})
+            rres = yield from _sub(rm.remesh(start, mesh, importance, rset, proj), lo, lo + 0.7 * span,
+                                   f"[{i + 1}/{n}] ")
+            rres.stats["method"] = "adaptive_remesh"
+        results.append((rres, polys))
+        if not q.enabled:
+            chosen = Candidate(b, rres.mesh.n_tris, None, None, [])
+            tried.append(chosen)
+            break
+        m = yield from _sub(va.compare(mesh, rres.mesh, q.validation, cache), lo + 0.7 * span, lo + span,
+                            f"[{i + 1}/{n}] ")
+        fails = check_thresholds(m, q)
+        cand = Candidate(b, rres.mesh.n_tris, m, not fails, fails)
+        tried.append(cand)
+        if not fails:
+            chosen = cand
+            break
+    n_loop = len(tried)   # candidates of the budget loop (a fallback may follow)
+    if chosen is None and quad_remesher is not None:
+        # QuadriFlow failed the thresholds: try the adaptive remesher (its
+        # triangles are joined to quads by the Blender layer) and keep the better one
+        yield 0.95, "QuadriFlow failed the quality thresholds: trying adaptive remeshing"
+        rset = rm.RemeshSettings(**{**rs.__dict__, "target_tris": target})
+        alt_start = start_mesh(starts[0])
+        if int(1.5 * target) < alt_start.n_tris:
+            src_imp = importance[sres.source_vertex] if sres is not None else importance
+            pre2 = sp.SimplifySettings(**{**simp.__dict__, "target_tris": int(1.5 * target), "max_error": 0.0,
+                                          "checkpoints": []})
+            alt_start = (yield from _sub(sp.simplify(alt_start, src_imp, None, pre2), 0.95, 0.955)).mesh
+        alt = yield from _sub(rm.remesh(alt_start, mesh, importance, rset, proj), 0.95, 0.98, "[fallback] ")
+        alt.stats["method"] = "adaptive_remesh"
+        m = yield from _sub(va.compare(mesh, alt.mesh, q.validation, cache), 0.98, 0.995, "[fallback] ")
+        fails = check_thresholds(m, q)
+        cand = Candidate(target, alt.mesh.n_tris, m, not fails, fails)
+        best_qf = min(tried, key=lambda c_: _score(c_.metrics, q))
+        if not fails or _score(m, q) < _score(best_qf.metrics, q):
+            warnings.append("QuadriFlow did not meet the quality thresholds "
+                            f"({'; '.join(best_qf.failures)}); used adaptive remeshing with joined "
+                            "quads instead.")
+            tried.append(cand)
+            results.append((alt, None))
+            if not fails:
+                chosen = cand
+    if chosen is None:
+        best = min(range(len(tried)), key=lambda j: _score(tried[j].metrics, q))
+        chosen = tried[best]
+        warnings.append("No candidate met all quality thresholds within the iteration limit; "
+                        f"using the best one ({chosen.triangles} triangles). Failures: "
+                        + "; ".join(chosen.failures))
+    elif 0 < tried.index(chosen) < n_loop:
+        warnings.append(f"Triangle budget raised from {target} to {chosen.target} to meet the quality thresholds.")
+    idx = tried.index(chosen)
+    rres, polys = results[idx]
+    if rres.stats.get("projection_failures"):
+        warnings.append(f"{rres.stats['projection_failures']} vertices could not be projected safely onto the "
+                        "original surface and kept their position.")
+    if abs(rres.mesh.n_tris - chosen.target) > 0.15 * chosen.target:
+        warnings.append(f"Remeshing produced {rres.mesh.n_tris} triangles for a budget of {chosen.target}.")
+    sres_out = sres if sres is not None else sp.SimplifyResult(mesh, np.arange(mesh.n_verts), True, "", 0.0, 0,
+                                                              {}, 0.0, {})
+    yield 1.0, "Done"
+    return OptimizeResult(rres.mesh, np.zeros(0, dtype=np.int64), analysis, sres_out, tried, chosen, warnings,
+                          time.perf_counter() - t0, polygons=polys, rebuild=rres.stats)

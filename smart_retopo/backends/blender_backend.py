@@ -72,6 +72,29 @@ def trimesh_to_mesh(tm: TriMesh, name: str, materials=None):
     return me
 
 
+def polys_to_mesh(verts, polys, name: str, materials=None):
+    """Create a Blender mesh from vertices and polygons of any size."""
+    me = bpy.data.meshes.new(name)
+    verts = np.asarray(verts, dtype=np.float32)
+    sizes = np.array([len(p) for p in polys], dtype=np.int32)
+    loops = np.array([i for p in polys for i in p], dtype=np.int32)
+    me.vertices.add(len(verts))
+    me.vertices.foreach_set("co", verts.ravel())
+    me.loops.add(len(loops))
+    me.loops.foreach_set("vertex_index", loops)
+    me.polygons.add(len(polys))
+    starts = np.zeros(len(polys), dtype=np.int32)
+    if len(polys) > 1:
+        starts[1:] = np.cumsum(sizes)[:-1]
+    me.polygons.foreach_set("loop_start", starts)
+    if materials:
+        for m in materials:
+            me.materials.append(m)
+    me.update(calc_edges=True)
+    me.validate(clean_customdata=False)
+    return me
+
+
 def decimate_reference(tm: TriMesh, target_tris: int, max_steps: int = 8, tolerance: float = 0.005):
     """Blender's Decimate modifier (Collapse) on a temporary copy of ``tm``.
 

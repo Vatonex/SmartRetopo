@@ -61,6 +61,12 @@ class SMARTRETOPO_PT_target(_Base, bpy.types.Panel):
         else:
             col.prop(s, "target_percent")
         col.prop(s, "topology")
+        if s.mode == "REBUILD_TOPOLOGY":
+            if s.topology == "QUADS":
+                col.prop(s, "quad_method")
+            col.label(text="Rebuild Topology:", icon="MOD_REMESH")
+            col.prop(s, "rebuild_adaptivity", slider=True)
+            col.prop(s, "remesh_iterations")
         col.prop(s, "max_geometry_error")
         col.prop(s, "shading")
         col.prop(s, "use_modifiers")
@@ -190,6 +196,10 @@ class SMARTRETOPO_PT_results(_Base, bpy.types.Panel):
         for w in rep.get("warnings", []):
             for chunk in _wrap(w, 48):
                 col.label(text=chunk, icon="ERROR")
+        reb = rep.get("rebuild")
+        if reb:
+            col.label(text=f"Triangle quality {reb['triangle_quality_mean']:.2f}, "
+                           f"valence 6: {reb['valence6_pct']:.0f}%")
         sty = rep.get("stylization")
         if sty:
             col.label(text=f"Flat facets: {sty['flat_facets']:,} "

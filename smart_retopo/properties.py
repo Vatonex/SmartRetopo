@@ -8,7 +8,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
 from . import presets_io
 from .ui.tooltips import tip
 
-IMPLEMENTED_MODES = {"SMART_REDUCTION", "STYLIZED_LOW_POLY"}
+IMPLEMENTED_MODES = {"SMART_REDUCTION", "REBUILD_TOPOLOGY", "STYLIZED_LOW_POLY"}
 
 PRESET_ITEMS = [
     ("CUSTOM", "Custom", "Your own values"),
@@ -37,7 +37,7 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
         name="Optimization Mode", description=tip("mode"),
         items=[
             ("SMART_REDUCTION", "Smart Reduction", tip("mode_smart")),
-            ("REBUILD_TOPOLOGY", "Rebuild Topology (planned)", tip("mode_rebuild")),
+            ("REBUILD_TOPOLOGY", "Rebuild Topology", tip("mode_rebuild")),
             ("STYLIZED_LOW_POLY", "Stylized Low Poly", tip("mode_stylized")),
         ],
         default="SMART_REDUCTION",
@@ -55,6 +55,14 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
                                   default=5.0, min=0.01, max=100.0, subtype="PERCENTAGE")
     topology: EnumProperty(name="Topology", description=tip("topology"),
                            items=[("TRIS", "Triangles", ""), ("QUADS", "Quads (joined)", "")], default="TRIS")
+    quad_method: EnumProperty(
+        name="Quad Method", description=tip("quad_method"),
+        items=[("JOIN", "Joined Triangles", tip("quad_join")),
+               ("QUADRIFLOW", "QuadriFlow (pure quads)", tip("quad_quadriflow"))],
+        default="JOIN")
+    rebuild_adaptivity: _factor("Adaptive Density", 0.6, "rebuild_adaptivity")
+    remesh_iterations: IntProperty(name="Remesh Iterations", description=tip("remesh_iterations"),
+                                   default=6, min=1, max=20)
     max_geometry_error: FloatProperty(name="Maximum Geometry Error", description=tip("max_geometry_error"),
                                       default=0.0, min=0.0, soft_max=5.0, precision=3, subtype="PERCENTAGE")
 

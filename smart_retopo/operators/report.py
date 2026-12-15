@@ -56,6 +56,16 @@ def write_text_report(obj, report):
     ]
     for w in report.get("warnings", []):
         out.append(f"WARNING: {w}")
+    reb = report.get("rebuild")
+    if reb:
+        out.append(f"Rebuild Topology ({reb.get('method')}), measured on the result:")
+        out.append(f"  Triangle quality mean / 5th percentile:  {reb['triangle_quality_mean']:.3f} / "
+                   f"{reb['triangle_quality_p5']:.3f}  (1 = equilateral)")
+        out.append(f"  Interior vertices with valence 6:        {reb['valence6_pct']:.1f}%")
+        out.append(f"  Valence <= 3 or >= 9:                    {reb['valence_3_or_9plus_pct']:.1f}%")
+        if "feature_edges" in reb:
+            out.append(f"  Feature edges kept as lines:             {reb['feature_edges']}")
+        out.append(f"  Vertices without safe projection:        {reb.get('projection_failures', 0)}")
     sty = report.get("stylization")
     if sty:
         out.append("Stylized Low Poly (measured on the result):")

@@ -4,7 +4,15 @@ TIPS = {
     # mode
     "mode": "Optimization strategy",
     "mode_smart": "Feature-aware weighted QEM reduction: keeps silhouette, sharp edges and thin parts",
-    "mode_rebuild": "Builds a new polygon structure (NOT IMPLEMENTED YET, planned for phase 3)",
+    "mode_rebuild": ("Builds a new, regular polygon structure: adaptive remeshing (denser where the importance "
+                     "map and curvature need it), feature lines kept, vertices projected safely onto the original"),
+    "quad_method": "How quads are made in Rebuild Topology (Smart Reduction / Stylized always join triangles)",
+    "quad_join": "Pairs of triangles are joined into quads (quad-dominant, keeps the adaptive density)",
+    "quad_quadriflow": ("Blender's built-in QuadriFlow: pure quads with even size and flow lines, projected onto the "
+                        "original. Does not follow the importance map; needs a manifold start mesh"),
+    "rebuild_adaptivity": ("Rebuild Topology: 0 = evenly sized triangles, 1 = much smaller triangles in important "
+                           "and strongly curved regions"),
+    "remesh_iterations": "Rebuild Topology: number of split / collapse / flip / relax / project rounds",
     "mode_stylized": ("Faceted low-poly look: removes small details, detects planar facets and makes them "
                       "flat, while keeping silhouette, creases and important regions"),
     "preset": "Starting values for typical board-game figures. Values can be changed and saved afterwards",

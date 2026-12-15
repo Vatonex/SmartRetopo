@@ -72,7 +72,9 @@ def test_panels_draw_without_errors(addon):  # noqa: F811
                "smart_retopo.optimize", "smart_retopo.compare", "smart_retopo.export_fbx"):
         assert op in names
     bpy.context.scene.smart_retopo.mode = "REBUILD_TOPOLOGY"
-    assert ("label", "This mode is not implemented yet.") in _draw_all()
+    log = _draw_all()
+    assert ("label", "This mode is not implemented yet.") not in log
+    assert ("label", "Rebuild Topology:") in log
     bpy.context.scene.smart_retopo.mode = "STYLIZED_LOW_POLY"
     log = _draw_all()
     assert ("label", "This mode is not implemented yet.") not in log

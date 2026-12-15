@@ -146,12 +146,27 @@ def test_full_workflow(addon, tmp_path):
     for a, b in zip(sty.matrix_world, src.matrix_world):
         assert tuple(a) == pytest.approx(tuple(b))
 
-    # unimplemented modes refuse to run
-    bpy.context.view_layer.objects.active = src
-    s.mode = "REBUILD_TOPOLOGY"
-    with pytest.raises(RuntimeError):
-        bpy.ops.smart_retopo.optimize()
+    # Rebuild Topology: triangles, joined quads and QuadriFlow quads
+    for topo, method in (("TRIS", "JOIN"), ("QUADS", "JOIN"), ("QUADS", "QUADRIFLOW")):
+        bpy.context.view_layer.objects.active = src
+        s.mode = "REBUILD_TOPOLOGY"
+        s.topology = topo
+        s.quad_method = method
+        s.use_validation = topo == "TRIS"
+        assert "FINISHED" in bpy.ops.smart_retopo.optimize()
+        rb = bpy.context.active_object
+        assert rb is not src and rb.get("smart_retopo_source") == src.name
+        rep = json.loads(rb["smart_retopo_report"])
+        assert rep["mode"] == "REBUILD_TOPOLOGY" and rep["rebuild"]["triangle_quality_mean"] > 0.5
+        sizes = [len(p.vertices) for p in rb.data.polygons]
+        if method == "QUADRIFLOW":
+            assert set(sizes) == {4}
+        elif topo == "QUADS":
+            assert 4 in sizes
+        else:
+            assert set(sizes) == {3}
     s.mode = "SMART_REDUCTION"
+    s.topology = "TRIS"
 
     # original still untouched at the end (except the added importance group/colours)
     assert _snapshot(src) == before

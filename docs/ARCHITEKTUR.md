@@ -29,20 +29,23 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── mesh_analysis.py          Ablauf der Analyse, Mesh-Statistik
 │   ├── simplification.py         Gewichtete QEM-Edge-Collapse-Reduktion (optional mit Facetten-Ebenen)
 │   ├── stylization.py            Stylized Low Poly: Detailfilter, VSA-Facetten, Abflachen, Facetten-Statistik
+│   ├── remeshing.py              Rebuild Topology: adaptives, kantenerhaltendes Remeshing
+│   ├── projection.py             Sichere Projektion aufs Original, Anpassung an Oberflächenproben
 │   ├── validation.py             Qualitätsmetriken (Multi-View + Oberfläche)
 │   └── optimization_loop.py      Analyse → Reduktion → Validierung → ggf. mehr Dreiecke
 ├── backends/
-│   └── blender_backend.py        bpy ↔ NumPy, Decimate-Referenz, Quads, Shading
+│   ├── blender_backend.py        bpy ↔ NumPy, Decimate-Referenz, Quads, Shading
+│   └── quadriflow_backend.py     Blenders eingebautes QuadriFlow (reine Quads)
 └── utils/logging.py              Konsole + Textblock „SmartRetopo_Log“
 
 tests/                            pytest (läuft mit dem bpy-Modul oder in Blender)
 scripts/build_zip.py              baut dist/smart_retopo-<version>.zip
 scripts/benchmark.py              Vergleich mit Decimate → docs/BENCHMARK.md
 scripts/stylized_eval.py          Stylized Low Poly vs. Smart Reduction vs. Decimate → docs/STYLIZED.md
+scripts/rebuild_eval.py           Rebuild Topology vs. QuadriFlow vs. Smart Reduction vs. Decimate → docs/REBUILD.md
 ```
 
-Abweichungen vom vorgeschlagenen Aufbau: `remeshing.py`,
-`projection.py`, `meshoptimizer_backend.py`, `quadriflow_backend.py` und
+Abweichungen vom vorgeschlagenen Aufbau: `meshoptimizer_backend.py` und
 `bake.py` existieren noch nicht. Sie gehören zu späteren Phasen, und leere
 Platzhalterdateien sollten bewusst vermieden werden. `presets_io.py` und
 `operators/report.py` sind hinzugekommen.
@@ -144,4 +147,41 @@ Original ─► Analyse (Importance Map, wie Smart Reduction)
 * `facet_statistics` misst den Look tatsächlich: benachbarte Dreiecke mit
   weniger als 2° Normalenunterschied bilden eine flache Facette.
 * Das Ergebnis trägt das Flächenattribut `SR_Facet` (Facetten-ID).
+
+## Rebuild Topology (`core/remeshing.py`, `core/projection.py`, `optimization_loop.optimize_rebuild`)
+
+Erzeugt ein neues, regelmäßiges Netz statt das vorhandene nur zu reduzieren.
+
+```
+Original ─► Analyse (Importance Map)
+        ─► Startnetz: Smart Reduction auf 1,5 × Budget (wenige tausend Dreiecke statt 177.000)
+        ─► Kantenlinien: Diederwinkel > Sharp Edge Threshold, kurze Rauschketten entfernt,
+                         dazu offene Ränder und nicht-manifold Kanten; Ecken bleiben fest
+        ─► 6 × (Botsch & Kobbelt 2004, erweitert):
+              Zielkantenlänge L(v) = c / sqrt(Dichte), Dichte aus Importance Map und Krümmung,
+              c so gewählt, dass das Dreiecksbudget passt (mit Rückkopplung)
+              1. Kanten > 4/3 L teilen
+              2. Kanten < 4/5 L zusammenlegen: Link-Bedingung, keine umklappenden Flächen,
+                 keine neuen langen Kanten, QEM-Fehlergrenze (0,05 · L), Inseln und Linien geschützt
+              3. Kanten drehen Richtung Valenz 6 (Rand 4), nur auf fast ebenen Stellen (< 15°)
+              4. tangential entspannen (Kantenpunkte gleiten nur entlang ihrer Linie)
+              5. auf das Original projizieren (SurfaceProjector)
+        ─► Anpassung: QEM-Platzierung gegen Oberflächenproben des Originals (3 Runden)
+        ─► Validierung; bei Bedarf größeres Budget (Qualitätsschleife)
+```
+
+**Sichere Projektion** (`SurfaceProjector`): Ein Oberflächenpunkt wird nur
+übernommen, wenn er näher als die erlaubte Distanz liegt und die Normale
+des getroffenen Dreiecks zur Punktnormale passt (gleiche Seite). Sonst
+werden Strahlen entlang ± Normale geschossen. Ohne passenden Treffer
+bleibt der Punkt auf seiner letzten Oberflächenposition und wird als
+Projektionsfehler gezählt und gemeldet. So landen Punkte eines dünnen
+Umhangs nicht auf der Rückseite und Finger nicht auf dem Nachbarfinger.
+
+**Quads:** *Joined Triangles* fügt Dreieckspaare zusammen (behält die
+adaptive Dichte). *QuadriFlow* nutzt Blenders eingebautes QuadriFlow auf
+einem Startnetz mit 3 × Budget (mindestens 20.000 Dreiecke) und projiziert
+das Ergebnis aufs Original. QuadriFlow verweigert die Meshy-Originale
+direkt („needs to be manifold“), das reduzierte Startnetz nimmt es an.
+QuadriFlow verteilt Quads gleichmäßig und folgt der Importance Map nicht.
 

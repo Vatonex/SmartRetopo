@@ -64,7 +64,12 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
         self._tm = tm
         self._settings = common.optimize_settings(s, tm.n_tris, preview=self.preview)
         slog.info(f"Optimizing '{src.name}': {tm.n_tris} -> target {self._settings.simplify.target_tris} triangles")
-        return ol.optimize(tm, self._settings, manual)
+        quad = None
+        if s.mode == "REBUILD_TOPOLOGY" and s.topology == "QUADS" and s.quad_method == "QUADRIFLOW":
+            from ..backends.quadriflow_backend import quadriflow_remesher
+
+            quad = quadriflow_remesher
+        return ol.optimize(tm, self._settings, manual, quad)
 
     def finish(self, context, res: ol.OptimizeResult):
         s = context.scene.smart_retopo
@@ -81,7 +86,7 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
         obj = common.create_result_object(
             context, src, res.mesh, name, importance=imp, shading=s.shading,
             sharp_angle=s.sharp_edge_threshold, topology=s.topology, replace=replace,
-            face_labels=res.face_labels)
+            face_labels=res.face_labels, polygons=res.polygons)
         if self.preview:
             obj["smart_retopo_preview"] = True
             obj.display_type = "WIRE"
@@ -105,6 +110,7 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
             "rejected_collapses": res.simplify.rejected,
             "warnings": res.warnings,
             "stylization": res.stylization,
+            "rebuild": res.rebuild,
             "validated": res.chosen.metrics is not None,
             "metrics": res.chosen.metrics,
             "candidates": [

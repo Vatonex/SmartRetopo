@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phase 1 und Phase 4 (Stylized Low Poly), Version 0.3.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3 und 4, Version 0.4.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.3.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.4.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -31,8 +31,9 @@ Deinstallieren: *Preferences → Get Extensions → SmartRetopo → Uninstall*.
 ## Arbeitsablauf
 
 1. Das High-Poly-Modell auswählen.
-2. **Optimization Mode** wählen: *Smart Reduction* (möglichst originalgetreu)
-   oder *Stylized Low Poly* (kantiger Low-Poly-Look, siehe unten).
+2. **Optimization Mode** wählen: *Smart Reduction* (möglichst originalgetreu),
+   *Rebuild Topology* (neues, regelmäßiges Netz, optional Quads) oder
+   *Stylized Low Poly* (kantiger Low-Poly-Look). Beide Letzteren sind unten beschrieben.
 3. **Preset** wählen (z. B. *Standard Enemy*, 8.000 Dreiecke) oder die
    Zielanzahl selbst setzen.
 4. **Analyze Mesh**: erkennt Kanten, Silhouette, dünne Teile und markante
@@ -51,6 +52,54 @@ Deinstallieren: *Preferences → Get Extensions → SmartRetopo → Uninstall*.
 
 Lange Berechnungen zeigen einen Fortschrittsbalken in der Statusleiste und
 lassen sich mit **ESC** abbrechen. Alle Aktionen unterstützen Undo (Strg+Z).
+
+## Rebuild Topology (neu in 0.4.0)
+
+![Hauptmann, ca. 5.000 Dreiecke: Original, Rebuild Topology, Smart Reduction](docs/images/hauptmann_rebuild_5000_wire.jpg)
+*Links das Original, in der Mitte **Rebuild Topology** (5.266 Dreiecke), rechts Smart Reduction mit
+gleicher Dreieckszahl. Rebuild erzeugt ein neues, gleichmäßiges Netz: ähnlich große, gut geformte
+Dreiecke, dichter am Kopf und an stark gebogenen Stellen, Kanten entlang der Formlinien.*
+
+![Kopf in Nahaufnahme](docs/images/hauptmann_rebuild_kopf_wire.jpg)
+![Luchsspäher](docs/images/luchs_rebuild_5000_wire.jpg)
+
+**So arbeitet der Modus**, Details in der [Architektur](docs/ARCHITEKTUR.md):
+
+1. **Startnetz:** Smart Reduction auf das 1,5-Fache des Budgets.
+2. **Formlinien finden:** Knicke, offene Ränder und nicht-manifold Kanten. Sie bleiben als Linien
+   erhalten, Eckpunkte bleiben fest.
+3. **Sechs Umbau-Runden:** lange Kanten teilen, kurze zusammenlegen (mit Fehlergrenze), Kanten drehen
+   Richtung sechs Nachbarn pro Punkt, Punkte entspannen und dann **sicher aufs Original projizieren**.
+   Sicher heißt: Ein Punkt wird nur auf eine Fläche gesetzt, deren Normale zu seiner passt. So landen
+   Punkte eines dünnen Umhangs nicht auf der Rückseite.
+4. **Feinanpassung** an Oberflächenproben des Originals, damit Knicke wieder scharf werden.
+
+**Regler** (Bereich *Target Geometry*, nur in diesem Modus sichtbar):
+
+| Regler | Wirkung |
+|---|---|
+| Adaptive Density | 0 = gleich große Dreiecke, 1 = deutlich kleinere Dreiecke an wichtigen und gebogenen Stellen |
+| Remesh Iterations | Anzahl der Umbau-Runden (Standard 6) |
+| Topology → Quads, Quad Method | *Joined Triangles*: Dreieckspaare werden zu Quads verbunden (quad-dominant). *QuadriFlow*: Blenders eingebauter Quad-Remesher, reine Quads |
+
+**Gemessen** ([alle Werte](docs/REBUILD.md)) bei gleicher Dreieckszahl gegenüber Smart Reduction:
+
+* **Regelmäßiger:** Dreiecksqualität 0,69–0,72 statt 0,65–0,67. 48–57 % der Punkte haben die ideale
+  Valenz 6 statt 27–31 %.
+* **Etwas ungenauer:** mittlere Abweichung (Chamfer) 1,2- bis 1,6-mal so groß (0,031–0,077 % statt
+  0,023–0,055 %), Silhouetten-IoU 0,973–0,992 statt 0,983–0,996. Gleichmäßige Dreiecke können eine Form
+  mit derselben Anzahl grundsätzlich nicht ganz so genau abbilden wie die gezielt gesetzten Dreiecke
+  der Reduktion.
+* **Dreieckszahl:** bis zu 16 % über dem Ziel (Luchs: 3.466 statt 3.000), weil Formlinien Punkte
+  festhalten. Eine Warnung erscheint ab 15 % Abweichung.
+* **Laufzeit:** 20–29 s statt 16–19 s.
+
+**QuadriFlow bei deinen Figuren:** Die Quads selbst sind sehr gleichmäßig (Dreiecksqualität 0,79–0,82),
+aber QuadriFlow verliert Formen. Beim Hauptmann wurde der Kopf zu einem Kegel, die größte Abweichung
+lag bei 4,5–6,3 %. Das Add-on prüft das Ergebnis deshalb. Erfüllt es die Qualitätsschwellen nicht,
+wird automatisch das adaptive Remesh mit verbundenen Quads verwendet und eine Warnung angezeigt.
+QuadriFlow lehnt außerdem die Meshy-Originale direkt ab („needs to be manifold“), deshalb bekommt es
+das reduzierte Startnetz.
 
 ## Stylized Low Poly (neu in 0.3.0)
 
@@ -121,7 +170,7 @@ Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28
 | Original wird nie überschrieben, Transform/Pivot/Parent/Collections bleiben erhalten, Undo | ✅ implementiert |
 | Fortschrittsanzeige, Abbruch mit ESC, Fehler-Log (`SmartRetopo_Log`) | ✅ implementiert |
 | FBX-Export | ✅ implementiert |
-| **Rebuild Topology** (Phase 3) | ❌ nicht implementiert. Modus ist sichtbar, verweigert aber die Ausführung |
+| **Rebuild Topology** (Phase 3): adaptives, kantenerhaltendes Remeshing (Split/Collapse/Flip/Relax), Dichte nach Importance Map und Krümmung, sichere Projektion aufs Original, Anpassung an die Originaloberfläche; Quads über zusammengefügte Dreiecke oder QuadriFlow | ✅ implementiert (0.4.0), siehe [Messwerte](docs/REBUILD.md) |
 | **Stylized Low Poly** (Phase 4): Detailfilter (Falten, Unebenheiten), Erkennung ebener Facetten, facettenorientierte Reduktion, Abflachen der Facetten, Schutz wichtiger Bereiche | ✅ implementiert (0.3.0), siehe [Messwerte](docs/STYLIZED.md) |
 | **Bake Detail Maps** (Phase 5): UVs, Normal-, AO-, Curvature-, Edge-Wear-Maps | ❌ nicht implementiert. Button deaktiviert und gekennzeichnet |
 | KI-Segmentierung (Phase 6) | ❌ nicht implementiert. Die Architektur ist vorbereitet (ein weiteres Signal in der Importance Map) |
@@ -192,11 +241,12 @@ ungetestet.
 
 ```bash
 pip install bpy==5.3.1 pytest      # Blender als Python-Modul (Python 3.13)
-python -m pytest tests/            # 20 Tests: Kernalgorithmen, Stylized, Installation, alle Operatoren, UI
+python -m pytest tests/            # 25 Tests: Kernalgorithmen, Rebuild, Stylized, Installation, alle Operatoren, UI
 python scripts/build_zip.py        # → dist/smart_retopo-<version>.zip
 python scripts/benchmark.py        # → docs/BENCHMARK.md (ca. 20 Minuten, nimmt *.fbx im Hauptordner mit)
 python scripts/head_eval.py        # → docs/BENCHMARK_KOPF.md
 python scripts/stylized_eval.py    # → docs/STYLIZED.md (Stylized Low Poly, ca. 15 Minuten)
+python scripts/rebuild_eval.py     # → docs/REBUILD.md (Rebuild Topology, ca. 20 Minuten)
 python scripts/render_comparison.py ...   # Vergleichsbilder (Cycles, siehe Kopf der Datei)
 ```
 
@@ -205,6 +255,7 @@ Weitere Dokumentation:
 [Technische Analyse & Bibliotheken](docs/TECHNISCHE_ANALYSE.md) ·
 [Benchmark](docs/BENCHMARK.md) ·
 [Kopfbereich](docs/BENCHMARK_KOPF.md) ·
-[Stylized Low Poly](docs/STYLIZED.md)
+[Stylized Low Poly](docs/STYLIZED.md) ·
+[Rebuild Topology](docs/REBUILD.md)
 
 Lizenz: GPL-3.0-or-later (erforderlich für Blender-Add-ons, die `bpy` verwenden).

@@ -24,8 +24,8 @@ verwendet, die seit 4.2 unverändert existiert (`foreach_get/set`,
 | **fast-simplification** (PyVista) | MIT | 25 Wheels | nein (keine Gewichte, kein Feature-Schutz) | nicht geeignet |
 | **pyfqmr** | MIT | 67 Wheels | nein (nur Rand-Erhalt) | nicht geeignet |
 | **PyMeshLab** | GPL-3 | 25 Wheels, aber sehr groß (Qt, VCG, Plugins) | QEM mit Qualitäts-/Normalen-Optionen, aber ohne Pro-Vertex-Gewichte | zu schwer für ein Add-on. Eventuell als optionales Vergleichswerkzeug |
-| **QuadriFlow** | MIT/BSD | **in Blender eingebaut** (`bpy.ops.object.quadriflow_remesh`, Remesh-Panel) | – (Retopologie, keine Reduktion) | Kandidat für **Phase 3** (Rebuild Topology) |
-| **Instant Meshes** | BSD | eigenständiges Programm, keine Python-API | – | Phase 3, nur als externes Programm möglich |
+| **QuadriFlow** | MIT/BSD | **in Blender eingebaut** (`bpy.ops.object.quadriflow_remesh`, Remesh-Panel) | – (Retopologie, keine Reduktion) | **genutzt in Phase 3** als Quad-Methode. Lehnt die Meshy-Originale ab („needs to be manifold“), funktioniert auf dem reduzierten Startnetz (1,7 s bei 20.000 Dreiecken) |
+| **Instant Meshes** | BSD | eigenständiges Programm, keine Python-API | – | nicht genutzt: nur als externes Programm verfügbar, würde eine zusätzliche Installation erfordern |
 | **OpenCV** | Apache-2 | nicht in Blender enthalten, müsste gebündelt werden | – | **nicht nötig**: Silhouettenvergleich ist mit Raycasting und NumPy umgesetzt |
 | **NumPy / mathutils / BMesh** | in Blender enthalten | immer verfügbar | – | **Basis der Implementierung** |
 
