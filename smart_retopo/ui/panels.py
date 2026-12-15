@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import bpy
+import numpy as np
 
 from ..core.validation import format_metric
 from ..operators import common
@@ -32,10 +33,9 @@ class SMARTRETOPO_PT_main(_Base, bpy.types.Panel):
             me = obj.data
             box = layout.box()
             box.label(text=obj.name, icon="OBJECT_DATA")
-            n_tri = sum(len(p.vertices) - 2 for p in me.polygons) if len(me.polygons) < 400_000 else None
             row = box.row()
             row.label(text=f"Vertices: {len(me.vertices):,}")
-            row.label(text=f"Triangles: {n_tri:,}" if n_tri is not None else "Triangles: many")
+            row.label(text=f"Triangles: {_triangle_count(me):,}")
             if obj.get(common.RESULT_SOURCE_KEY):
                 box.label(text=f"Result of: {obj[common.RESULT_SOURCE_KEY]}", icon="LINKED")
         layout.prop(s, "mode")
@@ -214,6 +214,15 @@ class SMARTRETOPO_PT_results(_Base, bpy.types.Panel):
                 row.label(text=a)
                 row.label(text=b)
         layout.label(text="Details: Text Editor > SmartRetopo_Report", icon="TEXT")
+
+
+def _triangle_count(me):
+    n = len(me.polygons)
+    if n == 0:
+        return 0
+    lt = np.empty(n, dtype=np.int32)
+    me.polygons.foreach_get("loop_total", lt)
+    return int((lt - 2).sum())
 
 
 def _wrap(text, width):

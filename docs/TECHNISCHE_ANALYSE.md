@@ -1,0 +1,58 @@
+# Technische Analyse (Stand Phase 1)
+
+## 1. Blender-Version
+
+| Prüfung | Ergebnis |
+|---|---|
+| Entwicklungs-/Testumgebung | Blender **5.3.1** als Python-Modul `bpy` (PyPI), Python 3.13, NumPy 2.5, Linux x86_64, Hintergrundmodus |
+| Mindestversion des Add-ons | **4.2.0** (erste Version mit Extension-System und `blender_manifest.toml`) |
+| Lokale Installation des Auftraggebers | **konnte nicht geprüft werden**: die Entwicklung lief in einer Cloud-Umgebung ohne Zugriff auf den PC des Auftraggebers |
+
+Alle verwendeten API-Aufrufe wurden in Blender 5.3.1 tatsächlich ausgeführt
+(automatisierte Tests). Für Versionen zwischen 4.2 und 5.2 wird nur API
+verwendet, die seit 4.2 unverändert existiert (`foreach_get/set`,
+`loop_triangles`, `color_attributes.new(name, type, domain)`,
+`vertex_groups`, `mathutils.bvhtree.BVHTree`, `bmesh.ops.join_triangles`,
+`bpy.ops.export_scene.fbx`, `bpy.utils.extension_path_user`). Ein Test unter
+4.2 selbst steht aus. Bitte die installierte Version nennen, dann wird gezielt
+dagegen getestet.
+
+## 2. Bewertete Bibliotheken
+
+| Bibliothek | Lizenz | Verfügbarkeit für Blender | Gewichtete Vereinfachung? | Entscheidung |
+|---|---|---|---|---|
+| **meshoptimizer** (zeux) | MIT | Python-Paket `meshoptimizer` 0.2.30a0 auf PyPI: **nur Quellpaket (Alpha), keine fertigen Wheels**. Würde beim Anwender einen C++-Compiler voraussetzen | C-API hat `meshopt_simplifyWithAttributes` mit `vertex_lock` und Attributgewichten. Eine echte Vertex-Wichtigkeit (Kostenfaktor pro Vertex) gibt es nicht direkt | **nicht integriert** (Phase 1). Späterer optionaler C++-Backend-Kandidat: eigene Wheels bauen und als Extension-Wheel bündeln |
+| **fast-simplification** (PyVista) | MIT | 25 Wheels | nein (keine Gewichte, kein Feature-Schutz) | nicht geeignet |
+| **pyfqmr** | MIT | 67 Wheels | nein (nur Rand-Erhalt) | nicht geeignet |
+| **PyMeshLab** | GPL-3 | 25 Wheels, aber sehr groß (Qt, VCG, Plugins) | QEM mit Qualitäts-/Normalen-Optionen, aber ohne Pro-Vertex-Gewichte | zu schwer für ein Add-on. Eventuell als optionales Vergleichswerkzeug |
+| **QuadriFlow** | MIT/BSD | **in Blender eingebaut** (`bpy.ops.object.quadriflow_remesh`, Remesh-Panel) | – (Retopologie, keine Reduktion) | Kandidat für **Phase 3** (Rebuild Topology) |
+| **Instant Meshes** | BSD | eigenständiges Programm, keine Python-API | – | Phase 3, nur als externes Programm möglich |
+| **OpenCV** | Apache-2 | nicht in Blender enthalten, müsste gebündelt werden | – | **nicht nötig**: Silhouettenvergleich ist mit Raycasting und NumPy umgesetzt |
+| **NumPy / mathutils / BMesh** | in Blender enthalten | immer verfügbar | – | **Basis der Implementierung** |
+
+Fazit: Für die Kernanforderung, eine Reduktion mit **Pro-Vertex-Wichtigkeit,
+Kanten-Constraints und Validierung**, gibt es keine fertige, als Wheel
+verfügbare Bibliothek. Darum ist die gewichtete QEM selbst implementiert
+(`core/simplification.py`), in reinem Python/NumPy, ohne Abhängigkeiten
+außerhalb von Blender.
+
+## 3. Laufzeit
+
+Gemessen auf 4 vCPUs (Cloud-Container), siehe `docs/BENCHMARK.md`:
+
+* 250.000 Dreiecke → 3.000: ca. 5 s Analyse + 18–23 s Reduktion
+* 423.000 Dreiecke → 1.500: ca. 50 s gesamt
+
+Die Laufzeit wird vom Python-Interpreter bestimmt (Prioritätswarteschlange,
+Kostenberechnung, Gültigkeitsprüfung, gleichmäßig verteilt, laut Profiling
+kein einzelner Hotspot). Blenders Decimate (C) ist 10- bis 20-mal schneller.
+Eine spätere C++-Implementierung der Kernschleife (Phase-übergreifend
+optional) kann das ausgleichen. Die Benutzeroberfläche friert nicht ein: Die
+Berechnung läuft schrittweise in einem modalen Operator mit Fortschrittsanzeige
+und ist mit ESC abbrechbar.
+
+## 4. Grundlagen der Algorithmen
+
+* Garland & Heckbert, *Surface Simplification Using Quadric Error Metrics*, SIGGRAPH 1997 (QEM, Randebenen)
+* Zheng et al., *Bilateral Normal Filtering for Mesh Denoising*, IEEE TVCG 2011 (rauschrobuste Kantenerkennung)
+* Hoppe, *New Quadric Metric for Simplifying Meshes with Appearance Attributes*, 1999 (Idee gewichteter Quadriken)

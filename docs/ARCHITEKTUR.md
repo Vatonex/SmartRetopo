@@ -1,0 +1,100 @@
+# Architektur
+
+```
+smart_retopo/                     ← Inhalt des installierbaren ZIP
+├── __init__.py                   Registrierung (bl_info für Altinstallation)
+├── blender_manifest.toml         Extension-Manifest (Blender ≥ 4.2)
+├── properties.py                 Alle UI-Parameter (Scene.smart_retopo)
+├── preferences.py                Add-on-Einstellungen (Debug-Logging)
+├── presets_io.py                 Presets laden/anwenden/speichern
+├── presets/presets.json          Mitgelieferte Presets
+├── ui/
+│   ├── panels.py                 N-Sidebar „SmartRetopo“ (Unterpanels)
+│   └── tooltips.py               Alle Tooltip-Texte an einer Stelle
+├── operators/
+│   ├── common.py                 Modaler Job-Runner, Einstellungs-Mapping, Ergebnisobjekt
+│   ├── analyze.py                Analyze Mesh / Show / Paint Importance Map
+│   ├── optimize.py               Optimize Mesh / Generate Preview
+│   ├── compare.py                Compare With Original (+ Decimate-Referenz)
+│   ├── export.py                 Export FBX
+│   ├── presets.py                Preset speichern/zurücksetzen
+│   └── report.py                 Textbericht „SmartRetopo_Report“
+├── core/                         ← Geometrie-Algorithmen, nur NumPy (+ mathutils für BVH)
+│   ├── mesh_data.py              TriMesh: Topologie, Kanten, Inseln, Normalen
+│   ├── feature_detection.py      Bilaterale Normalenfilterung, Diederwinkel, Feature-Kanten
+│   ├── curvature.py              Mehrskalige Krümmung, markante Formen (Spitzen, Hörner)
+│   ├── silhouette.py             Silhouetten-Relevanz aus 32 Blickrichtungen
+│   ├── thin_geometry.py          Dicke per BVH-Raycast
+│   ├── importance_map.py         Kombination der Signale → Wichtigkeit 0…1
+│   ├── mesh_analysis.py          Ablauf der Analyse, Mesh-Statistik
+│   ├── simplification.py         Gewichtete QEM-Edge-Collapse-Reduktion
+│   ├── validation.py             Qualitätsmetriken (Multi-View + Oberfläche)
+│   └── optimization_loop.py      Analyse → Reduktion → Validierung → ggf. mehr Dreiecke
+├── backends/
+│   └── blender_backend.py        bpy ↔ NumPy, Decimate-Referenz, Quads, Shading
+└── utils/logging.py              Konsole + Textblock „SmartRetopo_Log“
+
+tests/                            pytest (läuft mit dem bpy-Modul oder in Blender)
+scripts/build_zip.py              baut dist/smart_retopo-<version>.zip
+scripts/benchmark.py              Vergleich mit Decimate → docs/BENCHMARK.md
+```
+
+Abweichungen vom vorgeschlagenen Aufbau: `remeshing.py`, `stylization.py`,
+`projection.py`, `meshoptimizer_backend.py`, `quadriflow_backend.py` und
+`bake.py` existieren noch nicht. Sie gehören zu späteren Phasen, und leere
+Platzhalterdateien sollten bewusst vermieden werden. `presets_io.py` und
+`operators/report.py` sind hinzugekommen.
+
+## Datenfluss
+
+```
+Blender-Objekt ──(foreach_get, loop_triangles)──► TriMesh (NumPy, Objektraum)
+        │                                              │
+        │                    mesh_analysis.analyze ◄───┘
+        │                      ├ feature_detection  (Kantenstärke je Kante)
+        │                      ├ curvature          (markante Formen je Vertex)
+        │                      ├ silhouette         (Umriss-Relevanz je Vertex)
+        │                      ├ thin_geometry      (Dicke je Vertex)
+        │                      └ importance_map     → Wichtigkeit je Vertex
+        │                                              │
+        │       (optional: von Hand gemalte Vertex Group „SR_Importance“)
+        │                                              ▼
+        │                    simplification.simplify (gewichtete QEM)
+        │                      + Snapshots bei größeren Dreieckszahlen
+        │                                              ▼
+        │                    validation.compare  (je Kandidat, kleinster zuerst)
+        │                                              ▼
+        └──────────────── neues Objekt „<Name>_SR“ (gleiche Transform/Parent/Collections)
+```
+
+* **Original wird nie verändert.** Gelesen wird über `foreach_get`. Geschrieben
+  werden nur die Vertex Group `SR_Importance` und das Farbattribut
+  `SR_Importance_Color` (bei „Analyze Mesh“, damit man die Karte malen kann).
+* **Alle Algorithmen sind Generatoren**, die `(Fortschritt, Meldung)` liefern.
+  Der modale Operator führt sie in Zeitscheiben von 80 ms aus. Dadurch bleibt
+  die Oberfläche bedienbar, ein Fortschrittsbalken ist sichtbar, und ESC bricht
+  ohne Änderungen ab. In Skripten und im Hintergrundmodus läuft derselbe
+  Generator synchron.
+* **Erweiterbarkeit für KI (Phase 6):** Ein semantisches Modell muss nur ein
+  weiteres Signal pro Vertex (0…1) liefern, z. B. „Gesicht“ oder „Hand“.
+  `importance_map.combine` nimmt beliebige benannte Signale entgegen. Die
+  Reduktion selbst bleibt unverändert.
+
+## Gewichtete QEM im Detail (`core/simplification.py`)
+
+1. Jede Fläche liefert eine Ebenen-Quadrik mit Gewicht `area^γ`. Dazu kommen
+   Constraint-Ebenen entlang Feature-Kanten (Stärke aus der Analyse) und
+   offenen Rändern, nach Garland & Heckbert.
+2. Die Quadrik jedes Vertex wird mit `1 + Stärke × Wichtigkeit` skaliert.
+   Wichtige Bereiche werden zuletzt vereinfacht und behalten ihre Lage.
+3. Optimale Position: Lösung des 3×3-Systems (leicht regularisiert zur
+   Kantenmitte, damit auch flache Bereiche und Kanten eindeutig sind).
+   Die Endpunkte sind Alternativen, das Minimum gewinnt.
+4. Vor jedem Collapse werden geprüft: Link-Bedingung (bleibt 2-manifold),
+   Normalen-Flip, entartete Dreiecke, Einschnürung von Rändern, nicht-manifold
+   Kanten, Inselschutz und Fehlergrenze. Collapses, die neue Splitterdreiecke
+   erzeugen, werden hinter alle sauberen Collapses zurückgestellt.
+5. Abgelehnte Kanten werden erneut geprüft, sobald sich ihre Umgebung ändert.
+   Sonst bleiben am Ende nur „schlechte“ Collapses übrig.
+6. Das Ziel ist ein Optimierungsziel: Ist kein gültiger Collapse unter der
+   Fehlergrenze mehr möglich, endet die Reduktion früher, mit Meldung.

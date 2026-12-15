@@ -13,7 +13,8 @@ Algorithm (Garland & Heckbert 1997, extended):
 
   - link condition (the result stays 2-manifold, no duplicate faces),
   - no face normal flips beyond ``max_normal_change_deg``,
-  - no degenerate or extremely thin (sliver) triangles,
+  - no degenerate triangles; collapses creating worse sliver triangles are
+    postponed behind all clean collapses (soft penalty),
   - mesh borders are not pinched,
   - non-manifold edges and locked vertices are kept,
   - every mesh island keeps at least ``island_min_tris`` triangles,
@@ -47,13 +48,15 @@ from .mesh_data import TriMesh
 class SimplifySettings:
     target_tris: int = 5000
     max_error: float = 0.0              # fraction of bbox diagonal, 0 = no limit
-    importance_strength: float = 30.0   # quadric scale = 1 + strength * importance
-    feature_weight: float = 8.0         # constraint plane weight for feature edges
+    importance_strength: float = 5.0    # quadric scale = 1 + strength * importance
+    feature_weight: float = 4.0         # constraint plane weight for feature edges
     boundary_weight: float = 8.0        # constraint plane weight for open borders
     lock_threshold: float = 2.0         # importance >= this locks a vertex (>1 = off)
     island_min_tris: int = 8            # 0 disables island protection
     max_normal_change_deg: float = 80.0
     min_tri_quality: float = 0.03       # reject collapses producing slivers
+    area_exponent: float = 0.5          # face weight ~ area^gamma (1 = classic area weighting,
+                                        # 0 = every face counts equally -> distance-balanced)
     checkpoints: list = field(default_factory=list)  # extra tri counts to snapshot
 
 
@@ -126,11 +129,22 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
     v = mesh.verts
     t = mesh.tris
     d = -(fn * v[t[:, 0]]).sum(1)
-    fq = plane_quadrics(fn, d, area)
+    gamma = float(s.area_exponent)
+    mean_area = float(area.mean()) if nf else 1.0
+    if mean_area <= 0:
+        mean_area = 1.0
+    fq = plane_quadrics(fn, d, area)  # true area weighting: used for error estimates
+    if gamma != 1.0:
+        wq = mean_area * (area / mean_area) ** gamma
+        fqw = plane_quadrics(fn, d, wq)
+    else:
+        fqw = fq
     G = np.zeros((nv, 10))
+    GW = np.zeros((nv, 10))
     A = np.zeros(nv)
     for k in range(3):
         np.add.at(G, t[:, k], fq)
+        np.add.at(GW, t[:, k], fqw)
         np.add.at(A, t[:, k], area)
 
     # ---- constraint planes for feature and boundary edges
@@ -147,6 +161,7 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         ea, eb = edges[sel, 0], edges[sel, 1]
         evec = v[eb] - v[ea]
         elen2 = (evec * evec).sum(1)
+        mean_l2 = max(float(mean_area), 1e-30)
         for fcol in (f0, f1):
             ff = fcol[sel]
             ok = ff >= 0
@@ -158,12 +173,13 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
             m = m[good] / ml[good, None]
             pa = v[ea[ok][good]]
             dd = -(m * pa).sum(1)
-            w = ew[sel][ok][good] * elen2[ok][good]
+            el2 = elen2[ok][good]
+            w = ew[sel][ok][good] * (mean_l2 * (el2 / mean_l2) ** gamma if gamma != 1.0 else el2)
             cq = plane_quadrics(m, dd, w)
             np.add.at(C, ea[ok][good], cq)
             np.add.at(C, eb[ok][good], cq)
 
-    Q = (G + C) * (1.0 + s.importance_strength * importance)[:, None]
+    Q = (GW + C) * (1.0 + s.importance_strength * importance)[:, None]
 
     # ---- python-side data structures
     yield 0.05, "Initialising edge queue"
@@ -229,7 +245,7 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         bl = cand[keep, 1].tolist()
         pl = pos[keep].tolist()
         el = gerr[keep].tolist()
-        heap = [(cl[i], al[i], bl[i], 0, 0, pl[i], el[i]) for i in range(len(cl))]
+        heap = [(cl[i], al[i], bl[i], 0, 0, pl[i], el[i], 0) for i in range(len(cl))]
         heapq.heapify(heap)
 
     # ---- helpers (closures over local state for speed)
@@ -288,11 +304,17 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         gerr = math.sqrt(ge / ar) if (ge > 0 and ar > 0) else 0.0
         return cost, [x, y, z], gerr
 
-    rejected = {"stale": 0, "topology": 0, "flip": 0, "quality": 0, "island": 0, "border": 0,
+    SLIVER = object()
+    sliver_penalty = 1e-3
+    rejected = {"stale": 0, "topology": 0, "flip": 0, "quality": 0, "degenerate": 0, "island": 0, "border": 0,
                 "error_limit": 0}
 
-    def try_collapse(a, b, p):
-        """Validate collapse of b into a at position p. Return removed faces or None."""
+    def try_collapse(a, b, p, allow_slivers):
+        """Validate collapse of b into a at position p.
+
+        Returns the set of removed faces, None if invalid, or SLIVER if the
+        collapse is valid but creates a worse sliver triangle (soft penalty).
+        """
         fa = VF[a]; fb = VF[b]
         shared = fa & fb
         ns = len(shared)
@@ -323,6 +345,7 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
             rejected["island"] += 1
             return None
         px, py, pz = p
+        sliver = False
         for vtx, fset in ((a, fa), (b, fb)):
             for f in fset:
                 if f in shared:
@@ -344,22 +367,21 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
                 nx = e1y * e2z - e1z * e2y; ny = e1z * e2x - e1x * e2z; nz = e1x * e2y - e1y * e2x
                 nl = math.sqrt(nx * nx + ny * ny + nz * nz)
                 ol = math.sqrt(ox * ox + oy * oy + oz * oz)
-                if nl <= 1e-30:
-                    rejected["quality"] += 1
+                ss = (e1x * e1x + e1y * e1y + e1z * e1z + e2x * e2x + e2y * e2y + e2z * e2z
+                      + e3x * e3x + e3y * e3y + e3z * e3z)
+                if nl <= 1e-12 * ss or nl == 0.0:  # degenerate (zero-area) triangle
+                    rejected["degenerate"] += 1
                     return None
                 if ol > 0 and (ox * nx + oy * ny + oz * nz) < cos_limit * ol * nl:
                     rejected["flip"] += 1
                     return None
-                ss = (e1x * e1x + e1y * e1y + e1z * e1z + e2x * e2x + e2y * e2y + e2z * e2z
-                      + e3x * e3x + e3y * e3y + e3z * e3z)
-                if ss > 0 and k_q * nl / ss < qmin:
-                    # only reject if the collapse makes this face worse than it
-                    # already was (AI meshes often contain slivers already)
+                if k_q * nl / ss < qmin:
+                    # sliver: only penalised if the collapse makes this face
+                    # worse than it already was (AI meshes contain slivers)
                     oq = k_q * ol / oss if oss > 0 else 0.0
-                    if k_q * nl / ss < oq:
-                        rejected["quality"] += 1
-                        return None
-        return shared
+                    if k_q * nl / ss < oq and not allow_slivers:
+                        sliver = True
+        return SLIVER if sliver else shared
 
     deferred = {}  # vertex -> set of partner vertices of rejected edges
     faces_alive = nf
@@ -381,14 +403,22 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         return tm, np.array([src_vertex[i] for i in vid], dtype=np.int64)
 
     while heap and faces_alive > target:
-        cost, a, b, va, vb, p, gerr = heapq.heappop(heap)
+        cost, a, b, va, vb, p, gerr, penalized = heapq.heappop(heap)
         if not (valive[a] and valive[b]) or version[a] != va or version[b] != vb:
             rejected["stale"] += 1
             continue
         # keep the locked / non-manifold vertex
         if locked[b] or (nm_vertex[b] and not nm_vertex[a]):
             a, b = b, a
-        shared = try_collapse(a, b, p)
+        shared = try_collapse(a, b, p, penalized)
+        if shared is SLIVER:
+            # valid but produces a sliver: postpone it behind cleaner collapses
+            rejected["quality"] += 1
+            pa_, pb_ = V[a], V[b]
+            el2 = (pa_[0] - pb_[0]) ** 2 + (pa_[1] - pb_[1]) ** 2 + (pa_[2] - pb_[2]) ** 2
+            pen = 10.0 * cost + sliver_penalty * el2 * el2 * (1.0 + s.importance_strength * max(imp[a], imp[b]))
+            heapq.heappush(heap, (pen, a, b, va, vb, p, gerr, 1))
+            continue
         if shared is None:
             # remember the edge: it may become valid once its neighbourhood changes
             deferred.setdefault(a, set()).add(b)
@@ -446,7 +476,7 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
             if ge_ > max_err_abs:
                 rejected["error_limit"] += 1
                 continue
-            heapq.heappush(heap, (c_, e0, e1, version[e0], version[e1], p_, ge_))
+            heapq.heappush(heap, (c_, e0, e1, version[e0], version[e1], p_, ge_, 0))
         if checkpoints and faces_alive <= checkpoints[0]:
             snapshots[checkpoints[0]] = snapshot()
             checkpoints.pop(0)

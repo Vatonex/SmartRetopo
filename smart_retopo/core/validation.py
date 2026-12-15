@@ -83,8 +83,23 @@ def render_views(mesh: TriMesh, bvh, dirs, center, radius, resolution):
 
 
 def _edge_pixels(mask, normal, depth, angle_deg, depth_jump):
-    """Pixels with a normal discontinuity or a depth jump (visible edges)."""
+    """Pixels with a normal discontinuity or a depth jump (visible edges).
+
+    Normals are box-filtered (3x3, inside the mask) first so that pixel-level
+    surface noise of AI meshes is not counted as an edge.
+    """
     cos_t = math.cos(math.radians(angle_deg))
+    m = mask.astype(np.float64)
+    pn = np.pad(normal * m[..., None], ((1, 1), (1, 1), (0, 0)))
+    acc = np.zeros_like(normal)
+    h, w = mask.shape
+    for dy in range(3):
+        for dx in range(3):
+            acc += pn[dy:dy + h, dx:dx + w]
+    ln = np.linalg.norm(acc, axis=-1)
+    ok = ln > 0
+    normal = np.zeros_like(acc)
+    normal[ok] = acc[ok] / ln[ok, None]
     e = np.zeros_like(mask)
     for dy, dx in ((0, 1), (1, 0)):
         a = mask[: mask.shape[0] - dy, : mask.shape[1] - dx]
