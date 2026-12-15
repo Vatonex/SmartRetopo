@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Version 0.7.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Version 0.8.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.7.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.8.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -68,6 +68,14 @@ Bauteile aus der Form: konkave Falten, Sprünge in der Dicke, Normalenwechsel
 und (falls vorhanden) UV-Nähte als schwacher Hinweis. Die Segmente sind nur
 eine Zuordnung der Flächen; das Mesh wird nicht zerlegt.
 
+Ab 0.8.0 gibt es zusätzlich **Multi-view Boundaries**: Die Figur wird aus 16
+Richtungen „fotografiert“ (Strahlverfolgung, kein Renderer), jedes Bild ohne
+KI in Regionen zerlegt (Tiefensprünge, Knicke) und auf die Flächen
+zurückprojiziert. Gemessen an einer Testfigur mit 9 bekannten Bauteilen
+bringt das keinen klaren Gewinn (mittlere Überdeckung 0,952 statt 0,950), daher
+ist es standardmäßig aus. Ohne diese Option erkennt SmartRetopo die Bauteile
+der Testfigur zu 95 % (schlechtestes Bauteil, ein Horn: 87 %).
+
 * **Anzeigen:** Farbsymbol neben *Segment Mesh* (Solid-Ansicht, Attributfarben).
 * **Liste:** Name, Flächenanteil, Schloss = geschützt. Darunter die
   Eigenschaften des gewählten Segments: Art (Vorschlag: Kopf, Waffe, Stoff,
@@ -97,13 +105,12 @@ Einstellungen, Details: [docs/SEGMENTATION.md](docs/SEGMENTATION.md)):
 * Der Hauptnutzen ist die **Kontrolle**: Kopf schützen, Umhang stärker
   reduzieren, eine Waffe mit Mindestanzahl absichern.
 
-**Grenzen:** Die Arten sind Regeln, keine Erkennung: Das Schwert des
-Hauptmanns wird als eigenes Segment gefunden, aber nicht als „Waffe“
-bezeichnet; Kopf, Kapuze und Umhang des Luchses landen in einem Segment
-(mit *Split* trennbar). Budgets pro Segment gibt es nur in *Smart Reduction*;
+**Grenzen:** Die Arten sind Regeln, keine Erkennung. Beim Hauptmann werden
+Kopf und Schwert („Waffe“) richtig benannt; Kopf, Kapuze und Umhang des
+Luchses landen in einem Segment (mit *Split* trennbar), sein Dolch wird nicht
+als Waffe erkannt. Budgets pro Segment gibt es nur in *Smart Reduction*;
 *Stylized Low Poly* nutzt den Stilisierungsfaktor, *Rebuild Topology*
-überträgt und misst die Segmente nur. Multi-View-Bildsegmentierung und
-neuronale Modelle sind nicht eingebaut (siehe [Plan](docs/SEGMENTIERUNG_PLAN.md)).
+überträgt und misst die Segmente nur. Neuronale Modelle sind nicht eingebaut (siehe [Plan](docs/SEGMENTIERUNG_PLAN.md)).
 
 ## Bake Detail Maps (neu in 0.5.0)
 
@@ -274,7 +281,7 @@ Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28
 | **Rebuild Topology** (Phase 3): adaptives, kantenerhaltendes Remeshing (Split/Collapse/Flip/Relax), Dichte nach Importance Map und Krümmung, sichere Projektion aufs Original, Anpassung an die Originaloberfläche; Quads über zusammengefügte Dreiecke oder QuadriFlow | ✅ implementiert (0.4.0), siehe [Messwerte](docs/REBUILD.md) |
 | **Stylized Low Poly** (Phase 4): Detailfilter (Falten, Unebenheiten), Erkennung ebener Facetten, facettenorientierte Reduktion, Abflachen der Facetten, Schutz wichtiger Bereiche | ✅ implementiert (0.3.0), siehe [Messwerte](docs/STYLIZED.md) |
 | **Bake Detail Maps** (Phase 5): automatische UVs (xatlas), Tangent-Space Normal Map (DirectX/OpenGL), AO, Curvature Map, Edge Wear Mask; 256–2048 px; PNG-Export; Vorschau-Material | ✅ implementiert (0.5.0), siehe [Messwerte](docs/BAKING.md). Getestet nur im Hintergrundmodus, nicht in der Blender-Oberfläche |
-| **Segmente** (ohne KI): automatische Bauteile, Farbanzeige, Auswählen/Trennen/Zusammenführen/Neu/Schützen, Eigenschaften pro Segment, Mindestanzahl, fehlerausgleichendes Budget, keine Einschnürung an Grenzen, Bericht pro Segment | ✅ implementiert (0.7.0), siehe [Messwerte](docs/SEGMENTATION.md). Budget nur in Smart Reduction; Multi-View-Bildsegmentierung nicht umgesetzt |
+| **Segmente** (ohne KI): automatische Bauteile, Farbanzeige, Auswählen/Trennen/Zusammenführen/Neu/Schützen, Eigenschaften pro Segment, Mindestanzahl, fehlerausgleichendes Budget, keine Einschnürung an Grenzen, Bericht pro Segment | ✅ implementiert (0.7.0), siehe [Messwerte](docs/SEGMENTATION.md). Budget nur in Smart Reduction. Multi-View-Bildsegmentierung mit 2D→3D-Projektion ab 0.8.0 (Option, ohne messbaren Gewinn) |
 | KI-Segmentierung (Phase 6) | ❌ nicht implementiert. Die Architektur ist vorbereitet (ein weiteres Signal in der Importance Map) |
 | Vergleich mehrerer unterschiedlicher Parameter-Sätze (Phase 2) | ⚠️ teilweise: es werden mehrere Dreieckszahlen verglichen, nicht verschiedene Schutz-Gewichtungen |
 
@@ -346,7 +353,7 @@ ungetestet.
 
 ```bash
 pip install bpy==5.3.1 pytest      # Blender als Python-Modul (Python 3.13)
-python -m pytest tests/            # 40 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
+python -m pytest tests/            # 42 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
 python scripts/build_zip.py        # → dist/smart_retopo-<version>.zip
 python scripts/benchmark.py        # → docs/BENCHMARK.md (ca. 20 Minuten, nimmt *.fbx im Hauptordner mit)
 python scripts/head_eval.py        # → docs/BENCHMARK_KOPF.md

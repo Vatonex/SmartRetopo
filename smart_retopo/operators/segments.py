@@ -200,7 +200,8 @@ class SMARTRETOPO_OT_segment(common.JobOperatorMixin, bpy.types.Operator):
         self._name = obj.name
         tm, pot = _input(obj, s)
         self._tm, self._pot = tm, pot
-        self._settings = sg.SegmentSettings(target_segments=s.segment_count, detail=s.segment_detail)
+        self._settings = sg.SegmentSettings(target_segments=s.segment_count, detail=s.segment_detail,
+                                            w_view=0.5 if s.segment_multiview else 0.0)
         return self._job(common.analysis_settings(s))
 
     def _job(self, asettings):

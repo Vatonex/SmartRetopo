@@ -35,6 +35,7 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── projection.py             Sichere Projektion aufs Original, Anpassung an Oberflächenproben
 │   ├── validation.py             Qualitätsmetriken (Multi-View + Oberfläche)
 │   ├── segmentation.py           Bauteil-Segmentierung (Grenzhinweise, Übersegmentierung, Zusammenführen)
+│   ├── multiview.py              Mehrfachansichten: Bildsegmentierung ohne KI, 2D→3D-Projektion, Grenz-Stimmen
 │   ├── segment_budget.py         Mindestanzahl, fehlerausgleichendes Budget, Abweichung pro Segment
 │   ├── uv_charts.py              UV-Aufteilung in ebene Scheiben („Planar Charts“), UV-Statistik
 │   ├── bake_maps.py              Curvature/Edge Wear: Kantenraster im UV-Raum, Krümmung des Originals
@@ -269,6 +270,9 @@ zerlegt. Alles ist Objektdaten, Undo funktioniert daher normal.
    danach **Zusammenführen** benachbarter Regionen nach mittlerer Grenzstärke
    (kleine Regionen zuerst) bis zur gewünschten Segmentzahl. Kleine Reste
    gehen an den besten Nachbarn, winzige Einzelteile an das nächste Segment.
+   Lose Splitter ohne Nachbarn zählen nicht zur gewünschten Segmentzahl
+   (vorher verdrängten sie echte Bauteile: ein Flügel der Testfigur landete
+   im Rumpf).
 5. **Übertragung** aufs volle Netz (nächste Fläche per BVH), dann
    **Nachschärfen**: Flächen an Grenzen übernehmen das Label mit der stärksten
    gewichteten Nachbarschaft; über konkave Falten und UV-Nähte zählt ein
@@ -276,8 +280,23 @@ zerlegt. Alles ist Objektdaten, Undo funktioniert daher normal.
    werden dem Nachbarn zugeschlagen.
 6. **Eigenschaften** je Segment aus Importance Map, Silhouette, Kanten,
    Krümmung; **Art** per Regeln (Kopf: kompaktes Segment mit der meisten
-   Fläche im Kopfbereich; Waffe: lang, dünn; Stoff: großflächig, dünn;
+   Fläche im Kopfbereich; Waffe: lang (Achsenverhältnis > 4), dünn (Median der
+   Dicke < 4,5 % der Modellgröße); Stoff: großflächig, dünn;
    Gliedmaße: länglich; Accessoire: sehr klein). Nur Vorschläge.
+
+**Mehrfachansichten** (`core/multiview.py`, Option „Multi-view Boundaries“):
+16 orthografische Ansichten des Zwischennetzes per BVH-Strahl (192 px, mit
+Flächen-ID, Tiefe und Normale pro Pixel). Jedes Bild wird ohne KI segmentiert:
+Pixel werden an Tiefensprüngen (> 3 Pixelgrößen) und Knicken (> 35°) getrennt,
+der Rest bildet zusammenhängende Regionen (Label-Propagation mit
+Zeigersprüngen). Jeder Flächenmittelpunkt wird in jede Ansicht projiziert und
+übernimmt dort die Region, wenn die Tiefe passt (2D→3D). Benachbarte Flächen,
+die in einer Ansicht in verschiedenen Regionen liegen, bekommen eine
+Trenn-Stimme; der Anteil trennender Ansichten geht als Grenzhinweis in die
+Fusion ein. `region_images` ist austauschbar: Jede andere 2D-Segmentierung
+(auch ein neuronales Netz), die pro Pixel eine Region liefert, kann die
+gleiche Projektion nutzen. Gemessen an der Testfigur mit bekannten Bauteilen
+brachte der Hinweis keinen klaren Gewinn; er ist deshalb standardmäßig aus.
 
 **Trennen** läuft ebenfalls über das Zwischennetz (nur das aktive Segment wird
 neu aufgeteilt), **Zusammenführen** und **Auswahl → neues Segment** arbeiten

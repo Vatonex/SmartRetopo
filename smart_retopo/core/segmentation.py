@@ -44,6 +44,7 @@ class SegmentSettings:
     w_thickness: float = 0.7
     w_normal: float = 0.15
     w_uv_seam: float = 0.15
+    w_view: float = 0.0                 # multi-view image boundaries (0 = off; measured: no gain, see docs)
     min_segment_area: float = 0.004     # fraction of the surface; smaller segments are absorbed
     concave_full_deg: float = 60.0      # concave dihedral angle that counts as a full boundary
 
@@ -125,7 +126,7 @@ def uv_seam_pairs(mesh: TriMesh, uv_tris, pairs):
 
 
 def boundary_strength(mesh: TriMesh, settings: SegmentSettings, face_normals=None, vertex_thickness=None,
-                      uv_tris=None):
+                      uv_tris=None, view_score=None):
     """(pairs (p, 2), strength (p,), border length (p,)) for all manifold face pairs."""
     s = settings
     pairs, edge_ids = mesh.face_adjacency_pairs()
@@ -143,6 +144,8 @@ def boundary_strength(mesh: TriMesh, settings: SegmentSettings, face_normals=Non
         cost += s.w_thickness * np.abs(ft[a] - ft[b])
     if uv_tris is not None and s.w_uv_seam > 0:
         cost += s.w_uv_seam * uv_seam_pairs(mesh, uv_tris, pairs)
+    if view_score is not None and s.w_view > 0:
+        cost += s.w_view * np.asarray(view_score, dtype=np.float64)
     edges, _ = mesh.edges()
     e = edges[edge_ids]
     length = np.linalg.norm(mesh.verts[e[:, 0]] - mesh.verts[e[:, 1]], axis=1)
@@ -235,8 +238,13 @@ class _RegionGraph:
 
 
 def agglomerate(labels, pairs, cost, length, area, target, min_area_share, small_area=0.01):
-    """Greedy merging of regions down to ``target`` segments; returns labels 0..k-1."""
+    """Greedy merging of regions down to ``target`` segments; returns labels 0..k-1.
+
+    Tiny regions without any neighbour (loose bits) cannot merge here; they do
+    not count towards ``target`` and are assigned afterwards by distance."""
     g = _RegionGraph(labels, pairs, cost, length, area)
+    loose = sum(1 for r in g.alive if not g.nb[r] and g.area[r] < min_area_share * g.total)
+    target = target + loose
     heap = [(g.score(x, y, small_area), x, y) for (x, y) in g.bl]
     heapq.heapify(heap)
 
@@ -410,11 +418,23 @@ def segment_mesh(mesh: TriMesh, settings: SegmentSettings | None = None, face_no
         from .thin_geometry import local_thickness
 
         work_thick = local_thickness(proxy)
-    yield 0.15, "Segmentation: boundary cues"
+    view_score = None
+    if s.w_view > 0:
+        from .multiview import pair_separation
+
+        pairs0, _ = work.face_adjacency_pairs()
+        gen = pair_separation(work, pairs0)
+        try:
+            while True:
+                f, msg = next(gen)
+                yield 0.1 + 0.25 * f, msg
+        except StopIteration as stop:
+            view_score, _vstats = stop.value
+    yield 0.35, "Segmentation: boundary cues"
     pairs, cost, length = boundary_strength(work, s, work_normals, work_thick,
-                                            uv_tris if work is mesh else None)
+                                            uv_tris if work is mesh else None, view_score)
     area = work.face_areas()
-    yield 0.35, "Segmentation: over-segmentation"
+    yield 0.4, "Segmentation: over-segmentation"
     # region scale: smaller regions for higher detail (fraction of the surface)
     k = (0.002 * (0.1 ** float(np.clip(s.detail, 0.0, 1.0)))) * float(area.sum()) * 1.6
     over = oversegment(work.n_tris, pairs, cost, area, k)
@@ -525,8 +545,10 @@ def suggest_kind(mesh: TriMesh, labels, k, head_signal=None, vertex_thickness=No
     total = float(area.sum())
     thick = None
     if vertex_thickness is not None:
+        # median, not mean: a few rays through hilts, cuffs or gaps would dominate a mean
         th = np.where(np.isfinite(vertex_thickness), vertex_thickness, diag)
-        thick = _face_mean(mesh, th, labels, k)
+        fth = th[mesh.tris].mean(1)
+        thick = np.array([float(np.median(fth[labels == i])) if (labels == i).any() else diag for i in range(k)])
     shape = []
     for i in range(k):
         pts = fc[labels == i]
@@ -557,7 +579,7 @@ def suggest_kind(mesh: TriMesh, labels, k, head_signal=None, vertex_thickness=No
         t = float(thick[i]) / diag if thick is not None else 1.0
         if i == head_seg:
             kinds.append("head")
-        elif elong > 4.0 and t < 0.03 and length > 0.15 * diag:
+        elif elong > 4.0 and t < 0.045 and length > 0.15 * diag:
             kinds.append("weapon")
         elif share > 0.08 and t < 0.02:
             kinds.append("cloth")

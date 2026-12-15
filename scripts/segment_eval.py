@@ -95,10 +95,39 @@ def render_segments(tm, labels, matrix, path):
     im.save_render(path + ".jpg", scene=sc)
 
 
+def ground_truth_eval():
+    """Synthetic creature with known parts: best IoU per part, with and without multi-view."""
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    import models
+    from test_segmentation import _ground_truth, best_iou
+
+    parts = []
+    models.reset_scene()
+    o = models.ai_creature(voxel=0.02, parts_out=parts)
+    tm, _ = bb.mesh_to_trimesh(o)
+    gt = _ground_truth(tm, parts, np.array(o.matrix_world))
+    an = ma.run(ma.analyze(tm))
+    proxy, _, _ = bb.decimate_reference(tm, 8000)
+    out = []
+    for target in (9, 12):
+        for wv in (0.0, 0.5):
+            t0 = time.perf_counter()
+            lab = ma.run(sg.segment_mesh(tm, sg.SegmentSettings(target_segments=target, w_view=wv),
+                                         an.filtered_normals, an.thickness, proxy=proxy))
+            sec = time.perf_counter() - t0
+            iou = best_iou(gt, lab, tm.face_areas(), len(parts))
+            out.append({"target": target, "multiview": wv > 0, "segments": int(lab.max()) + 1,
+                        "mean_iou": float(iou.mean()), "min_iou": float(iou.min()), "seconds": sec,
+                        "parts": {p[0]: float(x) for p, x in zip(parts, iou)}})
+            print("ground truth", out[-1]["target"], out[-1]["multiview"], round(out[-1]["mean_iou"], 3), flush=True)
+    return out
+
+
 def main():
     vs = va.ValidationSettings(n_views=12, resolution=192, n_samples=40000)
     rows = []
     seg_info = []
+    gt_rows = ground_truth_eval()
     for f in sorted(os.listdir(ROOT)):
         if not f.lower().endswith(".fbx"):
             continue
@@ -146,11 +175,11 @@ def main():
                                  round(v["segment_dev_max"], 3)) for k, v in row.items() if isinstance(v, dict)},
                   flush=True)
     with open(os.path.join(ROOT, "docs", "segmentation.json"), "w") as fh:
-        json.dump({"segmentation": seg_info, "reduction": rows}, fh, indent=1)
-    write_md(seg_info, rows)
+        json.dump({"ground_truth": gt_rows, "segmentation": seg_info, "reduction": rows}, fh, indent=1)
+    write_md(seg_info, rows, gt_rows)
 
 
-def write_md(seg_info, rows):
+def write_md(seg_info, rows, gt_rows=()):
     L = ["# Segmentierung – Messwerte", "",
          "Gemessen mit `scripts/segment_eval.py` (Blender 5.3.1 als Python-Modul, CPU, Hintergrundmodus) an den "
          "beiden Meshy-Modellen im Repository. Segmentierung mit den Standardeinstellungen des Add-ons.", "",
@@ -164,6 +193,16 @@ def write_md(seg_info, rows):
         kt = ", ".join(f"{v}× {k}" for k, v in sorted(kinds.items()))
         L.append(f"| {s['model']} | {s['triangles']:,} | {s['segments']} | {s['seconds_proxy']:.1f} | "
                  f"{s['seconds_segmentation']:.1f} | {kt} |")
+    if gt_rows:
+        L += ["", "## Testfigur mit bekannten Bauteilen", "",
+              "Synthetische Figur aus 9 Grundkörpern (Rumpf, Kopf, 2 Hörner, 2 Flügel, 2 Beine, Brustplatte), "
+              "verschmolzen zu einem verrauschten Netz (67.556 Dreiecke). Für jedes echte Bauteil die beste "
+              "Überdeckung (IoU, flächengewichtet) mit einem gefundenen Segment; 1,0 = perfekt.", "",
+              "| Ziel-Segmente | Multi-View | gefundene Segmente | mittlere IoU | schlechteste IoU | Zeit (s) |",
+              "|---|---|---|---|---|---|"]
+        for g in gt_rows:
+            L.append(f"| {g['target']} | {'an' if g['multiview'] else 'aus'} | {g['segments']} | "
+                     f"{g['mean_iou']:.3f} | {g['min_iou']:.3f} | {g['seconds']:.1f} |")
     L += ["", "## Reduktion ohne und mit Segmenten (Smart Reduction, gleiche Dreieckszahl)", "",
           "Mit Segmenten: Regel gegen Einschnürungen an Segmentgrenzen, Mindestanzahl je Segment und ein "
           "zweiter Durchlauf mit fehlerausgleichendem Budget. Abweichungen in % der Modellgröße; "

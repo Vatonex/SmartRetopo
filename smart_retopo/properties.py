@@ -160,6 +160,8 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     # ---- segments
     segment_count: IntProperty(name="Segments", description=tip("segment_count"), default=16, min=2, max=64)
     segment_detail: _factor("Segment Detail", 0.5, "segment_detail")
+    segment_multiview: BoolProperty(name="Multi-view Boundaries", description=tip("segment_multiview"),
+                                    default=False)
     use_segments: BoolProperty(name="Use Segments", description=tip("use_segments"), default=True)
     segment_balance: BoolProperty(name="Balance Segment Budgets", description=tip("segment_balance"),
                                   default=True)

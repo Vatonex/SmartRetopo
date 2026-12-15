@@ -1,11 +1,89 @@
 {
+ "ground_truth": [
+  {
+   "target": 9,
+   "multiview": false,
+   "segments": 9,
+   "mean_iou": 0.8444264126136569,
+   "min_iou": 0.2642786736267892,
+   "seconds": 0.41637654100031796,
+   "parts": {
+    "body": 0.7101756602545286,
+    "head": 0.9675495066906008,
+    "horn_l": 0.8697885481285943,
+    "wing_l": 0.9856920922827729,
+    "leg_l": 0.9685269531102663,
+    "horn_r": 0.8949702365877662,
+    "wing_r": 0.2642786736267892,
+    "leg_r": 0.9609020058355011,
+    "plate": 0.9779540370060927
+   }
+  },
+  {
+   "target": 9,
+   "multiview": true,
+   "segments": 9,
+   "mean_iou": 0.847254163161578,
+   "min_iou": 0.26470273721565896,
+   "seconds": 1.2380162260005818,
+   "parts": {
+    "body": 0.7108636508979063,
+    "head": 0.9704219026887815,
+    "horn_l": 0.8697885481285943,
+    "wing_l": 0.9856920922827729,
+    "leg_l": 0.9685269531102663,
+    "horn_r": 0.9098425581899883,
+    "wing_r": 0.26470273721565896,
+    "leg_r": 0.9674949889341405,
+    "plate": 0.9779540370060927
+   }
+  },
+  {
+   "target": 12,
+   "multiview": false,
+   "segments": 12,
+   "mean_iou": 0.9495897388187527,
+   "min_iou": 0.8697885481285943,
+   "seconds": 0.38750786900072853,
+   "parts": {
+    "body": 0.9402853487376039,
+    "head": 0.9675495066906008,
+    "horn_l": 0.8697885481285943,
+    "wing_l": 0.9856920922827729,
+    "leg_l": 0.9685269531102663,
+    "horn_r": 0.8949702365877662,
+    "wing_r": 0.9806389209895758,
+    "leg_r": 0.9609020058355011,
+    "plate": 0.9779540370060927
+   }
+  },
+  {
+   "target": 12,
+   "multiview": true,
+   "segments": 12,
+   "mean_iou": 0.9522939277853129,
+   "min_iou": 0.8697885481285943,
+   "seconds": 1.2027610000004643,
+   "parts": {
+    "body": 0.9402853487376039,
+    "head": 0.9704219026887815,
+    "horn_l": 0.8697885481285943,
+    "wing_l": 0.9856920922827729,
+    "leg_l": 0.9685269531102663,
+    "horn_r": 0.9098425581899883,
+    "wing_r": 0.9806389209895758,
+    "leg_r": 0.9674949889341405,
+    "plate": 0.9779540370060927
+   }
+  }
+ ],
  "segmentation": [
   {
    "model": "dorfwachen_hauptmann",
    "triangles": 177518,
    "segments": 14,
-   "seconds_proxy": 1.0703977149996717,
-   "seconds_segmentation": 0.9568115800002488,
+   "seconds_proxy": 1.6190120340006615,
+   "seconds_segmentation": 1.4644605559997217,
    "parts": [
     {
      "id": 0,
@@ -21,7 +99,7 @@
     },
     {
      "id": 2,
-     "kind": "part",
+     "kind": "limb",
      "area_share": 0.04531411388707895,
      "relevance": 0.04143096998350845
     },
@@ -81,7 +159,7 @@
     },
     {
      "id": 12,
-     "kind": "limb",
+     "kind": "weapon",
      "area_share": 0.02465994707927519,
      "relevance": 0.14776168352661545
     },
@@ -97,8 +175,8 @@
    "model": "luchsspaeher",
    "triangles": 163504,
    "segments": 13,
-   "seconds_proxy": 0.9110055130004184,
-   "seconds_segmentation": 1.2775086709998504,
+   "seconds_proxy": 0.8712951859997702,
+   "seconds_segmentation": 0.8160556089997044,
    "parts": [
     {
      "id": 0,
@@ -194,7 +272,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 3000,
-    "seconds": 15.488799166000717,
+    "seconds": 16.71145239999987,
     "segment_dev_max": 0.23642352903764294,
     "segment_dev_mean": 0.17662827790257504,
     "segment_dev": [
@@ -224,7 +302,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 3000,
-    "seconds": 29.19872957699954,
+    "seconds": 34.0644969140003,
     "segment_dev_max": 0.19912134637757467,
     "segment_dev_mean": 0.16857606768294264,
     "segment_dev": [
@@ -258,7 +336,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 5000,
-    "seconds": 15.251425284000106,
+    "seconds": 16.401558782000393,
     "segment_dev_max": 0.11932459674527814,
     "segment_dev_mean": 0.0989148975403052,
     "segment_dev": [
@@ -288,7 +366,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 5000,
-    "seconds": 30.78476392199991,
+    "seconds": 36.92554607400052,
     "segment_dev_max": 0.10975505530413485,
     "segment_dev_mean": 0.09616136268524893,
     "segment_dev": [
@@ -322,7 +400,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 8000,
-    "seconds": 15.743341247999524,
+    "seconds": 17.359870768999826,
     "segment_dev_max": 0.07820844391164382,
     "segment_dev_mean": 0.06465365570097335,
     "segment_dev": [
@@ -352,7 +430,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 8000,
-    "seconds": 30.651958617000673,
+    "seconds": 32.13712217400007,
     "segment_dev_max": 0.0721698704488872,
     "segment_dev_mean": 0.0639962527090675,
     "segment_dev": [
@@ -386,7 +464,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 3000,
-    "seconds": 14.80061493500034,
+    "seconds": 15.660949910999989,
     "segment_dev_max": 0.1851371957628157,
     "segment_dev_mean": 0.158345635516624,
     "segment_dev": [
@@ -415,7 +493,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 3000,
-    "seconds": 31.653384238999934,
+    "seconds": 28.10398893999991,
     "segment_dev_max": 0.17825603120193015,
     "segment_dev_mean": 0.15412150216906198,
     "segment_dev": [
@@ -448,7 +526,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 5000,
-    "seconds": 14.533746811000128,
+    "seconds": 16.588217195000652,
     "segment_dev_max": 0.11236736191044923,
     "segment_dev_mean": 0.09828002773107422,
     "segment_dev": [
@@ -477,7 +555,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 5000,
-    "seconds": 27.58964983399983,
+    "seconds": 31.649921281999923,
     "segment_dev_max": 0.10691176154141759,
     "segment_dev_mean": 0.09668921574003424,
     "segment_dev": [
@@ -510,7 +588,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 8000,
-    "seconds": 17.298467984000126,
+    "seconds": 15.85305604900077,
     "segment_dev_max": 0.07080763415890987,
     "segment_dev_mean": 0.06460155790245134,
     "segment_dev": [
@@ -539,7 +617,7 @@
     "boundary_edges": 0,
     "lost_islands": 0,
     "triangles": 8000,
-    "seconds": 30.11477806200037,
+    "seconds": 27.40992272800031,
     "segment_dev_max": 0.07137302773950428,
     "segment_dev_mean": 0.06521908056698487,
     "segment_dev": [

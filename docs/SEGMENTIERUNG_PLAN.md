@@ -1,6 +1,6 @@
 # Segmentierung – technische Analyse und Integrationsplan
 
-Stand: 15.12.2026. Ursprünglich ein **Plan**. Umsetzungsstand ab Version 0.7.0:
+Stand: 15.12.2026. Ursprünglich ein **Plan**. Umsetzungsstand ab Version 0.8.0:
 
 | Schritt | Stand |
 |---|---|
@@ -8,7 +8,7 @@ Stand: 15.12.2026. Ursprünglich ein **Plan**. Umsetzungsstand ab Version 0.7.0:
 | B – Datenmodell, Grenzsignale, Fusion | ✅ umgesetzt (0.7.0): Komponenten, UV-Nähte (Hinweis), konkave Falten, Dicke (SDF), Normalenwechsel. Statt eines gespeicherten Hierarchie-Baums wird beim Trennen das Segment neu aufgeteilt |
 | C – Oberfläche | ✅ umgesetzt (0.7.0): Attribut, Farben, Liste, Auswahl, Zusammenführen, Trennen, Auswahl → neues Segment, Schutz, Eigenschaften |
 | D – Budget pro Segment | ✅ umgesetzt (0.7.0) für Smart Reduction, mit einer Änderung gegenüber dem Plan (siehe unten); Stylized: Stilisierungsfaktor; Rebuild: nur Übertragung und Messung |
-| E – Multi-View ohne KI, semantische Regeln | ⚠️ teilweise: Regeln für Kopf, Waffe, Stoff, Gliedmaße, Accessoire; **Multi-View-Bildsegmentierung und 2D-zu-3D-Projektion sind nicht umgesetzt** |
+| E – Multi-View ohne KI, semantische Regeln | ✅ umgesetzt (0.8.0): Bildsegmentierung aus 16 Ansichten ohne KI, 2D-zu-3D-Projektion, Grenz-Stimmen als Option (gemessen ohne klaren Gewinn, daher standardmäßig aus); Regeln für Kopf, Waffe, Stoff, Gliedmaße, Accessoire |
 | F – neuronale Backends | ❌ nicht umgesetzt (AMD-GPU, Lizenzen; siehe Abschnitt 2) |
 
 **Änderung gegenüber 4.5:** Ein Budget nach Fläche × Komplexität × Relevanz

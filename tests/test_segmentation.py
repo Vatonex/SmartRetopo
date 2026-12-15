@@ -161,3 +161,77 @@ def test_optimize_with_segments_reports_every_segment(creature):
     seg.segments[head].protected = False
     share1 = r2.segments["segments"][head]["triangles"] / r2.mesh.n_tris
     assert share1 > share0
+
+
+def _ground_truth(tm, parts, mw):
+    from mathutils import Vector
+
+    from smart_retopo.core.mesh_data import TriMesh
+    from smart_retopo.core.thin_geometry import build_bvh
+
+    fc = tm.face_centers() @ mw[:3, :3].T + mw[:3, 3]
+    d = np.full((len(parts), tm.n_tris), np.inf)
+    for j, (_n, v, t) in enumerate(parts):
+        b = build_bvh(TriMesh(v, t))
+        for i, c in enumerate(fc.tolist()):
+            h = b.find_nearest(Vector(c))
+            if h[0] is not None:
+                d[j, i] = h[3]
+    return d.argmin(0)
+
+
+def best_iou(gt, labels, area, n_parts):
+    out = []
+    for p in range(n_parts):
+        P = gt == p
+        best = 0.0
+        for s_ in np.unique(labels[P]):
+            S = labels == s_
+            best = max(best, area[P & S].sum() / area[P | S].sum())
+        out.append(best)
+    return np.array(out)
+
+
+def test_ground_truth_parts_recovered():
+    parts = []
+    models.reset_scene()
+    o = models.ai_creature(voxel=0.02, parts_out=parts)
+    tm, _ = bb.mesh_to_trimesh(o)
+    gt = _ground_truth(tm, parts, np.array(o.matrix_world))
+    an = ma.run(ma.analyze(tm))
+    proxy, _, _ = bb.decimate_reference(tm, 8000)
+    labels = ma.run(sg.segment_mesh(tm, sg.SegmentSettings(target_segments=12), an.filtered_normals,
+                                    an.thickness, proxy=proxy))
+    iou = best_iou(gt, labels, tm.face_areas(), len(parts))
+    # measured 0.95 mean, worst part (a horn) 0.87
+    assert iou.mean() > 0.9 and iou.min() > 0.8, dict(zip([p[0] for p in parts], iou.round(2)))
+
+
+def test_multiview_regions_and_votes():
+    from smart_retopo.core import multiview as mv
+
+    # a small box in front of a large plate: the depth jump separates them in the image
+    models.reset_scene()
+    bpy.ops.mesh.primitive_plane_add(size=2.0)
+    plate = bpy.context.active_object
+    bpy.ops.mesh.primitive_cube_add(size=0.5, location=(0, 0, 0.6))
+    tm_box, _ = bb.mesh_to_trimesh(bpy.context.active_object)
+    tm_plate, _ = bb.mesh_to_trimesh(plate)
+    from smart_retopo.core.mesh_data import TriMesh
+
+    tm = TriMesh(np.vstack([tm_plate.verts, tm_box.verts]),
+                 np.vstack([tm_plate.tris, tm_box.tris + tm_plate.n_verts]))
+    s = mv.MultiViewSettings(views=4, resolution=64)
+    views, frame = ma.run(mv.render_face_views(tm, s))
+    top = max(views, key=lambda v: v.direction[2])
+    reg = mv.region_images(top, frame[2], s)
+    lab = mv.project_faces(tm, top, reg, frame)
+    box = np.arange(tm.n_tris) >= tm_plate.n_tris
+    seen_box = lab[box & (lab >= 0)]
+    seen_plate = lab[~box & (lab >= 0)]
+    assert len(seen_box) and len(seen_plate)
+    assert not set(seen_box.tolist()) & set(seen_plate.tolist())
+    pairs, _ = tm.face_adjacency_pairs()
+    score, stats = ma.run(mv.pair_separation(tm, pairs, s))
+    assert score.shape == (len(pairs),) and (score >= 0).all() and (score <= 1).all()
+    assert stats["views"] == 4

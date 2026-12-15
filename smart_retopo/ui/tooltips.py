@@ -102,6 +102,9 @@ TIPS = {
     # segments
     "segment_count": "Number of segments the automatic segmentation aims for",
     "segment_detail": "0 = a few large parts, 1 = many small parts (scale of the first over-segmentation)",
+    "segment_multiview": ("Also segment 16 ray-cast images of the model (depth jumps and creases in 2D) and project "
+                          "the image regions back onto the faces as an extra boundary hint. Adds about 0.5 s. "
+                          "Measured on the test figure: no clear improvement, so it is off by default"),
     "use_segments": ("Use the object's segments in Optimize Mesh: protected segments and detail factors, "
                      "a minimum per segment, no pinching at segment borders"),
     "segment_balance": ("Smart Reduction: a second pass gives segments with a larger measured deviation more "

@@ -162,6 +162,7 @@ class SMARTRETOPO_PT_segments(_Base, bpy.types.Panel):
         row = col.row(align=True)
         row.prop(s, "segment_count")
         row.prop(s, "segment_detail", text="Detail")
+        col.prop(s, "segment_multiview")
         row = col.row(align=True)
         row.scale_y = 1.2
         row.operator("smart_retopo.segment", icon="MOD_EXPLODE")

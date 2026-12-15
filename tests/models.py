@@ -165,9 +165,12 @@ def nonmanifold():
     return o
 
 
-def ai_creature(voxel=0.01, noise=0.0015):
+def ai_creature(voxel=0.01, noise=0.0015, parts_out=None):
     """Body, head, horns, thin wings and an armour plate merged into one
-    dense, noisy, irregular triangle surface (AI-generator style)."""
+    dense, noisy, irregular triangle surface (AI-generator style).
+
+    ``parts_out`` (list): receives (name, verts (n, 3) world space, tris) of
+    every primitive before merging, as ground truth for segmentation tests."""
     parts = []
     bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=0.6, location=(0, 0, 0.6))
     b = bpy.context.active_object
@@ -192,6 +195,17 @@ def ai_creature(voxel=0.01, noise=0.0015):
     for p in parts:
         bpy.context.view_layer.objects.active = p
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    if parts_out is not None:
+        names = ["body", "head", "horn_l", "wing_l", "leg_l", "horn_r", "wing_r", "leg_r", "plate"]  # sx = -1 first
+        for name, p in zip(names, parts):
+            mw = np.array(p.matrix_world)
+            co = np.array([v.co[:] for v in p.data.vertices])
+            co = co @ mw[:3, :3].T + mw[:3, 3]
+            tris = []
+            for poly in p.data.polygons:
+                vs = list(poly.vertices)
+                tris += [(vs[0], vs[i], vs[i + 1]) for i in range(1, len(vs) - 1)]
+            parts_out.append((name, co, np.array(tris)))
     o = _join(parts, "ai_creature")
     _voxel(o, voxel)
     _triangulate(o)
