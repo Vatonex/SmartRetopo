@@ -56,6 +56,7 @@ class BakeSettings:
     curvature_contrast: float = 4.0      # HIGH
     wear_threshold: float = 0.3
     uv_method: str = "XATLAS"            # XATLAS, SMART or CHARTS
+    uv_segment_seams: bool = True        # XATLAS: seams on segment borders (no island crosses a part)
     recreate_uvs: bool = False
     output_dir: str = ""
     base_name: str = "model"
@@ -183,8 +184,12 @@ def xatlas_available():
     return True
 
 
-def _xatlas_uvs(me, resolution, padding_px):
-    """UVs from xatlas (MIT, bundled as a wheel). Returns (per-loop uv, stats)."""
+def _xatlas_uvs(me, resolution, padding_px, poly_segments=None):
+    """UVs from xatlas (MIT, bundled as a wheel). Returns (per-loop uv, stats).
+
+    ``poly_segments`` (one label per polygon, optional): every segment is
+    charted separately, so no UV island crosses a segment border and the
+    seams lie on the borders of the parts; all charts share one atlas."""
     import xatlas
 
     me.calc_loop_triangles()
@@ -195,8 +200,19 @@ def _xatlas_uvs(me, resolution, padding_px):
     me.loop_triangles.foreach_get("loops", tl)
     tv = tv.reshape(-1, 3)
     tl = tl.reshape(-1, 3)
+    vco = _verts(me).astype(np.float32)
     atlas = xatlas.Atlas()
-    atlas.add_mesh(_verts(me).astype(np.float32), tv.astype(np.uint32))
+    if poly_segments is not None:
+        tp = np.empty(m, dtype=np.int64)
+        me.loop_triangles.foreach_get("polygon_index", tp)
+        tri_seg = np.asarray(poly_segments, dtype=np.int64)[tp]
+        groups = [np.flatnonzero(tri_seg == g) for g in np.unique(tri_seg)]
+        for tri_ids in groups:
+            used, local = np.unique(tv[tri_ids], return_inverse=True)
+            atlas.add_mesh(vco[used], local.reshape(-1, 3).astype(np.uint32))
+    else:
+        groups = [np.arange(m)]
+        atlas.add_mesh(vco, tv.astype(np.uint32))
     co = xatlas.ChartOptions()
     po = xatlas.PackOptions()
     po.resolution = int(resolution)
@@ -205,13 +221,15 @@ def _xatlas_uvs(me, resolution, padding_px):
     po.rotate_charts = True
     po.bruteForce = True  # about 2 s for 5,000 triangles, 4-5 % more texture used
     atlas.generate(co, po)
-    _vmap, idx, uv = atlas[0]
-    if len(idx) != m:
-        raise RuntimeError("xatlas changed the triangle count; UVs cannot be mapped back.")
+    tri_uv = np.zeros((m, 3, 2), dtype=np.float64)
+    for gi, tri_ids in enumerate(groups):
+        _vmap, idx, uv = atlas[gi]
+        if len(idx) != len(tri_ids):
+            raise RuntimeError("xatlas changed the triangle count; UVs cannot be mapped back.")
+        tri_uv[tri_ids] = np.asarray(uv, dtype=np.float64)[np.asarray(idx, dtype=np.int64)]
     loop_uv = np.zeros((len(me.loops), 2), dtype=np.float64)
     written = np.zeros(len(me.loops), dtype=bool)
     conflicts = 0
-    tri_uv = np.asarray(uv, dtype=np.float64)[np.asarray(idx, dtype=np.int64)]
     for c in range(3):
         loops = tl[:, c]
         new = tri_uv[:, c]
@@ -219,10 +237,35 @@ def _xatlas_uvs(me, resolution, padding_px):
         conflicts += int(clash.sum())
         loop_uv[loops] = new
         written[loops] = True
-    return loop_uv, {"atlas_count": int(atlas.atlas_count), "quad_corner_conflicts": conflicts}
+    return loop_uv, {"atlas_count": int(atlas.atlas_count), "quad_corner_conflicts": conflicts,
+                     "segments": len(groups) if poly_segments is not None else 0}
 
 
-def create_uvs(context, obj, method="XATLAS", resolution=1024):
+def poly_segment_labels(obj, auto=True):
+    """Segment label per polygon: the object's ``SR_Segment`` attribute, or (``auto``)
+    a fresh segmentation of the mesh itself. None if not available."""
+    from ..core import mesh_analysis as ma
+    from ..core import segmentation as sg
+    from ..core.thin_geometry import local_thickness
+
+    me = obj.data
+    attr = me.attributes.get("SR_Segment")
+    if attr is not None and attr.domain == "FACE" and attr.data_type == "INT":
+        lab = np.empty(len(me.polygons), dtype=np.int32)
+        attr.data.foreach_get("value", lab)
+        return lab.astype(np.int64), "attribute"
+    if not auto:
+        return None, None
+    tm, pot = bb.mesh_to_trimesh(obj, use_evaluated=False)
+    if tm.n_tris < 8:
+        return None, None
+    tri = ma.run(sg.segment_mesh(tm, sg.SegmentSettings(), None, local_thickness(tm)))
+    out = np.zeros(len(me.polygons), dtype=np.int64)
+    out[np.asarray(pot)[::-1]] = tri[::-1]
+    return out, "computed"
+
+
+def create_uvs(context, obj, method="XATLAS", resolution=1024, segment_seams=False):
     """Create a new UV map on ``obj`` (made active). Returns layout stats.
 
     Methods: XATLAS (default, falls back to SMART if the wheel is missing),
@@ -256,7 +299,9 @@ def create_uvs(context, obj, method="XATLAS", resolution=1024):
         finally:
             bmh.free()
     if method == "XATLAS":
-        loop_uv, xstats = _xatlas_uvs(me, resolution, max(2, int(round(resolution / 256))))
+        segs, seg_src = poly_segment_labels(obj) if segment_seams else (None, None)
+        loop_uv, xstats = _xatlas_uvs(me, resolution, max(2, int(round(resolution / 256))), segs)
+        xstats["segment_source"] = seg_src
         uvl.data.foreach_set("uv", loop_uv.ravel())
         me.update()
         stats = uv_layout_stats(obj)
@@ -498,7 +543,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
     yield 0.02, "UVs"
     t = time.perf_counter()
     if s.recreate_uvs or not has_uvs(low):
-        report["uv"] = create_uvs(context, low, s.uv_method, res)
+        report["uv"] = create_uvs(context, low, s.uv_method, res, s.uv_segment_seams)
         report["uv"]["created"] = True
         report.setdefault("warnings", []).extend(report["uv"].pop("warnings", []))
     else:

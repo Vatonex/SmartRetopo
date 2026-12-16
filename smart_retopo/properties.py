@@ -210,6 +210,7 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
                ("SMART", "Smart UV Project", tip("uv_smart")),
                ("CHARTS", "Planar Charts", tip("uv_charts"))], default="XATLAS")
     recreate_uvs: BoolProperty(name="Recreate UVs", description=tip("recreate_uvs"), default=False)
+    uv_segment_seams: BoolProperty(name="Seams at Segments", description=tip("uv_segment_seams"), default=True)
     bake_output_dir: _dir_property("Output Folder", "//SmartRetopo_Bake/", "bake_output_dir")
 
 

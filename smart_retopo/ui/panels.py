@@ -232,6 +232,7 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
         sub.prop(s, "ao_smoothing")
         col.prop(s, "uv_method")
         col.prop(s, "recreate_uvs")
+        sub = col.row(); sub.active = s.uv_method == "XATLAS"; sub.prop(s, "uv_segment_seams")
         col.prop(s, "bake_output_dir")
 
 

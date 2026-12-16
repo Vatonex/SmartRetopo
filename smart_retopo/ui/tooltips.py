@@ -110,6 +110,7 @@ TIPS = {
                   "density, no overlapping triangles (recommended)"),
     "wear_min_length": ("Result Edges: connected edge chains shorter than this (percent of the model size) get no "
                         "wear. Removes scattered dashes from small noisy creases"),
+    "uv_segment_seams": "xatlas only: cut UV seams along the detected model parts (SR_Segment, computed automatically if missing) so parts like breastplate, cape or boots get their own UV islands and seams fall into creases between parts",
     "recreate_uvs": "Create new UVs even if the result already has a UV map",
     "bake_output_dir": ("Folder for the PNG files. '//' means next to the .blend file (save the file first) "
                         "- or choose an absolute folder"),
