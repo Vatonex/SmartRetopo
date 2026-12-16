@@ -100,6 +100,18 @@ def write_text_report(obj, report):
             how = f"created ({uv.get('method')})" if uv.get("created") else "existing"
             out.append(f"  UVs {how}: {uv['islands']} islands, {100 * uv['coverage']:.1f}% of the texture used, "
                        f"texel density p5/p95 {uv['texel_ratio_p5']:.2f} / {uv['texel_ratio_p95']:.2f}")
+            q = uv.get("quality")
+            if q:
+                out.append(f"  UV quality (measured): {q['islands']} islands ({q['tiny_islands']} very small), "
+                           f"seam length {q['seam_length_rel']:.1f} x diagonal, distortion p95 area "
+                           f"{q['area_distortion_p95']:.2f} / angle {q['angular_distortion_p95']:.2f}, "
+                           f"{q['flipped_triangles']} flipped, {q['overlap_texels']} overlapping texels, "
+                           f"{100 * q['utilization']:.1f}% atlas used")
+        if bake.get("curvature"):
+            c = bake["curvature"]
+            out.append(f"  Curvature: {c['mode'].lower()}, {c['edges_convex']} convex / {c['edges_concave']} "
+                       f"concave edges, {c['edges_unreliable']} edges not evaluated (border, non-manifold, "
+                       f"inconsistent orientation)")
         for w in bake.get("warnings", []):
             out.append(f"  WARNING: {w}")
         secs = ", ".join(f"{k} {v:.1f}s" for k, v in bake["seconds"].items())

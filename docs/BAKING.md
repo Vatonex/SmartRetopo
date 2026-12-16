@@ -169,3 +169,12 @@ Inseln.
 Die Tangent-Space Normal Map vom Original ist entfernt. Sie hat die runde
 Schattierung des Originals auf die facettierte Figur übertragen. Getestete
 Alternativen („nur feine Details“) haben nicht überzeugt.
+
+## UV-Mapping und Curvature ab 0.13.0
+
+Neue UV-Methoden *Optimized xatlas* und *Component-aware Unwrap* sowie die
+Curvature-Modi *Signed*, *Sharp* und *Broad*: siehe
+[UV_MAPPING.md](UV_MAPPING.md) und [CURVATURE.md](CURVATURE.md). Die
+Standardwerte und alle bisherigen Maps sind unverändert (Regressionstest).
+Neu im Bake-Bericht: gemessene UV-Qualität (Inseln, Nähte, Verzerrung,
+Überlappung, Auslastung) für jedes Layout, auch für Legacy.

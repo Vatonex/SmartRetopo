@@ -454,8 +454,9 @@ def bisect_polys(graph: PolyGraph, polys):
                     seen.add(q)
                     order.append(q)
     rest = [p for p in polys.tolist() if p not in seen]       # disconnected leftovers
+    if rest:                                                  # split by connectivity first
+        return [np.asarray(order, dtype=np.int64), np.asarray(rest, dtype=np.int64)]
     area = graph.poly_area[np.asarray(order)]
     k = int(np.searchsorted(np.cumsum(area), 0.5 * area.sum())) + 1
     k = min(max(k, 1), len(order) - 1)
-    out = [np.asarray(order[:k], dtype=np.int64), np.asarray(order[k:] + rest, dtype=np.int64)]
-    return [x for x in out if len(x)]
+    return [np.asarray(order[:k], dtype=np.int64), np.asarray(order[k:], dtype=np.int64)]

@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.12.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.13.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.12.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.13.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -222,6 +222,38 @@ und gefilterten Kanten. Oben auf dem Modell, unten die Textur.*
 über 80 % auf AO. Während eines einzelnen Cycles-Bakes reagiert Blender nicht.
 ESC wirkt zwischen zwei Maps. Details: [docs/BAKING.md](docs/BAKING.md).
 
+## UV-Mapping und Signed Curvature (neu in 0.13.0)
+
+Beides sind **zusätzliche Optionen**. Die Standardwerte bleiben unverändert:
+*UV Method → Legacy xatlas* und *Curvature Mode → Legacy*.
+
+**UV Method** (Panel *Baking*, nur mit *Recreate UVs* oder ohne vorhandene UVs):
+
+| Methode | Was sie macht |
+|---|---|
+| Legacy xatlas | wie bis 0.12 (Standard) |
+| Optimized xatlas | xatlas-Inseln, danach werden kleine Inseln und schlecht platzierte Nähte zusammengelegt und mit Blenders *Minimum Stretch* neu abgewickelt |
+| Component-aware Unwrap | wie Optimized, zusätzlich liegen Nähte bevorzugt an Bauteilgrenzen (Segmente, nur als Vorgabe) und an schlecht sichtbaren Stellen; ringförmige Teile wie Arme bekommen eine Längsnaht auf der verdeckten Seite |
+
+Jede Zusammenlegung wird geprüft: keine Überlappung (exakter Dreieckstest),
+kein umgeklapptes Dreieck, Verzerrung unter *Maximum UV Distortion*. Inseln,
+die sich nicht gültig abwickeln lassen, werden geteilt, bis jedes Teil gültig
+ist. Die 3D-Geometrie, die Normalen und deine Seam-Markierungen bleiben
+unverändert. Presets: *Precise*, *Balanced*, *Large Components* (für die
+einfarbigen Figuren gedacht). Messwerte und Bilder: [docs/UV_MAPPING.md](docs/UV_MAPPING.md).
+
+**Curvature Mode**: *Signed*, *Sharp* und *Broad* berechnen eine echte,
+vorzeichenbehaftete Krümmung des fertigen Low-Poly-Modells: 0,5 grau = eben,
+weiß = konvex, schwarz = konkav, 16-Bit-PNG, linear (in Unreal sRGB
+ausschalten). Gleicher Kantenwinkel ergibt auf jeder Figur denselben Grauwert
+(keine Normierung pro Modell). Die Breite ist in Modellgröße angegeben und
+hängt nicht von der Texturauflösung ab; an UV-Nähten sind die Werte auf beiden
+Seiten gleich. Keine Zufallsvariation, keine Normal Map. In Unreal:
+`Convex = max(0, 2·C − 1)`, `Concave = max(0, 1 − 2·C)`.
+Die Vorschau (*Preview*: Signed / Convex Only / Concave Only / Material
+Preview) tauscht nur die Materialzuweisung, *Bake Material* stellt sie wieder
+her. Details: [docs/CURVATURE.md](docs/CURVATURE.md).
+
 ## Rebuild Topology (neu in 0.4.0)
 
 ![Hauptmann, ca. 5.000 Dreiecke: Original, Rebuild Topology, Smart Reduction](docs/images/hauptmann_rebuild_5000_wire.jpg)
@@ -345,6 +377,8 @@ Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28
 | **Segmente** (ohne KI): automatische Bauteile, Farbanzeige, Auswählen/Trennen/Zusammenführen/Neu/Schützen, Eigenschaften pro Segment, Mindestanzahl, fehlerausgleichendes Budget, keine Einschnürung an Grenzen, Bericht pro Segment | ✅ implementiert (0.7.0), siehe [Messwerte](docs/SEGMENTATION.md). Budget nur in Smart Reduction. Multi-View-Bildsegmentierung mit 2D→3D-Projektion ab 0.8.0 (Option, ohne messbaren Gewinn) |
 | **Guided Retopology**: Draw, Loop, Contour, Strip, Mirror, Bridge, Fill, Relax (auch Pinsel), Grab, Project, Pin, Erase, Resample, Local Retopology, Guide-Typen, Werkzeugleiste mit Icons, eigener Reiter | ✅ implementiert (0.9.0/0.10.0); Mausbedienung nur ohne Fenster getestet |
 | **Hybrid Retopology** und **Guide Constraints** in Smart Reduction / Rebuild (opt-in) | ✅ implementiert (0.10.0); Rebuild folgt Hard Constraints nur grob, Stylized nutzt keine Guides |
+| **UV-Mapping** (0.13): Optimized xatlas, Component-aware Unwrap, Presets, UV-Qualitätsmetriken im Bericht | ✅ implementiert, siehe [Messwerte](docs/UV_MAPPING.md). Nur im Hintergrundmodus getestet; Standard bleibt Legacy xatlas |
+| **Signed Curvature** (0.13): Signed, Sharp, Broad, 16 Bit, Vorschau und Material-Vorschau | ✅ implementiert, siehe [Messwerte](docs/CURVATURE.md). Nur im Hintergrundmodus getestet; Standard bleibt Legacy |
 | KI-Segmentierung (Phase 6) | ❌ nicht implementiert. Die Architektur ist vorbereitet (ein weiteres Signal in der Importance Map) |
 | Vergleich mehrerer unterschiedlicher Parameter-Sätze (Phase 2) | ⚠️ teilweise: es werden mehrere Dreieckszahlen verglichen, nicht verschiedene Schutz-Gewichtungen |
 

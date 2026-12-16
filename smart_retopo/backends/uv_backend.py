@@ -241,6 +241,8 @@ def component_unwrap(context, obj, s: uu.UVUnwrapSettings, poly_segments=None, u
         while queue:
             polys = queue.pop()
             parts = uu.bisect_polys(graph, polys)
+            if len(parts) < 2 or min(len(x) for x in parts) == 0:     # cannot split further
+                parts = [np.asarray([p], dtype=np.int64) for p in polys.tolist()]
             n_split += 1
             for part in parts:
                 chart[part] = int(part.min())
@@ -309,8 +311,16 @@ def component_unwrap(context, obj, s: uu.UVUnwrapSettings, poly_segments=None, u
                     rejected = {r for r in rejected if tgt not in r}
                 else:
                     rejected.add((a, b))
-        # 3) write the validated UVs
+        # 3) write the validated UVs; every chart is moved to its own place first, so two
+        # charts can never share a UV coordinate at a common vertex (the packer would
+        # then treat them as one island)
         fallback = 0
+        # (a few UV units apart would put them into other UDIM tiles, which the packer
+        # handles separately; a shift of 1e-3 per chart is far above Blender's UV
+        # connection limit of 1e-4 and keeps everything near the first tile)
+        for k, c in enumerate(np.unique(chart).tolist()):
+            lp = tl[tris_of(members(c))].ravel()
+            valid_uv[lp] = valid_uv[lp] + np.array([1e-3 * (k + 1), 0.0])
         me.uv_layers[uv_name].data.foreach_set("uv", valid_uv.ravel())
         # 4) uniform texel density and packing (Blender's packer, margin in UV space)
         me.polygons.foreach_set("select", np.ones(graph.n_polys, dtype=bool))
@@ -320,13 +330,25 @@ def component_unwrap(context, obj, s: uu.UVUnwrapSettings, poly_segments=None, u
             bpy.ops.uv.select_all(action="SELECT")
             if s.uniform_texel:
                 bpy.ops.uv.average_islands_scale()
-            bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION",
+            bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, scale=True, margin_method="FRACTION",
                                     margin=float(s.padding_px) / float(s.resolution), shape_method="CONCAVE")
         finally:
             bpy.ops.object.mode_set(mode="OBJECT")
     me.edges.foreach_set("use_seam", old_seams)
     me.polygons.foreach_set("select", old_sel)
     me.update()
+    # final check of the packed layout, island by island
+    final = ed.read(uv_name)[tl]
+    lab, _seam, _e, _c = um.uv_islands(tv, final)
+    bad = 0
+    for i in np.unique(lab).tolist():
+        m = lab == i
+        _ad, _gd, flips = uu.island_distortion(verts, tv[m], final[m])
+        if flips or uu.island_self_overlap(final[m]):
+            bad += 1
+    if bad:
+        stats["warnings"].append(f"{bad} UV island(s) still have a flipped or overlapping triangle.")
+    stats["invalid_islands"] = int(bad)
     stats.update({
         "charts": int(len(np.unique(chart))),
         "merge_rounds": int(rounds),

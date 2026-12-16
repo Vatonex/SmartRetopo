@@ -324,7 +324,25 @@ def test_component_unwrap_is_valid_and_reduces_islands(shape):
     lab, *_ = um.uv_islands(tv, uvt)
     assert sum(uu.island_self_overlap(uvt[lab == i]) for i in np.unique(lab)) == 0
     assert stats["islands"] <= legacy["islands"]
+    assert stats["invalid_islands"] == 0
+    assert uvt.min() >= 0.0 and uvt.max() <= 1.0
+    # a second run on another UV layer gives a valid layout as well
+    ob.data.uv_layers.new(name="second")
+    again = bk.create_uvs(bpy.context, ob, "COMPONENT", 512, unwrap_settings=uu.UVUnwrapSettings())
+    assert again["invalid_islands"] == 0
     assert np.allclose(np.array([x.co[:] for x in ob.data.vertices]), co_before)
     assert [e.use_seam for e in ob.data.edges] == seams_before
     if shape == "prism":
         assert stats["islands"] <= 3                      # tube + two caps
+
+
+def test_bisect_always_makes_progress():
+    v, t = box(n=2)
+    g = _graph(v, t)
+    far = np.array([0, len(t) - 1])                       # two disconnected triangles
+    parts = uu.bisect_polys(g, far)
+    assert sorted(len(p) for p in parts) == [1, 1]
+    for polys in (np.arange(len(t)), np.array([0, 1])):
+        parts = uu.bisect_polys(g, polys)
+        assert len(parts) == 2 and all(len(p) for p in parts)
+        assert sorted(np.concatenate(parts).tolist()) == sorted(polys.tolist())
