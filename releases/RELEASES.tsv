@@ -10,3 +10,4 @@
 0.10.0	6e10ddc604f96bbc3982b9939b2cf940ea7f9fde	Contour, Strip, Mirror, Grab, Relax-Pinsel, Werkzeugleiste mit Icons, Local und Hybrid Retopology, optionale Guide-Constraints. Automatische Funktionen unverändert (Regressionstest identisch).
 0.11.0	3c58b0265f085f62ff741a554db9710666b101ea	Edge Wear „Worn“: klare, abgenutzte Linien wie Cavity-Shading, helle Eckpunkte; bisheriger Stil als „Soft“ wählbar.
 0.12.0	2e4d3bf973929b3e099f9401a36912c5acf1d685	AO vom Ergebnis-Netz, AO-Glättung, Edge Wear Variation 1,0, UV-Seams an Bauteilen, Normal Map entfernt.
+0.13.0	513af232edfdc46744b2945462ffc6dd081c528a	Neue UV-Methoden Optimized xatlas und Component-aware Unwrap (85–92 % weniger UV-Inseln mit Large Components, keine Überlappungen), Signed/Sharp/Broad Curvature (16 Bit), Bake-Vorschau; Standardwerte unverändert.
