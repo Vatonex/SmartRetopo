@@ -85,16 +85,19 @@ Grundfarbe (konvex aufgehellt, konkav abgedunkelt), unten die Map selbst
 ## Messwerte
 
 Anteil der Texel: hell (> 0,6), dunkel (< 0,4), neutral (|Wert − 0,5| < 0,01).
-Zeit nur für die Curvature Map (CPU).
+Zeit nur für die Curvature Map (CPU), Stand 0.14.0 (in 0.13.0 dauerten Signed
+und Broad zwei- bis viermal so lange; seit 0.14.0 wird der breite Kern bei 3σ
+abgeschnitten, eine Kante trägt dort noch etwa 1 % bei, und die
+Nachbarschaftssuche ist vektorisiert).
 
 | Figur | Modus | 512 px | 1024 px | 2048 px | hell | dunkel | neutral |
 |---|---|---|---|---|---|---|---|
-| Hauptmann | Signed | 18,5 s | 26,9 s | 68,7 s | 44,9 / 44,6 / 44,5 % | 15,2 / 14,9 / 14,8 % | 4,8 / 4,8 / 4,9 % |
-| Hauptmann | Sharp | 3,7 s | 7,0 s | 21,2 s | 28,9 / 28,2 / 27,9 % | 16,0 / 15,6 / 15,4 % | 41,3 / 44,0 / 45,0 % |
-| Hauptmann | Broad | 13,1 s | 19,8 s | 44,4 s | 54,0 / 54,0 / 54,0 % | 11,3 / 11,3 / 11,3 % | 3,4 / 3,4 / 3,4 % |
-| Luchs | Signed | 20,5 s | 33,9 s | 82,2 s | 67,1 / 66,9 / 66,8 % | 9,9 / 9,8 / 9,7 % | 1,9 / 1,9 / 1,9 % |
-| Luchs | Sharp | 3,9 s | 8,5 s | 23,5 s | 43,8 / 43,2 / 42,9 % | 13,6 / 13,4 / 13,3 % | 27,2 / 28,9 / 29,6 % |
-| Luchs | Broad | 17,6 s | 26,9 s | 61,3 s | 75,8 / 75,8 / 75,8 % | 5,6 / 5,6 / 5,6 % | 1,5 / 1,5 / 1,5 % |
+| Hauptmann | Signed | 5,8 s | 12,9 s | 44,1 s | 44,7 / 44,3 / 44,1 % | 15,3 / 15,1 / 15,0 % | 4,7 / 4,7 / 4,8 % |
+| Hauptmann | Sharp | 2,8 s | 6,4 s | 20,3 s | 29,0 / 28,2 / 27,9 % | 15,9 / 15,6 / 15,4 % | 41,3 / 44,0 / 44,9 % |
+| Hauptmann | Broad | 3,7 s | 7,0 s | 23,8 s | 54,6 / 54,6 / 54,6 % | 11,8 / 11,9 / 11,9 % | 3,1 / 3,1 / 3,1 % |
+| Luchs | Signed | 7,6 s | 17,3 s | 57,9 s | 67,1 / 67,0 / 66,9 % | 9,7 / 9,6 / 9,5 % | 1,9 / 1,9 / 2,0 % |
+| Luchs | Sharp | 3,3 s | 7,5 s | 23,4 s | 43,7 / 43,2 / 42,9 % | 13,6 / 13,4 / 13,3 % | 27,3 / 29,0 / 29,6 % |
+| Luchs | Broad | 4,5 s | 10,8 s | 36,9 s | 76,2 / 76,3 / 76,3 % | 5,1 / 5,1 / 5,1 % | 1,5 / 1,5 / 1,5 % |
 
 Werte je Zelle: 512 / 1024 / 2048 px. Der schlanke Luchs ist im Maßstab von
 2 % der Modellgröße fast überall gewölbt, daher der hohe helle Anteil bei
@@ -136,7 +139,7 @@ vorherige Zuweisung wieder her, bestehende Materialien werden nicht verändert.
   Oberfläche verbundene Flächen. Auf den an die Kante grenzenden Flächen ist
   das der geodätische Abstand; über weitere Knicke hinweg ist es eine
   Näherung.
-* Signed bei 2048 px dauert 70–80 s (Python, CPU). Sharp ist am schnellsten.
+* Signed bei 2048 px dauert 44–58 s (Python, CPU). Sharp und Broad sind schneller.
 * Getestet nur im Hintergrundmodus. Die Vorschau-Schaltflächen sind
   automatisch getestet, aber nicht in der Blender-Oberfläche angesehen.
 * Wirkung in Unreal nicht geprüft.

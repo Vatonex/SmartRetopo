@@ -6,6 +6,7 @@ In Blender: *Edit → Preferences → Get Extensions → Pfeil-Menü (⌄) → I
 
 | Version | Datum | Inhalt | Download |
 |---|---|---|---|
+| 0.14.0 | 16.12.2026 | Map-Tabs im Baking-Panel mit Live-Vorschau pro Map (Augen-Symbol, automatische Aktualisierung), Create UVs Now; Edge Wear und Signed/Broad Curvature schneller; Standardwerte und Bake-Ergebnisse unverändert | [smart_retopo-0.14.0.zip](smart_retopo-0.14.0.zip) |
 | 0.13.0 | 16.12.2026 | Neue UV-Methoden Optimized xatlas und Component-aware Unwrap (85–92 % weniger UV-Inseln mit Large Components, keine Überlappungen), Signed/Sharp/Broad Curvature (16 Bit), Bake-Vorschau; Standardwerte unverändert | [smart_retopo-0.13.0.zip](smart_retopo-0.13.0.zip) |
 | 0.12.0 | 16.12.2026 | AO vom Ergebnis-Netz, AO-Glättung, Edge Wear Variation 1,0, UV-Seams an Bauteilen, Normal Map entfernt | [smart_retopo-0.12.0.zip](smart_retopo-0.12.0.zip) |
 | 0.11.0 | 16.12.2026 | Edge Wear „Worn“: klare, abgenutzte Linien wie Cavity-Shading, helle Eckpunkte; bisheriger Stil als „Soft“ wählbar | [smart_retopo-0.11.0.zip](smart_retopo-0.11.0.zip) |

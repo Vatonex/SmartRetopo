@@ -27,9 +27,18 @@ def _on_preset(self, context):
         presets_io.apply_preset(self, self.preset)
 
 
-def _factor(name, default, key):
+def _factor(name, default, key, **kw):
     return FloatProperty(name=name, description=tip(key), default=default, min=0.0, max=1.0,
-                         subtype="FACTOR")
+                         subtype="FACTOR", **kw)
+
+
+def _live(key):
+    """Property update: refresh the live map preview that uses this setting."""
+    def update(self, context):
+        from .backends import preview_backend
+
+        preview_backend.setting_changed(context, key)
+    return update
 
 
 def _dir_property(name, default, key):
@@ -186,59 +195,85 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     bake_ao: BoolProperty(name="Ambient Occlusion", description=tip("bake_ao"), default=True)
     bake_curvature: BoolProperty(name="Curvature Map", description=tip("bake_curvature"), default=True)
     bake_edge_wear: BoolProperty(name="Edge Wear Mask", description=tip("bake_edge_wear"), default=True)
-    curvature_mode: EnumProperty(
+    curvature_mode: EnumProperty(update=_live("curvature_mode"), 
         name="Curvature Mode", description=tip("curvature_mode"),
         items=[("LEGACY", "Legacy", tip("curv_legacy")), ("SIGNED", "Signed Curvature", tip("curv_signed")),
                ("SHARP", "Sharp Curvature", tip("curv_sharp")), ("BROAD", "Broad Curvature", tip("curv_broad"))],
         default="LEGACY")
-    curv_convex_strength: FloatProperty(name="Convex Strength", description=tip("curv_convex_strength"),
+    curv_convex_strength: FloatProperty(update=_live("curv_convex_strength"), name="Convex Strength", description=tip("curv_convex_strength"),
                                         default=1.0, min=0.0, max=4.0)
-    curv_concave_strength: FloatProperty(name="Concave Strength", description=tip("curv_concave_strength"),
+    curv_concave_strength: FloatProperty(update=_live("curv_concave_strength"), name="Concave Strength", description=tip("curv_concave_strength"),
                                          default=1.0, min=0.0, max=4.0)
-    curv_radius: FloatProperty(name="Curvature Radius", description=tip("curv_radius"), default=2.0, min=0.2,
+    curv_radius: FloatProperty(update=_live("curv_radius"), name="Curvature Radius", description=tip("curv_radius"), default=2.0, min=0.2,
                                max=10.0, precision=2, subtype="PERCENTAGE")
-    curv_edge_width: FloatProperty(name="Edge Width", description=tip("curv_edge_width"), default=0.4, min=0.05,
+    curv_edge_width: FloatProperty(update=_live("curv_edge_width"), name="Edge Width", description=tip("curv_edge_width"), default=0.4, min=0.05,
                                    max=3.0, precision=2, subtype="PERCENTAGE")
-    curv_min_angle: FloatProperty(name="Minimum Edge Angle", description=tip("curv_min_angle"),
+    curv_min_angle: FloatProperty(update=_live("curv_min_angle"), name="Minimum Edge Angle", description=tip("curv_min_angle"),
                                   default=0.17453292519943295, min=0.0, max=1.2217304763960306, subtype="ANGLE")
-    curv_micro_filter: FloatProperty(name="Micro Facet Filter", description=tip("curv_micro_filter"), default=1.5,
+    curv_micro_filter: FloatProperty(update=_live("curv_micro_filter"), name="Micro Facet Filter", description=tip("curv_micro_filter"), default=1.5,
                                      min=0.0, max=20.0, precision=1, subtype="PERCENTAGE")
-    curv_contrast: FloatProperty(name="Curvature Contrast", description=tip("curv_contrast"), default=1.5,
+    curv_contrast: FloatProperty(update=_live("curv_contrast"), name="Curvature Contrast", description=tip("curv_contrast"), default=1.5,
                                  min=0.25, max=8.0)
-    curv_falloff: FloatProperty(name="Transition Falloff", description=tip("curv_falloff"), default=0.5,
+    curv_falloff: FloatProperty(update=_live("curv_falloff"), name="Transition Falloff", description=tip("curv_falloff"), default=0.5,
                                 min=0.0, max=1.0, subtype="FACTOR")
-    curv_smoothing: IntProperty(name="Smoothing Iterations", description=tip("curv_smoothing"), default=2,
+    curv_smoothing: IntProperty(update=_live("curv_smoothing"), name="Smoothing Iterations", description=tip("curv_smoothing"), default=2,
                                 min=0, max=20)
     curv_preview: EnumProperty(
         name="Preview", description=tip("curv_preview"),
         items=[("OFF", "Bake Material", tip("curv_preview_off")), ("SIGNED", "Signed Curvature", tip("curv_preview_signed")),
                ("CONVEX", "Convex Only", tip("curv_preview_convex")), ("CONCAVE", "Concave Only", tip("curv_preview_concave")),
                ("MATERIAL", "Material Preview", tip("curv_preview_material"))], default="OFF")
-    curvature_source: EnumProperty(
+    curvature_source: EnumProperty(update=_live("curvature_source"), 
         name="Edge Source", description=tip("curvature_source"),
         items=[("LOW", "Result Edges", tip("curvature_low")),
                ("HIGH", "Original Surface", tip("curvature_high"))], default="LOW")
-    wear_edge_angle: FloatProperty(name="Wear Edge Angle", description=tip("wear_edge_angle"),
+    wear_edge_angle: FloatProperty(update=_live("wear_edge_angle"), name="Wear Edge Angle", description=tip("wear_edge_angle"),
                                    default=0.2618, min=0.0873, max=2.0944, subtype="ANGLE")
-    wear_min_length: FloatProperty(name="Wear Min Length", description=tip("wear_min_length"), default=3.0,
+    wear_min_length: FloatProperty(update=_live("wear_min_length"), name="Wear Min Length", description=tip("wear_min_length"), default=3.0,
                                    min=0.0, max=30.0, precision=1, subtype="PERCENTAGE")
-    wear_style: EnumProperty(
+    wear_style: EnumProperty(update=_live("wear_style"), 
         name="Wear Style", description=tip("wear_style"),
         items=[("WORN", "Worn", tip("wear_worn")), ("SOFT", "Soft", tip("wear_soft"))], default="WORN")
-    wear_width: FloatProperty(name="Wear Width", description=tip("wear_width"), default=0.4, min=0.05,
+    wear_width: FloatProperty(update=_live("wear_width"), name="Wear Width", description=tip("wear_width"), default=0.4, min=0.05,
                               max=5.0, precision=2, subtype="PERCENTAGE")
-    wear_variation: _factor("Wear Variation", 1.0, "wear_variation")
-    bake_ray_distance: FloatProperty(name="Ray Distance", description=tip("bake_ray_distance"), default=2.0,
+    wear_variation: _factor("Wear Variation", 1.0, "wear_variation", update=_live("wear_variation"))
+    bake_ray_distance: FloatProperty(update=_live("bake_ray_distance"), name="Ray Distance", description=tip("bake_ray_distance"), default=2.0,
                                      min=0.05, max=20.0, precision=2, subtype="PERCENTAGE")
-    ao_source: EnumProperty(
+    ao_source: EnumProperty(update=_live("ao_source"), 
         name="AO Source", description=tip("ao_source"),
         items=[("RESULT", "Result", tip("ao_result")), ("ORIGINAL", "Original", tip("ao_original"))],
         default="RESULT")
-    ao_smoothing: FloatProperty(name="AO Smoothing", description=tip("ao_smoothing"), default=2.0, min=0.0,
+    ao_smoothing: FloatProperty(update=_live("ao_smoothing"), name="AO Smoothing", description=tip("ao_smoothing"), default=2.0, min=0.0,
                                 max=10.0, precision=1)
-    ao_distance: FloatProperty(name="AO Distance", description=tip("ao_distance"), default=6.0, min=0.5,
+    ao_distance: FloatProperty(update=_live("ao_distance"), name="AO Distance", description=tip("ao_distance"), default=6.0, min=0.5,
                                max=100.0, precision=1, subtype="PERCENTAGE")
-    ao_samples: IntProperty(name="AO Samples", description=tip("ao_samples"), default=256, min=4, max=4096)
+    ao_samples: IntProperty(update=_live("ao_samples"), name="AO Samples", description=tip("ao_samples"), default=256, min=4, max=4096)
+    # ---- map settings tabs and live preview (0.14)
+    bake_map_tab: EnumProperty(
+        name="Map", description=tip("bake_map_tab"),
+        items=[("AO", "AO", tip("tab_ao"), "SHADING_SOLID", 0),
+               ("CURVATURE", "Curvature", tip("tab_curvature"), "SPHERECURVE", 1),
+               ("EDGE_WEAR", "Edge Wear", tip("tab_edge_wear"), "MOD_EDGESPLIT", 2),
+               ("UV", "UVs", tip("tab_uv"), "UV", 3)], default="AO")
+    live_resolution: EnumProperty(
+        name="Preview Size", description=tip("live_resolution"),
+        items=[("256", "256 px", ""), ("512", "512 px", ""), ("1024", "1024 px", "")], default="512",
+        update=_live("live_resolution"))
+    live_display: EnumProperty(
+        name="Show", description=tip("live_display"),
+        items=[("MATERIAL", "On Base Color", tip("live_display_material")),
+               ("MAP", "Map Only", tip("live_display_map"))], default="MATERIAL", update=_live("live_display"))
+    live_curv_view: EnumProperty(
+        name="Curvature View", description=tip("live_curv_view"),
+        items=[("SIGNED", "Signed", tip("curv_preview_signed")), ("CONVEX", "Convex Only", tip("curv_preview_convex")),
+               ("CONCAVE", "Concave Only", tip("curv_preview_concave"))], default="SIGNED",
+        update=_live("live_curv_view"))
+    live_base_color: FloatVectorProperty(name="Base Color", description=tip("live_base_color"), subtype="COLOR",
+                                         size=3, min=0.0, max=1.0, default=(0.55, 0.09, 0.07),
+                                         update=_live("live_base_color"))
+    live_wear_color: FloatVectorProperty(name="Wear Color", description=tip("live_wear_color"), subtype="COLOR",
+                                         size=3, min=0.0, max=1.0, default=(0.85, 0.62, 0.48),
+                                         update=_live("live_wear_color"))
     uv_method: EnumProperty(
         name="UV Method", description=tip("uv_method"),
         items=[("XATLAS", "Legacy xatlas", tip("uv_xatlas")),

@@ -199,69 +199,114 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
     bl_options = {"DEFAULT_CLOSED"}
 
     def draw(self, context):
+        from ..backends import preview_backend as pv
+
         s = context.scene.smart_retopo
+        obj = context.active_object
         col = self.layout.column()
         col.prop(s, "bake_resolution")
         row = col.row(align=True)
         row.prop(s, "bake_ao")
         row.prop(s, "bake_curvature")
         col.prop(s, "bake_edge_wear")
-        sub = col.column()
-        sub.active = s.bake_curvature
-        sub.prop(s, "curvature_mode")
-        if s.curvature_mode != "LEGACY":
-            box = sub.box().column()
-            box.prop(s, "curv_convex_strength")
-            box.prop(s, "curv_concave_strength")
-            r = box.column()
-            r.active = s.curvature_mode in {"SIGNED", "BROAD"}
-            r.prop(s, "curv_radius")
-            r = box.column()
-            r.active = s.curvature_mode in {"SIGNED", "SHARP"}
-            r.prop(s, "curv_edge_width")
-            r.prop(s, "curv_falloff")
-            box.prop(s, "curv_min_angle")
-            box.prop(s, "curv_micro_filter")
-            box.prop(s, "curv_contrast")
-            box.prop(s, "curv_smoothing")
-        row = sub.row(align=True)
+        col.separator()
+        row = col.row(align=True)
+        row.prop(s, "bake_map_tab", expand=True)
+        box = col.box().column()
+        tab = s.bake_map_tab
+        live = pv.active_map(obj) if obj is not None and obj.type == "MESH" else None
+        tab_map = {"AO": "ao", "CURVATURE": "curvature", "EDGE_WEAR": "edge_wear"}.get(tab)
+        if tab_map:
+            on = live == tab_map
+            r = box.row(align=True)
+            op = r.operator("smart_retopo.live_preview", text="Preview On" if on else "Preview Off",
+                            icon="HIDE_OFF" if on else "HIDE_ON", depress=on)
+            op.map = tab
+            r.prop(s, "live_resolution", text="")
+            if on:
+                r.operator("smart_retopo.live_refresh", text="", icon="FILE_REFRESH")
+                box.prop(s, "live_display")
+                if s.live_display == "MATERIAL":
+                    r = box.row(align=True)
+                    r.prop(s, "live_base_color", text="")
+                    r.prop(s, "live_wear_color", text="")
+                elif tab_map == "curvature":
+                    box.prop(s, "live_curv_view")
+                msg = pv.status(obj)
+                if msg:
+                    box.label(text=msg, icon="INFO")
+            box.separator()
+        if tab == "AO":
+            sub = box.column()
+            sub.active = s.bake_ao
+            sub.prop(s, "ao_source")
+            sub.prop(s, "ao_distance")
+            sub.prop(s, "ao_samples")
+            sub.prop(s, "ao_smoothing")
+            r = sub.column()
+            r.active = s.ao_source == "ORIGINAL"
+            r.prop(s, "bake_ray_distance")
+        elif tab == "CURVATURE":
+            sub = box.column()
+            sub.active = s.bake_curvature
+            sub.prop(s, "curvature_mode")
+            if s.curvature_mode != "LEGACY":
+                sub.prop(s, "curv_convex_strength")
+                sub.prop(s, "curv_concave_strength")
+                r = sub.column()
+                r.active = s.curvature_mode in {"SIGNED", "BROAD"}
+                r.prop(s, "curv_radius")
+                r = sub.column()
+                r.active = s.curvature_mode in {"SIGNED", "SHARP"}
+                r.prop(s, "curv_edge_width")
+                r.prop(s, "curv_falloff")
+                sub.prop(s, "curv_min_angle")
+                sub.prop(s, "curv_micro_filter")
+                sub.prop(s, "curv_contrast")
+                sub.prop(s, "curv_smoothing")
+            else:
+                sub.prop(s, "curvature_source")
+                r = sub.column()
+                r.active = s.curvature_source == "HIGH"
+                r.prop(s, "bake_ray_distance")
+        elif tab == "EDGE_WEAR":
+            sub = box.column()
+            sub.active = s.bake_edge_wear
+            sub.prop(s, "curvature_source")
+            if s.curvature_source == "LOW":
+                sub.prop(s, "wear_style")
+                sub.prop(s, "wear_edge_angle")
+                sub.prop(s, "wear_min_length")
+                sub.prop(s, "wear_width")
+                if s.wear_style == "WORN":
+                    sub.prop(s, "wear_variation")
+            else:
+                sub.prop(s, "bake_ray_distance")
+        else:
+            box.prop(s, "uv_method")
+            box.prop(s, "recreate_uvs")
+            sub = box.row()
+            sub.active = s.uv_method == "XATLAS"
+            sub.prop(s, "uv_segment_seams")
+            if s.uv_method in {"XATLAS_OPT", "COMPONENT"}:
+                b2 = box.box().column()
+                b2.prop(s, "uv_preset")
+                b2.prop(s, "uv_island_size")
+                b2.prop(s, "uv_seam_minimization")
+                b2.prop(s, "uv_max_distortion")
+                sub = b2.column()
+                sub.active = s.uv_method == "COMPONENT"
+                sub.prop(s, "uv_segment_influence")
+                sub.prop(s, "uv_hidden_preference")
+                b2.prop(s, "uv_merge_small")
+                b2.prop(s, "uv_uniform_texel")
+                b2.prop(s, "uv_padding")
+            box.operator("smart_retopo.create_uvs", icon="UV")
+        col.separator()
+        row = col.row(align=True)
+        row.label(text="Baked Maps:")
         row.prop(s, "curv_preview", text="")
         row.operator("smart_retopo.bake_preview", text="Show", icon="SHADING_TEXTURE")
-        sub = col.column()
-        sub.active = s.bake_curvature or s.bake_edge_wear
-        sub.prop(s, "curvature_source")
-        if s.curvature_source == "LOW":
-            sub.prop(s, "wear_style")
-            sub.prop(s, "wear_edge_angle")
-            sub.prop(s, "wear_min_length")
-            sub.prop(s, "wear_width")
-            if s.wear_style == "WORN":
-                sub.prop(s, "wear_variation")
-        sub = col.column()
-        sub.active = (s.bake_ao and s.ao_source == "ORIGINAL") or s.curvature_source == "HIGH"
-        sub.prop(s, "bake_ray_distance")
-        sub = col.column()
-        sub.active = s.bake_ao
-        sub.prop(s, "ao_source")
-        sub.prop(s, "ao_distance")
-        sub.prop(s, "ao_samples")
-        sub.prop(s, "ao_smoothing")
-        col.prop(s, "uv_method")
-        col.prop(s, "recreate_uvs")
-        sub = col.row(); sub.active = s.uv_method == "XATLAS"; sub.prop(s, "uv_segment_seams")
-        if s.uv_method in {"XATLAS_OPT", "COMPONENT"}:
-            box = col.box().column()
-            box.prop(s, "uv_preset")
-            box.prop(s, "uv_island_size")
-            box.prop(s, "uv_seam_minimization")
-            box.prop(s, "uv_max_distortion")
-            sub = box.column()
-            sub.active = s.uv_method == "COMPONENT"
-            sub.prop(s, "uv_segment_influence")
-            sub.prop(s, "uv_hidden_preference")
-            box.prop(s, "uv_merge_small")
-            box.prop(s, "uv_uniform_texel")
-            box.prop(s, "uv_padding")
         col.prop(s, "bake_output_dir")
 
 

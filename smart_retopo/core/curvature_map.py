@@ -161,30 +161,77 @@ def filter_and_smooth(verts, edges, ang, micro_filter_len, iterations):
 
 
 def edges_near_faces(mesh: TriMesh, edges, edge_faces, active, reach):
-    """For every face, the active edges whose kernel can reach it over the surface:
-    breadth-first over faces from the edge's own faces, while the face is within
-    ``reach`` (Euclidean distance of the face to the edge segment)."""
-    from .bake_maps import _segment_distance
+    """For every face, the active edges whose kernel can reach it over the surface.
 
-    nb = mesh.face_neighbors() if hasattr(mesh, "face_neighbors") else _face_neighbors(mesh)
+    Breadth-first growth over neighbouring faces, starting at each edge's own faces,
+    while a face is within ``reach`` (smallest distance of its corners to the edge
+    segment). All edges grow at once, ring by ring (vectorised)."""
+    n_f = mesh.n_tris
+    near = [[] for _ in range(n_f)]
+    act = np.flatnonzero(active)
+    if not len(act) or reach <= 0:
+        return near
+    nb = _face_neighbors(mesh)
+    deg = np.array([len(x) for x in nb], dtype=np.int64)
+    ptr = np.concatenate([[0], np.cumsum(deg)])
+    idx = np.array([g for x in nb for g in x], dtype=np.int64)
     verts = mesh.verts
     tris = mesh.tris
-    near = [[] for _ in range(mesh.n_tris)]
-    for e in np.flatnonzero(active).tolist():
-        pa, pb = verts[edges[e, 0]], verts[edges[e, 1]]
-        start = [f for f in edge_faces[e].tolist() if f >= 0]
-        seen = set(start)
-        queue = list(start)
-        while queue:
-            f = queue.pop()
-            near[f].append(e)
-            for g in nb[f]:
-                if g in seen:
-                    continue
-                seen.add(g)
-                d = _segment_distance(verts[tris[g]], pa, pb).min()
-                if d <= reach:
-                    queue.append(g)
+    pa_all = verts[edges[:, 0]]
+    pb_all = verts[edges[:, 1]]
+
+    def dist(e, f):
+        a, b = pa_all[e], pb_all[e]
+        ab = b - a
+        den = np.maximum((ab * ab).sum(1), 1e-30)
+        best = np.full(len(e), np.inf)
+        for c in range(3):
+            p = verts[tris[f, c]]
+            t = np.clip(((p - a) * ab).sum(1) / den, 0.0, 1.0)
+            best = np.minimum(best, np.linalg.norm(p - (a + t[:, None] * ab), axis=1))
+        return best
+
+    ef = edge_faces[act]
+    e0 = np.concatenate([act, act])
+    f0 = np.concatenate([ef[:, 0], ef[:, 1]])
+    ok = f0 >= 0
+    fe, ff = e0[ok], f0[ok]
+    key = np.unique(fe * n_f + ff)
+    acc = [key]
+    front = key
+    # breadth-first: neighbours of ring j lie in rings j-1, j or j+1, so it is enough to
+    # skip the last two accepted rings and the last rejected candidates (a rejected face
+    # may be tested again from another side; its distance, and so the answer, is the same)
+    prev = np.zeros(0, dtype=np.int64)
+    rejected = np.zeros(0, dtype=np.int64)
+    while len(front):
+        e = front // n_f
+        f = front % n_f
+        cnt = deg[f]
+        if not cnt.sum():
+            break
+        ce = np.repeat(e, cnt)
+        start = np.repeat(ptr[f], cnt)
+        offs = np.arange(cnt.sum()) - np.repeat(np.cumsum(cnt) - cnt, cnt)
+        cf = idx[start + offs]
+        cand = np.unique(ce * n_f + cf)
+        skip = np.concatenate([prev, front, rejected])
+        cand = cand[~np.isin(cand, skip)]
+        if not len(cand):
+            break
+        d = dist(cand // n_f, cand % n_f)
+        ok = d <= reach
+        prev, front, rejected = front, cand[ok], cand[~ok]
+        acc.append(front)
+    allk = np.unique(np.concatenate(acc))
+    fs = allk % n_f
+    es = allk // n_f
+    order = np.argsort(fs, kind="stable")
+    fs, es = fs[order], es[order]
+    starts = np.flatnonzero(np.concatenate([[True], fs[1:] != fs[:-1]]))
+    ends = np.concatenate([starts[1:], [len(fs)]])
+    for s0, s1 in zip(starts.tolist(), ends.tolist()):
+        near[int(fs[s0])] = es[s0:s1].tolist()
     return near
 
 
@@ -283,7 +330,8 @@ def prepare(verts, tris, s: CurvatureSettings):
     q = 2.0 + 6.0 * (1.0 - float(np.clip(s.falloff, 0.0, 1.0)))
     # reach where a profile drops below 1e-3: exp(-x^q / 2) = 1e-3
     reach_n = s.edge_width * diag * (2.0 * np.log(1000.0)) ** (1.0 / q) if wn else 0.0
-    reach_w = s.radius * diag * (2.0 * np.log(1000.0)) ** 0.5 if ww else 0.0
+    # wide Gaussian: up to 3 sigma (an edge contributes about 1 % beyond that)
+    reach_w = s.radius * diag * 3.0 if ww else 0.0
     active = ang != 0.0
     near_n = edges_near_faces(mesh, edges, ef, active, reach_n) if wn else None
     near_w = edges_near_faces(mesh, edges, ef, active, reach_w) if ww else None

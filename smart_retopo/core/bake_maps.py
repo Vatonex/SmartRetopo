@@ -157,7 +157,13 @@ def value_noise3(p, spacing, ch=0):
     return out
 
 
-def worn_edge_profile(p, d, strength, width, variation, texel, keep=None):
+def worn_noise(p, width):
+    """The four noise channels of ``worn_edge_profile`` (they depend on the position only)."""
+    return (value_noise3(p, 4.0 * width, 0), value_noise3(p, 0.9 * width, 1),
+            value_noise3(p, 6.0 * width, 2), value_noise3(p, 3.0 * width, 3))
+
+
+def worn_edge_profile(p, d, strength, width, variation, texel, keep=None, noise=None):
     """Crisp, worn edge line at surface points ``p`` with distance ``d`` to the edge.
 
     Thickness, opacity and chipped gaps vary with a 3D noise of the position,
@@ -165,12 +171,11 @@ def worn_edge_profile(p, d, strength, width, variation, texel, keep=None):
     largest half width; a one-texel anti-aliased border (``texel`` = world size
     of a texel) keeps the line sharp instead of blurred. Like Blender's cavity
     shading, weak edges give thin, faint lines and sharp edges thick, bright
-    ones. ``keep`` (0..1 per point) suppresses worn-off gaps, e.g. near corners."""
+    ones. ``keep`` (0..1 per point) suppresses worn-off gaps, e.g. near corners.
+    ``noise``: the result of ``worn_noise(p, width)`` if already computed for ``p``."""
     v = float(np.clip(variation, 0.0, 1.0))
-    n_w = value_noise3(p, 4.0 * width, 0)          # slow thickness change
-    n_r = value_noise3(p, 0.9 * width, 1)          # small chips along the border
-    n_a = value_noise3(p, 6.0 * width, 2)          # opacity change
-    n_g = value_noise3(p, 3.0 * width, 3)          # worn-off gaps
+    # slow thickness change, small chips along the border, opacity change, worn-off gaps
+    n_w, n_r, n_a, n_g = noise if noise is not None else worn_noise(p, width)
     st = np.clip(strength, 0.0, 1.0)
     half = width * (0.35 + 0.65 * st) * (1.0 - v * (0.75 * n_w + 0.3 * n_r))
     half = np.maximum(half, 0.0)
@@ -268,6 +273,7 @@ def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, 
             continue
         cv_ = np.zeros(len(xs))
         cc_ = np.zeros(len(xs))
+        noise = None                      # worn noise of these points, computed once per triangle
         if worn is not None:
             wv_ = np.zeros(len(xs))
             tv = verts[tris[f]]
@@ -291,7 +297,9 @@ def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, 
             if s > 0:
                 np.maximum(cv_, s * fall, out=cv_)
                 if worn is not None:
-                    np.maximum(wv_, worn_edge_profile(p3, d, s, width, variation, texel, keep), out=wv_)
+                    if noise is None:
+                        noise = worn_noise(p3, width)
+                    np.maximum(wv_, worn_edge_profile(p3, d, s, width, variation, texel, keep, noise), out=wv_)
             else:
                 np.maximum(cc_, -s * fall, out=cc_)
         if worn is not None:

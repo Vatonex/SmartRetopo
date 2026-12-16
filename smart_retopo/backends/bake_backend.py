@@ -63,6 +63,7 @@ class BakeSettings:
     output_dir: str = ""
     base_name: str = "model"
     margin_px: int = 4
+    preview: bool = False                # live preview: keep the material slots, no files, no UV quality
     warnings: list = field(default_factory=list)
 
 
@@ -391,8 +392,11 @@ def _remove_object(ob):
 
 
 # --------------------------------------------------------------- material
-def _bake_material(obj, base_name):
-    """One material with an image node per map; replaces the result's slots."""
+def _bake_material(obj, base_name, keep_slots=False):
+    """One material with an image node per map; replaces the result's slots.
+
+    ``keep_slots`` (live preview): put the material into every existing slot instead,
+    so the number of slots and the per-face material indices stay as they are."""
     name = BAKE_MATERIAL_PREFIX + base_name
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     nt = _ensure_material_nodes(mat)
@@ -404,6 +408,10 @@ def _bake_material(obj, base_name):
     bsdf.location = (300, 0)
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     me = obj.data
+    if keep_slots and len(me.materials):
+        for i in range(len(me.materials)):
+            me.materials[i] = mat
+        return mat, nt, bsdf
     me.materials.clear()
     me.materials.append(mat)
     if len(me.polygons):
@@ -550,7 +558,8 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
 
     t0 = time.perf_counter()
     res = int(s.resolution)
-    os.makedirs(s.output_dir, exist_ok=True)
+    if not s.preview:
+        os.makedirs(s.output_dir, exist_ok=True)
     report = {"resolution": res, "files": {}, "seconds": {}, "curvature_mode": s.curvature_mode,
               "ao_source": s.ao_source,
               "curvature_source": s.curvature_source}
@@ -567,14 +576,15 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         report["uv"]["created"] = False
     report["seconds"]["uv"] = time.perf_counter() - t
     # measured UV quality (islands, seams, distortion, overlaps, padding); information only
-    from ..core import uv_metrics as um
+    if not s.preview:
+        from ..core import uv_metrics as um
 
-    t = time.perf_counter()
-    tvq, uvq, _ = _uv_triangles(low.data)
-    report["uv"]["quality"] = um.uv_quality(_verts(low.data), tvq, uvq, res, max(1, int(s.margin_px) // 2))
-    report["seconds"]["uv_quality"] = time.perf_counter() - t
+        t = time.perf_counter()
+        tvq, uvq, _ = _uv_triangles(low.data)
+        report["uv"]["quality"] = um.uv_quality(_verts(low.data), tvq, uvq, res, max(1, int(s.margin_px) // 2))
+        report["seconds"]["uv_quality"] = time.perf_counter() - t
 
-    mat, nt, bsdf = _bake_material(low, s.base_name)
+    mat, nt, bsdf = _bake_material(low, s.base_name, keep_slots=s.preview)
     images = {}
     new_curv = s.curvature_mode != "LEGACY"
     for i, name in enumerate(m for m in MAP_NAMES if m in s.maps):
@@ -710,6 +720,9 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
 
     yield 0.92, "Saving images"
     for name, img in images.items():
+        if s.preview:                       # live preview: the image stays in memory only
+            report["files"][name] = img.name
+            continue
         path = os.path.join(s.output_dir, f"{s.base_name}_{name}.png")
         _save_image(img, path)
         report["files"][name] = path

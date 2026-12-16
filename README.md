@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.13.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.14.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.13.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.14.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -222,6 +222,42 @@ und gefilterten Kanten. Oben auf dem Modell, unten die Textur.*
 über 80 % auf AO. Während eines einzelnen Cycles-Bakes reagiert Blender nicht.
 ESC wirkt zwischen zwei Maps. Details: [docs/BAKING.md](docs/BAKING.md).
 
+## Map-Einstellungen mit Live-Vorschau (neu in 0.14.0)
+
+Im Panel *Baking* wählst du oben die Map: **AO**, **Curvature**, **Edge Wear**
+oder **UVs**. Darunter stehen nur deren Einstellungen. Das Augen-Symbol
+**Preview** zeigt die gewählte Map sofort auf dem Ergebnis, ein zweiter Klick
+schaltet sie wieder aus. Solange die Vorschau an ist, wird sie kurz nach jeder
+Änderung einer Einstellung dieser Map neu berechnet (0,4 s nach dem letzten
+Schieben des Reglers).
+
+* **Preview Size** 256, 512 (Standard) oder 1024 px. Breiten sind in
+  Modellgröße angegeben: Welche Kanten eine Linie bekommen und wie breit
+  Bänder sind, entspricht dem endgültigen Bake. Dünne Edge-Wear-Linien sind
+  bei 256 px schmaler als ein Pixel und wirken dort blass und unscharf; für
+  einen Eindruck der klaren Linien 512 oder 1024 px nehmen.
+* **Show:** *On Base Color* (Grundfarbe mit den Maps wie in Unreal: AO
+  multipliziert, Curvature hellt auf und dunkelt ab, Edge Wear in der *Wear
+  Color*) oder *Map Only* (die Grauwerte selbst; bei Curvature wahlweise
+  Signed, Convex Only, Concave Only).
+* Gemessen am Hauptmann (Stylized, 5.000 Dreiecke): bei 256 px Edge Wear
+  2,7 s, AO 1,2 s, Curvature Legacy 0,6 s, Sharp 1,7 s, Signed 3,5 s, Broad
+  1,8 s; bei 512 px Edge Wear 3,5 s, AO 4,4 s, Sharp 2,8 s, Signed 5,8 s,
+  Broad 3,7 s. Während der Berechnung reagiert Blender kurz nicht.
+  Edge Wear und Signed/Broad Curvature sind dafür seit 0.14.0 deutlich
+  schneller (Edge Wear unverändert Pixel für Pixel).
+
+![Live-Vorschau](docs/images/live_preview.jpg)
+*Hauptmann, Stylized. Von links: Vorschau „On Base Color“ (AO, Curvature,
+Edge Wear, 256 px); Edge Wear „Map Only“ 256 px mit 15°; dieselbe mit 35° und
+6 % Mindestlänge; dieselbe bei 1024 px.*
+* Es werden keine Dateien geschrieben. Die Materialien werden nicht
+  verändert, nur die Zuweisung getauscht; *Preview Off* stellt sie wieder her.
+  *Bake Detail Maps* schaltet eine aktive Vorschau vorher aus.
+* Hat das Ergebnis noch keine UVs, werden sie einmal mit der gewählten
+  UV-Methode erzeugt. Im Tab **UVs** erzeugt *Create UVs Now* neue UVs mit den
+  aktuellen UV-Einstellungen und aktualisiert eine aktive Vorschau.
+
 ## UV-Mapping und Signed Curvature (neu in 0.13.0)
 
 Beides sind **zusätzliche Optionen**. Die Standardwerte bleiben unverändert:
@@ -379,6 +415,7 @@ Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28
 | **Hybrid Retopology** und **Guide Constraints** in Smart Reduction / Rebuild (opt-in) | ✅ implementiert (0.10.0); Rebuild folgt Hard Constraints nur grob, Stylized nutzt keine Guides |
 | **UV-Mapping** (0.13): Optimized xatlas, Component-aware Unwrap, Presets, UV-Qualitätsmetriken im Bericht | ✅ implementiert, siehe [Messwerte](docs/UV_MAPPING.md). Nur im Hintergrundmodus getestet; Standard bleibt Legacy xatlas |
 | **Signed Curvature** (0.13): Signed, Sharp, Broad, 16 Bit, Vorschau und Material-Vorschau | ✅ implementiert, siehe [Messwerte](docs/CURVATURE.md). Nur im Hintergrundmodus getestet; Standard bleibt Legacy |
+| **Live-Vorschau der Maps** (0.14): Map-Tabs, Vorschau pro Map ein/aus, automatische Aktualisierung, Map Only / On Base Color, Create UVs Now | ✅ implementiert. Bedienung und automatische Aktualisierung im Hintergrundmodus getestet; der Timer und das Panel nicht in der Blender-Oberfläche angesehen |
 | KI-Segmentierung (Phase 6) | ❌ nicht implementiert. Die Architektur ist vorbereitet (ein weiteres Signal in der Importance Map) |
 | Vergleich mehrerer unterschiedlicher Parameter-Sätze (Phase 2) | ⚠️ teilweise: es werden mehrere Dreieckszahlen verglichen, nicht verschiedene Schutz-Gewichtungen |
 

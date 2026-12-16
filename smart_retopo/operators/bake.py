@@ -82,6 +82,10 @@ class SMARTRETOPO_OT_bake(common.JobOperatorMixin, bpy.types.Operator):
         if high.n_tris == 0:
             raise ValueError(f"'{src.name}' has no faces.")
         self._res_name = res_obj.name
+        from ..backends import preview_backend as pv
+
+        if pv.active_map(res_obj) is not None:      # the final bake replaces the live preview
+            pv.deactivate(res_obj)
         return bk.bake(context, res_obj, high, bs)
 
     def finish(self, context, bake_report):
@@ -131,4 +135,96 @@ class SMARTRETOPO_OT_bake_preview(bpy.types.Operator):
         return {"FINISHED"}
 
 
-classes = (SMARTRETOPO_OT_bake, SMARTRETOPO_OT_bake_preview)
+_TAB_MAP = {"AO": "ao", "CURVATURE": "curvature", "EDGE_WEAR": "edge_wear"}
+
+
+class SMARTRETOPO_OT_live_preview(bpy.types.Operator):
+    """Show or hide a live preview of this map on the active object. While it is shown, every change of the map's settings updates it shortly afterwards. Materials are not changed, only re-assigned; hiding the preview restores them"""
+
+    bl_idname = "smart_retopo.live_preview"
+    bl_label = "Live Map Preview"
+    bl_options = {"REGISTER", "UNDO"}
+
+    map: bpy.props.EnumProperty(items=[("AO", "AO", ""), ("CURVATURE", "Curvature", ""),
+                                       ("EDGE_WEAR", "Edge Wear", "")])
+
+    @classmethod
+    def poll(cls, context):
+        o = context.active_object
+        return o is not None and o.type == "MESH" and context.mode == "OBJECT"
+
+    def execute(self, context):
+        from ..backends import preview_backend as pv
+
+        obj = context.active_object
+        m = _TAB_MAP[self.map]
+        if pv.active_map(obj) == m:
+            pv.deactivate(obj)
+            self.report({"INFO"}, "Live preview off; materials restored.")
+            return {"FINISHED"}
+        try:
+            msg = pv.compute(context, obj, m)
+        except (ValueError, RuntimeError) as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
+class SMARTRETOPO_OT_live_refresh(bpy.types.Operator):
+    """Compute the live preview again with the current settings"""
+
+    bl_idname = "smart_retopo.live_refresh"
+    bl_label = "Refresh Preview"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        from ..backends import preview_backend as pv
+
+        o = context.active_object
+        return o is not None and o.type == "MESH" and context.mode == "OBJECT" and pv.active_map(o) is not None
+
+    def execute(self, context):
+        from ..backends import preview_backend as pv
+
+        obj = context.active_object
+        try:
+            msg = pv.compute(context, obj, pv.active_map(obj))
+        except (ValueError, RuntimeError) as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
+class SMARTRETOPO_OT_create_uvs(bpy.types.Operator):
+    """Create new UVs on the active object with the UV settings above (the bake uses them unless Recreate UVs is on). An active live preview is updated"""
+
+    bl_idname = "smart_retopo.create_uvs"
+    bl_label = "Create UVs Now"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        o = context.active_object
+        return o is not None and o.type == "MESH" and context.mode == "OBJECT"
+
+    def execute(self, context):
+        from ..backends import preview_backend as pv
+
+        s = context.scene.smart_retopo
+        obj = context.active_object
+        res = int(s.bake_resolution)
+        st = bk.create_uvs(context, obj, s.uv_method, res, s.uv_segment_seams, uv_unwrap_settings(s, res))
+        for w in st.get("warnings", []):
+            self.report({"WARNING"}, w)
+        msg = f"UVs created ({s.uv_method}): {st['islands']} islands"
+        if pv.active_map(obj) is not None:
+            msg += "; " + pv.compute(context, obj, pv.active_map(obj))
+        self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
+classes = (SMARTRETOPO_OT_bake, SMARTRETOPO_OT_bake_preview, SMARTRETOPO_OT_live_preview,
+           SMARTRETOPO_OT_live_refresh, SMARTRETOPO_OT_create_uvs)

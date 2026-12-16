@@ -170,6 +170,37 @@ def test_full_workflow(addon, tmp_path):
     s.curvature_mode = "LEGACY"
     s.recreate_uvs = False
 
+    # live map preview (0.14): toggle per map, update on setting change, restore materials
+    pv = next(m for n, m in sys.modules.items() if n.endswith("smart_retopo.backends.preview_backend"))
+    mats_before = [m.name for m in res.data.materials]
+    s.live_resolution = "256"
+    for tab in ("AO", "CURVATURE", "EDGE_WEAR"):
+        assert "FINISHED" in bpy.ops.smart_retopo.live_preview(map=tab)
+        assert pv.active_map(res) == {"AO": "ao", "CURVATURE": "curvature", "EDGE_WEAR": "edge_wear"}[tab]
+        assert res.data.materials[0].name.startswith("SR_LivePreview_")
+    img = bpy.data.images[f"SRLive_{bpy.path.clean_name(res.name)}_edge_wear"]
+    before_px = list(img.pixels[:])
+    s.wear_edge_angle = 1.0                         # far fewer edges -> different mask
+    pv.run_pending_now(bpy.context)
+    img = bpy.data.images[f"SRLive_{bpy.path.clean_name(res.name)}_edge_wear"]
+    assert list(img.pixels[:]) != before_px
+    s.live_display = "MAP"
+    assert "FINISHED" in bpy.ops.smart_retopo.live_refresh()
+    assert "FINISHED" in bpy.ops.smart_retopo.live_preview(map="EDGE_WEAR")    # toggle off
+    assert pv.active_map(res) is None
+    assert [m.name for m in res.data.materials] == mats_before
+    assert not any(i.name.startswith("SRLive_") for i in bpy.data.images)
+    assert not any(f.startswith("SRLive") for f in os.listdir(str(tmp_path / "bake")))   # no files written
+    # the final bake turns an active preview off first
+    assert "FINISHED" in bpy.ops.smart_retopo.live_preview(map="AO")
+    assert "FINISHED" in bpy.ops.smart_retopo.bake()
+    assert pv.active_map(res) is None and res.data.materials[0].name.startswith("SR_Bake_")
+    s.uv_method = "COMPONENT"
+    assert "FINISHED" in bpy.ops.smart_retopo.create_uvs()
+    s.uv_method = "XATLAS"
+    s.wear_edge_angle = 0.2617993877991494
+    s.live_display = "MATERIAL"
+
     # quads + smooth shading
     bpy.context.view_layer.objects.active = src
     s.topology = "QUADS"
