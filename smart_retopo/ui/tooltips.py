@@ -78,11 +78,10 @@ TIPS = {
     "live_resolution": ("Resolution of the live preview. Widths are given in model size, so lines look as in the "
                         "final bake, only less sharp; larger sizes take longer"),
     "live_display": "How the live preview is shown on the result",
-    "live_display_material": "The base colour with the previewed maps applied as intended for Unreal",
+    "live_display_material": ("The whole look: a base colour with convex / concave curvature, edge wear and AO, "
+                              "palette from one colour family (New Palette picks another)"),
     "live_display_map": "Only the map itself as grey values",
     "live_curv_view": "Which part of the curvature map the live preview shows (Map Only)",
-    "live_base_color": "Base colour of the figure in the live preview (preview only)",
-    "live_wear_color": "Colour of worn edges in the live preview (preview only)",
     "curvature_mode": ("How the curvature map is computed. Legacy = the map until 0.12 (soft bands on result "
                        "edges). The new modes compute a signed curvature of the result's geometry: 0.5 grey = "
                        "flat, white = convex, black = concave, 16-bit, the same angle gives the same grey on "

@@ -227,9 +227,7 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
                 r.operator("smart_retopo.live_refresh", text="", icon="FILE_REFRESH")
                 box.prop(s, "live_display")
                 if s.live_display == "MATERIAL":
-                    r = box.row(align=True)
-                    r.prop(s, "live_base_color", text="")
-                    r.prop(s, "live_wear_color", text="")
+                    box.operator("smart_retopo.new_palette", icon="COLOR")
                 elif tab_map == "curvature":
                     box.prop(s, "live_curv_view")
                 msg = pv.status(obj)
@@ -307,6 +305,7 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
         row.label(text="Baked Maps:")
         row.prop(s, "curv_preview", text="")
         row.operator("smart_retopo.bake_preview", text="Show", icon="SHADING_TEXTURE")
+        row.operator("smart_retopo.new_palette", text="", icon="COLOR")
         col.prop(s, "bake_output_dir")
 
 

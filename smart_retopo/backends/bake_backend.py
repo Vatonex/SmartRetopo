@@ -729,29 +729,29 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         px = _pixels(img)
         report.setdefault("mean", {})[name] = [float(x) for x in px[..., :3].reshape(-1, 3).mean(0)]
 
-    _wire_material(nt, bsdf, nodes)
+    from . import look_material as lm
+
+    # the bake material shows the whole look: base colour, convex / concave curvature,
+    # edge wear and AO with a palette from one colour family
+    lm.wire(nt, bsdf, nodes, object_palette_seed(low))
     report["material"] = mat.name
     report["seconds"]["total"] = time.perf_counter() - t0
     return report
 
 
-def _wire_material(nt, bsdf, nodes):
-    """Preview material: AO x base colour."""
-    if "ao" in nodes:
-        mix = nt.nodes.new("ShaderNodeMix")
-        mix.data_type = "RGBA"
-        mix.blend_type = "MULTIPLY"
-        mix.location = (100, 200)
-        sock = {i.identifier: i for i in mix.inputs}
-        sock["Factor_Float"].default_value = 1.0
-        sock["A_Color"].default_value = (0.8, 0.8, 0.8, 1.0)
-        nt.links.new(nodes["ao"].outputs["Color"], sock["B_Color"])
-        out = next(o for o in mix.outputs if o.identifier == "Result_Color")
-        nt.links.new(out, bsdf.inputs["Base Color"])
-
-
 # -------------------------------------------------------------- preview
 PREVIEW_PREFIX = "SR_Preview_"
+
+
+def object_palette_seed(obj, create=True):
+    """The object's look palette (a random one is chosen once and kept until 'New Palette')."""
+    from . import look_material as lm
+
+    seed = obj.get(lm.LOOK_KEY)
+    if seed is None and create:
+        seed = lm.new_seed()
+        obj[lm.LOOK_KEY] = seed
+    return seed
 
 
 def _preview_images(obj):
@@ -847,21 +847,12 @@ def bake_preview(obj, mode, base_color=(0.55, 0.09, 0.07, 1.0)):
         nt.links.new({"SIGNED": c, "CONVEX": convex, "CONCAVE": concave}[mode], em.inputs["Color"])
         nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
     else:
+        from . import look_material as lm
+
         bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-        bsdf.location = (600, 0)
-        bsdf.inputs["Roughness"].default_value = 0.6
         nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-        col = mix(base_color, base_color, 0.0, y=0, x=0)
-        if "ao" in imgs:
-            col = mix(col, tex("ao", 0), 1.0, "MULTIPLY", y=0, x=100)
-        if "curvature" in imgs:
-            _c, convex, concave = curv_parts()
-            col = mix(col, (1.0, 1.0, 1.0, 1.0), math("MULTIPLY", convex, 0.35, y=300, x=100), "SOFT_LIGHT", y=-100, x=250)
-            col = mix(col, (0.0, 0.0, 0.0, 1.0), math("MULTIPLY", concave, 0.5, y=150, x=100), "MIX", y=-200, x=400)
-        if "edge_wear" in imgs:
-            col = mix(col, (0.85, 0.62, 0.48, 1.0), math("MULTIPLY", tex("edge_wear", -300), 0.8, y=-300, x=100),
-                      "MIX", y=-300, x=500)
-        nt.links.new(col, bsdf.inputs["Base Color"])
+        lm.wire(nt, bsdf, imgs, object_palette_seed(obj))
+        out.location = (bsdf.location.x + 400, 0)
     if "sr_preview_restore" not in obj:
         obj["sr_preview_restore"] = [sl.material.name if sl.material else "" for sl in obj.material_slots]
     for slot in obj.material_slots:

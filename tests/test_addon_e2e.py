@@ -158,6 +158,16 @@ def test_full_workflow(addon, tmp_path):
     assert [v.co[:] for v in res.data.vertices] == co_before
     assert [c for p in res.data.polygons for c in p.normal[:]] == pytest.approx(no_before)
     bake_mat = res.material_slots[0].material.name
+    # the bake material shows the whole look with a palette from one colour family
+    nt = res.material_slots[0].material.node_tree
+    for key in ("col_base", "col_convex", "col_concave", "col_edge_wear", "mix_ao", "mix_wear", "mix_concave",
+                "mix_convex", "convex", "concave"):
+        assert nt.nodes.get("SR_Look_" + key) is not None, key
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    assert not bsdf.inputs["Normal"].is_linked and bsdf.inputs["Base Color"].is_linked
+    col_before = tuple(nt.nodes["SR_Look_col_base"].outputs[0].default_value)
+    assert "FINISHED" in bpy.ops.smart_retopo.new_palette()
+    assert tuple(nt.nodes["SR_Look_col_base"].outputs[0].default_value) != col_before
     for mode in ("SIGNED", "CONVEX", "CONCAVE", "MATERIAL"):
         s.curv_preview = mode
         assert "FINISHED" in bpy.ops.smart_retopo.bake_preview()

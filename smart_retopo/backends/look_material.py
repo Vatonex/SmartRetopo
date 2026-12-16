@@ -1,0 +1,159 @@
+"""The look material: all baked maps combined on one base colour, as intended for
+a single-colour figure in Unreal, with a random palette from one colour family.
+
+Node chain (every step is a labelled node, values can be changed in the editor):
+
+    Base colour
+    -> Convex Curvature   lighter tint of the base   subtle accent of the facets
+    -> Concave Curvature  dark tint of the base      dark geometric transitions
+    -> Edge Wear          light, desaturated tint    clearly visible chipped edges
+    -> x AO (factor)                                 depth between the parts
+    -> Principled BSDF (roughness 0.45)
+
+Curvature is split as in Unreal: Convex = max(0, 2c - 1), Concave = max(0, 1 - 2c)
+(Map Range nodes, clamped). The curvature map is never connected to Normal.
+
+Palette: one random hue per palette; all four colours are variations of it
+(lightness and saturation), so they always belong to the same colour family.
+"""
+
+from __future__ import annotations
+
+import colorsys
+import random
+
+LOOK_KEY = "sr_look_seed"
+NODE_PREFIX = "SR_Look_"
+STRENGTH = {"convex": 0.35, "concave": 0.75, "edge_wear": 0.9, "ao": 0.8}
+
+
+def _lin(c):
+    """sRGB (0..1) -> linear, for colour sockets."""
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
+
+
+def palette(seed):
+    """Four colours of one colour family (linear RGBA): base, convex, concave, wear."""
+    rng = random.Random(int(seed))
+    h = rng.random()
+    s = rng.uniform(0.40, 0.75)
+    v = rng.uniform(0.42, 0.62)
+
+    def hsv(dh, ss, vv):
+        return _lin(colorsys.hsv_to_rgb((h + dh) % 1.0, min(max(ss, 0.0), 1.0), min(max(vv, 0.0), 1.0))) + (1.0,)
+
+    return {
+        "base": hsv(0.0, s, v),
+        "convex": hsv(rng.uniform(-0.03, 0.03), s * 0.75, min(1.0, v * 1.45 + 0.05)),
+        "concave": hsv(rng.uniform(-0.02, 0.02), min(1.0, s * 1.15 + 0.05), v * 0.28),
+        "edge_wear": hsv(rng.uniform(-0.04, 0.04), s * 0.35, min(1.0, 0.82 + 0.15 * rng.random())),
+    }
+
+
+def new_seed():
+    return random.randrange(1, 2 ** 31 - 1)
+
+
+def wire(nt, bsdf, images, seed, x0=-900):
+    """Build the look in node tree ``nt`` feeding ``bsdf``.
+
+    ``images``: {map name: existing image texture node or bpy image}; maps that are
+    missing are skipped. Returns the palette used."""
+    pal = palette(seed)
+
+    def node(kind, name, label, loc):
+        n = nt.nodes.new(kind)
+        n.name = NODE_PREFIX + name
+        n.label = label
+        n.location = loc
+        return n
+
+    def tex(key, y):
+        src = images[key]
+        if hasattr(src, "outputs"):          # an image texture node already in the tree
+            src.location = (x0, y)
+            return src.outputs["Color"]
+        n = node("ShaderNodeTexImage", "img_" + key, key, (x0, y))
+        n.image = src
+        n.interpolation = "Linear"
+        return n.outputs["Color"]
+
+    def rgb(key, label, y):
+        n = node("ShaderNodeRGB", "col_" + key, label, (x0 + 300, y))
+        n.outputs[0].default_value = pal[key]
+        return n.outputs[0]
+
+    def value(key, label, y):
+        n = node("ShaderNodeValue", "str_" + key, label, (x0 + 300, y))
+        n.outputs[0].default_value = STRENGTH[key]
+        return n.outputs[0]
+
+    def mul(a, b, name, loc):
+        n = node("ShaderNodeMath", name, "", loc)
+        n.operation = "MULTIPLY"
+        n.use_clamp = True
+        nt.links.new(a, n.inputs[0])
+        nt.links.new(b, n.inputs[1])
+        return n.outputs[0]
+
+    def mix(a, b, fac, blend, name, label, loc):
+        n = node("ShaderNodeMix", name, label, loc)
+        n.data_type = "RGBA"
+        n.blend_type = blend
+        n.clamp_factor = True
+        sk = {i.identifier: i for i in n.inputs}
+        nt.links.new(fac, sk["Factor_Float"])
+        nt.links.new(a, sk["A_Color"])
+        nt.links.new(b, sk["B_Color"])
+        return next(o for o in n.outputs if o.identifier == "Result_Color")
+
+    def map_range(src, f0, f1, name, label, loc):
+        n = node("ShaderNodeMapRange", name, label, loc)
+        n.clamp = True
+        n.inputs["From Min"].default_value = f0
+        n.inputs["From Max"].default_value = f1
+        n.inputs["To Min"].default_value = 0.0
+        n.inputs["To Max"].default_value = 1.0
+        nt.links.new(src, n.inputs["Value"])
+        return n.outputs["Result"]
+
+    col = rgb("base", "Base Color", 500)
+    x = x0 + 600
+    if "curvature" in images:
+        c = tex("curvature", 200)
+        convex = map_range(c, 0.5, 1.0, "convex", "Convex = max(0, 2c - 1)", (x0 + 300, 300))
+        concave = map_range(c, 0.5, 0.0, "concave", "Concave = max(0, 1 - 2c)", (x0 + 300, 50))
+        col = mix(col, rgb("convex", "Convex Color (facet accent)", -150),
+                  mul(convex, value("convex", "Convex Strength", -350), "convex_f", (x, 300)),
+                  "MIX", "mix_convex", "Convex Curvature: subtle facet accent", (x + 200, 400))
+        col = mix(col, rgb("concave", "Concave Color (dark transitions)", -550),
+                  mul(concave, value("concave", "Concave Strength", -750), "concave_f", (x, 50)),
+                  "MIX", "mix_concave", "Concave Curvature: dark transitions", (x + 400, 250))
+    if "edge_wear" in images:
+        w = tex("edge_wear", -100)
+        col = mix(col, rgb("edge_wear", "Edge Wear Color (chipped edges)", -950),
+                  mul(w, value("edge_wear", "Edge Wear Strength", -1150), "wear_f", (x, -150)),
+                  "MIX", "mix_wear", "Edge Wear: chipped edges", (x + 600, 100))
+    if "ao" in images:
+        a = tex("ao", -400)
+        col = mix(col, a, value("ao", "AO Strength", -1350), "MULTIPLY", "mix_ao", "AO: depth between parts",
+                  (x + 800, -50))
+    nt.links.new(col, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.45
+    bsdf.location = (x + 1100, 0)
+    for n in nt.nodes:
+        if n.type == "OUTPUT_MATERIAL":
+            n.location = (x + 1500, 0)
+    return pal
+
+
+def set_palette(nt, seed):
+    """Recolour an existing look (the strengths and any edits elsewhere stay)."""
+    pal = palette(seed)
+    found = False
+    for key, col in pal.items():
+        n = nt.nodes.get(NODE_PREFIX + "col_" + key)
+        if n is not None:
+            n.outputs[0].default_value = col
+            found = True
+    return found

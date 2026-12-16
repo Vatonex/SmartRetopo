@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.14.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.15.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.14.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.15.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -221,6 +221,33 @@ und gefilterten Kanten. Oben auf dem Modell, unten die Textur.*
 512 px ca. 6–7 s, 1024 px ca. 20–23 s, 2048 px ca. 64–78 s. Davon entfallen
 über 80 % auf AO. Während eines einzelnen Cycles-Bakes reagiert Blender nicht.
 ESC wirkt zwischen zwei Maps. Details: [docs/BAKING.md](docs/BAKING.md).
+
+## Look-Material mit allen Maps (neu in 0.15.0)
+
+Nach *Bake Detail Maps* zeigt das Bake-Material `SR_Bake_<Name>` die ganze
+Figur mit allen Maps auf einer Grundfarbe, so wie sie in Unreal gedacht sind.
+Dieselbe Kette nutzen die Live-Vorschau (*On Base Color*) und *Baked Maps →
+Material Preview*.
+
+| Schritt | Wirkung | Standardstärke |
+|---|---|---|
+| Base Color | Grundfarbe der Figur | – |
+| Convex Curvature `max(0, 2c − 1)` | subtile Betonung der Facetten (hellere Variante der Grundfarbe) | 0,35 |
+| Concave Curvature `max(0, 1 − 2c)` | dunkle geometrische Übergänge (dunkle Variante) | 0,75 |
+| Edge Wear | deutlich sichtbare, angeschlagene Kanten (helle, entsättigte Variante) | 0,9 |
+| AO (Multiplizieren) | Tiefenwirkung zwischen den Modellbestandteilen | 0,8 |
+| Principled BSDF | Roughness 0,45; die Curvature ist nie mit *Normal* verbunden | – |
+
+**Farbpalette:** Jede Figur bekommt eine zufällige Palette aus **einer
+Farbfamilie** (ein Farbton, Grundfarbe, Facettenakzent, dunkle Übergänge und
+Kantenfarbe als Varianten davon). Sie bleibt erhalten, bis du **New Palette**
+(Farb-Symbol neben *Show* bzw. in der Live-Vorschau) klickst; dann werden Bake-
+und Vorschau-Material sofort umgefärbt. Alle Farben und Stärken sind beschriftete
+Knoten im Shader-Editor und lassen sich dort direkt ändern. Die gebackenen
+Texturen ändern sich dadurch nicht.
+
+![Look-Material in vier Paletten](docs/images/look_material.jpg)
+*Hauptmann, Stylized, 1024 px, Sharp Curvature, vier zufällige Paletten.*
 
 ## Map-Einstellungen mit Live-Vorschau (neu in 0.14.0)
 

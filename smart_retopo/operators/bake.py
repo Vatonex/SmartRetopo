@@ -226,5 +226,29 @@ class SMARTRETOPO_OT_create_uvs(bpy.types.Operator):
         return {"FINISHED"}
 
 
-classes = (SMARTRETOPO_OT_bake, SMARTRETOPO_OT_bake_preview, SMARTRETOPO_OT_live_preview,
+class SMARTRETOPO_OT_new_palette(bpy.types.Operator):
+    """Pick another random colour palette (one colour family: base, convex, concave and edge wear colour) for the look of the active object's bake material and live preview"""
+
+    bl_idname = "smart_retopo.new_palette"
+    bl_label = "New Palette"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        o = context.active_object
+        return o is not None and o.type == "MESH"
+
+    def execute(self, context):
+        from ..backends import look_material as lm
+        from ..backends import preview_backend as pv
+
+        obj = context.active_object
+        obj[lm.LOOK_KEY] = lm.new_seed()
+        n = pv.recolor(obj)
+        self.report({"INFO"}, f"New palette applied to {n} material(s)." if n else
+                    "New palette stored; it is used by the next bake or preview.")
+        return {"FINISHED"}
+
+
+classes = (SMARTRETOPO_OT_new_palette, SMARTRETOPO_OT_bake, SMARTRETOPO_OT_bake_preview, SMARTRETOPO_OT_live_preview,
            SMARTRETOPO_OT_live_refresh, SMARTRETOPO_OT_create_uvs)

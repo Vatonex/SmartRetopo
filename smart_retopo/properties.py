@@ -268,12 +268,6 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
         items=[("SIGNED", "Signed", tip("curv_preview_signed")), ("CONVEX", "Convex Only", tip("curv_preview_convex")),
                ("CONCAVE", "Concave Only", tip("curv_preview_concave"))], default="SIGNED",
         update=_live("live_curv_view"))
-    live_base_color: FloatVectorProperty(name="Base Color", description=tip("live_base_color"), subtype="COLOR",
-                                         size=3, min=0.0, max=1.0, default=(0.55, 0.09, 0.07),
-                                         update=_live("live_base_color"))
-    live_wear_color: FloatVectorProperty(name="Wear Color", description=tip("live_wear_color"), subtype="COLOR",
-                                         size=3, min=0.0, max=1.0, default=(0.85, 0.62, 0.48),
-                                         update=_live("live_wear_color"))
     uv_method: EnumProperty(
         name="UV Method", description=tip("uv_method"),
         items=[("XATLAS", "Legacy xatlas", tip("uv_xatlas")),

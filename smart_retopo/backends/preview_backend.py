@@ -120,7 +120,6 @@ def show(obj, map_name, img, s):
     out.location = (900, 0)
     imgs = _live_images(obj)
     imgs[map_name] = img
-    base = tuple(s.live_base_color) + (1.0,)
 
     def tex(key, y):
         n = nt.nodes.new("ShaderNodeTexImage")
@@ -174,32 +173,40 @@ def show(obj, map_name, img, s):
         nt.links.new(val, em.inputs["Color"])
         nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
     else:
-        # single base colour, the live maps applied as intended for Unreal
-        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-        bsdf.location = (600, 0)
-        bsdf.inputs["Roughness"].default_value = 0.6
-        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-        col = mix(base, base, 0.0, y=0, x=0)
+        # the whole look (base colour, curvature, edge wear, AO) with the object's palette;
+        # maps that are not baked (unticked) are left out, the previewed one is always in
+        from . import look_material as lm
+
         use = {"ao": s.bake_ao, "curvature": s.bake_curvature, "edge_wear": s.bake_edge_wear}
-        if "ao" in imgs and (use["ao"] or map_name == "ao"):
-            col = mix(col, tex("ao", 0), 1.0, "MULTIPLY", y=0, x=100)
-        if "curvature" in imgs and (use["curvature"] or map_name == "curvature"):
-            c = tex("curvature", 300)
-            convex = math("MAXIMUM", math("MULTIPLY_ADD", c, 2.0, -1.0, y=300), 0.0, y=300, x=-100)
-            concave = math("MAXIMUM", math("MULTIPLY_ADD", c, -2.0, 1.0, y=150), 0.0, y=150, x=-100)
-            col = mix(col, (1.0, 1.0, 1.0, 1.0), math("MULTIPLY", convex, 0.35, y=300, x=100), "SOFT_LIGHT",
-                      y=-100, x=250)
-            col = mix(col, (0.0, 0.0, 0.0, 1.0), math("MULTIPLY", concave, 0.5, y=150, x=100), "MIX", y=-200, x=400)
-        if "edge_wear" in imgs and (use["edge_wear"] or map_name == "edge_wear"):
-            col = mix(col, tuple(s.live_wear_color) + (1.0,), math("MULTIPLY", tex("edge_wear", -300), 0.8,
-                                                                     y=-300, x=100), "MIX", y=-300, x=500)
-        nt.links.new(col, bsdf.inputs["Base Color"])
+        sel = {k: v for k, v in imgs.items() if use[k] or k == map_name}
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+        lm.wire(nt, bsdf, sel, bk.object_palette_seed(obj))
+        out.location = (bsdf.location.x + 400, 0)
     me = obj.data
     if len(me.materials):
         for i in range(len(me.materials)):
             me.materials[i] = mat
     else:
         me.materials.append(mat)
+
+
+def recolor(obj):
+    """Apply the object's (new) palette to its bake material and live preview."""
+    from . import look_material as lm
+
+    seed = bk.object_palette_seed(obj)
+    done = 0
+    names = {f"SR_LivePreview_{bpy.path.clean_name(obj.name)}"}
+    names.update(m.name for m in obj.data.materials if m)
+    restore = obj.get(RESTORE_KEY)
+    if restore:
+        names.update(n for n in restore if n)
+    for n in names:
+        m = bpy.data.materials.get(n)
+        if m is not None and m.node_tree is not None and lm.set_palette(m.node_tree, seed):
+            done += 1
+    return done
 
 
 def deactivate(obj):
@@ -236,7 +243,7 @@ MAP_OF_SETTING = {
     "edge_wear": ("curvature_source", "wear_style", "wear_edge_angle", "wear_min_length", "wear_width",
                   "wear_variation", "bake_ray_distance"),
 }
-DISPLAY_SETTINGS = ("live_display", "live_curv_view", "live_base_color", "live_wear_color")
+DISPLAY_SETTINGS = ("live_display", "live_curv_view")
 
 
 def setting_changed(context, key):

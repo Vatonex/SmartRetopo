@@ -233,3 +233,24 @@ def test_ao_of_the_result_darkens_inner_corners(tmp_path):
         raise AssertionError("point not on the mesh")
 
     assert ao_at(np.array([0.0, 0.9, 0.0])) < ao_at(np.array([0.0, -0.8, 0.0])) - 0.1
+
+
+def test_look_palette_is_one_colour_family_and_ordered():
+    import colorsys
+
+    from smart_retopo.backends import look_material as lm
+    for seed in range(1, 40):
+        pal = lm.palette(seed)
+        assert pal == lm.palette(seed)                          # reproducible
+
+        def srgb(c):
+            return [x * 12.92 if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055 for x in c[:3]]
+
+        hsv = {k: colorsys.rgb_to_hsv(*srgb(c)) for k, c in pal.items()}
+        h0 = hsv["base"][0]
+        for k, (h, s, v) in hsv.items():
+            d = min(abs(h - h0), 1 - abs(h - h0))
+            assert d < 0.05 or s < 0.05, (seed, k)            # same hue family
+        assert hsv["concave"][2] < hsv["base"][2] < hsv["convex"][2] <= 1.0
+        assert hsv["edge_wear"][2] > hsv["base"][2] and hsv["edge_wear"][1] < hsv["base"][1]
+    assert lm.palette(1) != lm.palette(2)
