@@ -123,7 +123,7 @@ def test_full_workflow(addon, tmp_path):
     engine = bpy.context.scene.render.engine
     assert "FINISHED" in bpy.ops.smart_retopo.bake()
     bake = json.loads(res["smart_retopo_report"])["bake"]
-    assert set(bake["files"]) == {"normal", "ao", "curvature", "edge_wear"}
+    assert set(bake["files"]) == {"ao", "curvature", "edge_wear"}
     for path in bake["files"].values():
         assert os.path.getsize(path) > 100
     assert bake["uv"]["created"] and res.data.uv_layers.active.name == "SR_UV"

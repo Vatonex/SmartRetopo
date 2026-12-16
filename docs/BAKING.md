@@ -49,7 +49,7 @@ Zum Vergleich *Planar Charts* auf denselben Netzen:
 Texeldichte: Verhältnis von UV-Fläche zu 3D-Fläche je Dreieck, geteilt durch den Median (1,0 = überall gleich scharf).
 
 ![Luchsspäher, Stylized Low Poly, 5.000 Dreiecke](images/bake_luchsspaeher.jpg)
-*Links ohne Maps, Mitte mit Normal Map + AO + Edge Wear, rechts nur AO + Edge Wear
+*Links ohne Maps, Mitte mit Normal Map + AO + Edge Wear (Normal Map seit 0.12.0 entfernt), rechts nur AO + Edge Wear
 (Edge Wear hellt die Kanten auf). Cycles-Render, einfarbiges Material.*
 
 ## Beobachtungen
@@ -57,8 +57,8 @@ Texeldichte: Verhältnis von UV-Fläche zu 3D-Fläche je Dreieck, geteilt durch 
 * **Normal Map und Stylized Low Poly vertragen sich schlecht.** Die Normal Map
   überträgt die runde Schattierung des Originals und lässt die Facetten
   verschwinden (Bild Mitte). Für den facettierten Look nur AO, Curvature und
-  Edge Wear verwenden (Bild rechts). Das Add-on gibt dazu nach dem Baken eine
-  Warnung aus, wenn das Ergebnis aus dem Stylized-Modus stammt.
+  Edge Wear verwenden (Bild rechts). Ab 0.12.0 ist die Normal Map deshalb
+  vollständig entfernt.
 * **Edge Wear aus den Ergebniskanten** (Standard) liegt exakt auf den Kanten,
   die eine flach schattierte Figur in Unreal zeigt. Bei Smart-Reduction-Ergebnissen
   von KI-Meshes sind diese Linien stellenweise unterbrochen, weil das Netz
@@ -138,3 +138,34 @@ Von links: 1 bis 0.11 (Original, 20 %, 64 Samples) · 2 Original, 6 % ·
 * **Regressionstest:** Abweichungen gegenüber 0.8.0 nur bei den AO-Pixeln und
   -Einstellungen (sowie den Edge-Wear-Änderungen aus 0.11). Neue Baseline:
   `tests/regression/baseline_v0.12.0.json`.
+
+
+## Seams an den Bauteilen (ab 0.12.0, Standard)
+
+Option **Seams at Segments** (nur xatlas): Die UVs werden pro erkanntem Bauteil
+(Attribut `SR_Segment`, fehlt es, wird es auf dem Ergebnis automatisch berechnet)
+erzeugt. Keine UV-Insel reicht über eine Bauteilgrenze.
+
+Gemessen an den 5.000-Dreiecke-Ergebnissen, 1024 px (ohne → mit Bauteil-Seams):
+
+| Modell | Modus | Inseln | Genutzte Fläche | Naht in konkaven Spalten | Naht auf glatten Flächen |
+|---|---|---|---|---|---|
+| dorfwachen_hauptmann | smart | 277 → 319 | 54,8 → 55,1 % | 31,6 → 37,4 % | 20,2 → 16,4 % |
+| dorfwachen_hauptmann | stylized | 304 → 348 | 56,7 → 56,5 % | 32,3 → 38,9 % | 14,7 → 11,5 % |
+| luchsspaeher | smart | 378 → 400 | 51,4 → 51,5 % | 27,1 → 31,9 % | 28,4 → 22,8 % |
+| luchsspaeher | stylized | 382 → 411 | 51,8 → 52,1 % | 26,0 → 29,7 % | 16,9 → 14,3 % |
+
+Anteil der Nahtlänge an der gesamten Kantenlänge. Gespiegelte Dreiecke: 0 in allen Fällen.
+
+![UV-Inseln ohne und mit Bauteil-Seams](images/uv_seams.jpg)
+*Hauptmann, Stylized: links ohne, rechts mit Bauteil-Seams (je vorne und hinten, eine Farbe je UV-Insel).*
+
+Grenze: xatlas teilt jedes Bauteil weiter in kleinere Inseln, damit die Textur
+wenig verzerrt. Gliedmaßen wie der Arm bestehen deshalb weiterhin aus mehreren
+Inseln.
+
+## Normal Map entfernt (0.12.0)
+
+Die Tangent-Space Normal Map vom Original ist entfernt. Sie hat die runde
+Schattierung des Originals auf die facettierte Figur übertragen. Getestete
+Alternativen („nur feine Details“) haben nicht überzeugt.

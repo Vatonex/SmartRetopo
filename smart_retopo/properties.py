@@ -171,14 +171,9 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
         name="Texture Size", description=tip("bake_resolution"),
         items=[("256", "256 x 256", ""), ("512", "512 x 512", ""), ("1024", "1024 x 1024", ""),
                ("2048", "2048 x 2048", "")], default="1024")
-    bake_normal: BoolProperty(name="Normal Map", description=tip("bake_normal"), default=True)
     bake_ao: BoolProperty(name="Ambient Occlusion", description=tip("bake_ao"), default=True)
     bake_curvature: BoolProperty(name="Curvature Map", description=tip("bake_curvature"), default=True)
     bake_edge_wear: BoolProperty(name="Edge Wear Mask", description=tip("bake_edge_wear"), default=True)
-    normal_format: EnumProperty(
-        name="Normal Format", description=tip("normal_format"),
-        items=[("DIRECTX", "DirectX (Unreal)", tip("normal_directx")),
-               ("OPENGL", "OpenGL (Blender, Unity)", tip("normal_opengl"))], default="DIRECTX")
     curvature_source: EnumProperty(
         name="Edge Source", description=tip("curvature_source"),
         items=[("LOW", "Result Edges", tip("curvature_low")),

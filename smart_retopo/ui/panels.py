@@ -203,14 +203,9 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
         col = self.layout.column()
         col.prop(s, "bake_resolution")
         row = col.row(align=True)
-        row.prop(s, "bake_normal")
         row.prop(s, "bake_ao")
-        row = col.row(align=True)
         row.prop(s, "bake_curvature")
-        row.prop(s, "bake_edge_wear")
-        sub = col.column()
-        sub.active = s.bake_normal
-        sub.prop(s, "normal_format")
+        col.prop(s, "bake_edge_wear")
         sub = col.column()
         sub.active = s.bake_curvature or s.bake_edge_wear
         sub.prop(s, "curvature_source")
@@ -222,7 +217,7 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
             if s.wear_style == "WORN":
                 sub.prop(s, "wear_variation")
         sub = col.column()
-        sub.active = s.bake_normal or s.bake_ao or s.curvature_source == "HIGH"
+        sub.active = (s.bake_ao and s.ao_source == "ORIGINAL") or s.curvature_source == "HIGH"
         sub.prop(s, "bake_ray_distance")
         sub = col.column()
         sub.active = s.bake_ao

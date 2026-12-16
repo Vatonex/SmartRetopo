@@ -29,7 +29,7 @@ from ..core import uv_charts as uc
 from ..core.mesh_data import TriMesh
 from . import blender_backend as bb
 
-MAP_NAMES = ("normal", "ao", "curvature", "edge_wear")
+MAP_NAMES = ("ao", "curvature", "edge_wear")   # the normal map was removed in 0.12
 UV_NAME = "SR_UV"
 CURV_ATTRIBUTE = "SR_BakeCurvature"
 BAKE_MATERIAL_PREFIX = "SR_Bake_"
@@ -39,8 +39,7 @@ BAKE_MATERIAL_PREFIX = "SR_Bake_"
 class BakeSettings:
     resolution: int = 1024
     maps: tuple = MAP_NAMES
-    normal_format: str = "DIRECTX"       # DIRECTX (Unreal) or OPENGL (Blender, Unity)
-    ray_distance: float = 0.02           # fraction of the bounding-box diagonal
+    ray_distance: float = 0.02           # fraction of the bounding-box diagonal (AO / curvature from the original)
     ao_source: str = "RESULT"            # RESULT = AO of the optimised mesh itself (default since 0.12),
                                          # ORIGINAL = AO of the high-poly baked onto the result (until 0.11)
     ao_distance: float = 0.06            # fraction of the bounding-box diagonal (until 0.11: 0.2)
@@ -407,7 +406,7 @@ def _new_image(name, res):
         bpy.data.images.remove(old)
     img = bpy.data.images.new(name, res, res, alpha=False, float_buffer=False)
     img.colorspace_settings.name = "Non-Color"
-    img.generated_color = (0.5, 0.5, 1.0, 1.0) if name.endswith("_normal") else (0.0, 0.0, 0.0, 1.0)
+    img.generated_color = (0.0, 0.0, 0.0, 1.0)
     return img
 
 
@@ -518,9 +517,6 @@ def _cycles_bake(context, high, low, bake_type, diag, s: BakeSettings):
     kw = dict(type=bake_type, use_selected_to_active=True, cage_extrusion=s.ray_distance * diag,
               max_ray_distance=2.0 * s.ray_distance * diag, margin=int(s.margin_px), margin_type="EXTEND",
               use_clear=True)
-    if bake_type == "NORMAL":
-        kw.update(normal_space="TANGENT", normal_r="POS_X", normal_b="POS_Z",
-                  normal_g="NEG_Y" if s.normal_format == "DIRECTX" else "POS_Y")
     with _Selection(context, [high, low], low):
         res = bpy.ops.object.bake(**kw)
     if "FINISHED" not in res:
@@ -535,7 +531,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
     t0 = time.perf_counter()
     res = int(s.resolution)
     os.makedirs(s.output_dir, exist_ok=True)
-    report = {"resolution": res, "files": {}, "seconds": {}, "normal_format": s.normal_format,
+    report = {"resolution": res, "files": {}, "seconds": {},
               "ao_source": s.ao_source,
               "curvature_source": s.curvature_source}
     diag = high_tm.bbox_diagonal()
@@ -567,7 +563,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         report["seconds"]["curvature_analysis"] = time.perf_counter() - t
 
     high = None
-    cycles_maps = [m for m in ("normal", "ao") if m in images and (m != "ao" or s.ao_source == "ORIGINAL")]
+    cycles_maps = ["ao"] if "ao" in images and s.ao_source == "ORIGINAL" else []
     if need_high_curv:
         cycles_maps.append("curvature_high")
     try:
@@ -591,7 +587,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
                             _set_pixels(images["edge_wear"], gray=px[..., 1])
                     else:
                         nt.nodes.active = nodes[m]
-                        _cycles_bake(context, high, low, "NORMAL" if m == "normal" else "AO", diag, s)
+                        _cycles_bake(context, high, low, "AO", diag, s)
                     report["seconds"][m] = time.perf_counter() - t
     finally:
         if high is not None:
@@ -672,34 +668,14 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         px = _pixels(img)
         report.setdefault("mean", {})[name] = [float(x) for x in px[..., :3].reshape(-1, 3).mean(0)]
 
-    _wire_material(nt, bsdf, nodes, s.normal_format)
+    _wire_material(nt, bsdf, nodes)
     report["material"] = mat.name
     report["seconds"]["total"] = time.perf_counter() - t0
     return report
 
 
-def _wire_material(nt, bsdf, nodes, normal_format):
-    """Preview material: normal map (G flipped back for DirectX), AO x base colour."""
-    if "normal" in nodes:
-        src = nodes["normal"].outputs["Color"]
-        if normal_format == "DIRECTX":
-            sep = nt.nodes.new("ShaderNodeSeparateColor")
-            inv = nt.nodes.new("ShaderNodeMath")
-            inv.operation = "SUBTRACT"
-            inv.inputs[0].default_value = 1.0
-            comb = nt.nodes.new("ShaderNodeCombineColor")
-            sep.location, inv.location, comb.location = (-250, 400), (-100, 400), (50, 400)
-            nt.links.new(src, sep.inputs["Color"])
-            nt.links.new(sep.outputs["Red"], comb.inputs["Red"])
-            nt.links.new(sep.outputs["Green"], inv.inputs[1])
-            nt.links.new(inv.outputs["Value"], comb.inputs["Green"])
-            nt.links.new(sep.outputs["Blue"], comb.inputs["Blue"])
-            src = comb.outputs["Color"]
-        nm = nt.nodes.new("ShaderNodeNormalMap")
-        nm.location = (150, -300)
-        nm.space = "TANGENT"
-        nt.links.new(src, nm.inputs["Color"])
-        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+def _wire_material(nt, bsdf, nodes):
+    """Preview material: AO x base colour."""
     if "ao" in nodes:
         mix = nt.nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"

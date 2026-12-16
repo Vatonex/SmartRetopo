@@ -91,8 +91,8 @@ def write_text_report(obj, report):
                        f"{bud:>7} {res_:>7} {dev:>7} {r['max_deviation_pct']:>6.2f}{flag}")
     bake = report.get("bake")
     if bake:
-        out.append(f"Baked maps ({bake['resolution']} x {bake['resolution']} px, normal format "
-                   f"{bake['normal_format']}, edge source {bake['curvature_source']}):")
+        out.append(f"Baked maps ({bake['resolution']} x {bake['resolution']} px, "
+                   f"edge source {bake['curvature_source']}):")
         for name, path in bake["files"].items():
             out.append(f"  {name:<10} {path}")
         uv = bake.get("uv") or {}

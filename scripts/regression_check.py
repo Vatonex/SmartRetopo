@@ -10,7 +10,7 @@ baked pixels) plus key measured values:
 * Optimize Mesh: Smart Reduction (with quality control), with segments,
   Rebuild Topology (triangles, joined quads), Stylized Low Poly, Preview,
 * Compare With Original,
-* Bake Detail Maps (UVs, normal, AO, curvature, edge wear),
+* Bake Detail Maps (UVs, AO, curvature, edge wear),
 * Export FBX (success and file size).
 
 Usage:

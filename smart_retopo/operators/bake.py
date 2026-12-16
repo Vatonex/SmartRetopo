@@ -24,11 +24,11 @@ def _output_dir(path):
 
 
 def bake_settings(s, base_name, output_dir) -> bk.BakeSettings:
-    maps = tuple(m for m, on in (("normal", s.bake_normal), ("ao", s.bake_ao), ("curvature", s.bake_curvature),
+    maps = tuple(m for m, on in (("ao", s.bake_ao), ("curvature", s.bake_curvature),
                                  ("edge_wear", s.bake_edge_wear)) if on)
     res = int(s.bake_resolution)
     return bk.BakeSettings(
-        resolution=res, maps=maps, normal_format=s.normal_format,
+        resolution=res, maps=maps,
         ray_distance=s.bake_ray_distance / 100.0, ao_distance=s.ao_distance / 100.0, ao_samples=s.ao_samples,
         ao_source=s.ao_source, ao_smooth=s.ao_smoothing,
         curvature_source=s.curvature_source, edge_angle_deg=float(s.wear_edge_angle) * 57.29577951308232,
@@ -68,10 +68,6 @@ class SMARTRETOPO_OT_bake(common.JobOperatorMixin, bpy.types.Operator):
         if res_obj is None:
             raise RuntimeError("The result object no longer exists.")
         report = common.load_report(res_obj) or {}
-        if report.get("stylization") and "normal" in bake_report["files"]:
-            bake_report.setdefault("warnings", []).append(
-                "Stylized result: the normal map carries the rounded shading of the original and hides the "
-                "facets. For the faceted look use AO, curvature and edge wear without the normal map.")
         report["bake"] = bake_report
         common.store_report(res_obj, report)
         write_text_report(res_obj, report)

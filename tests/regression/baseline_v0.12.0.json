@@ -11,18 +11,17 @@
     "faces": 1500,
     "geometry": "3a1285cb84fc61cc4855ba3f81543f5fde0a7e1a1eb26649",
     "importance": "f34e199de08b8c88",
-    "uv": "4efceca97ccd2cb2",
+    "uv": "0826b0a7dcf50eb5",
     "verts": 756
    },
    "pixels": {
-    "ao": "6caa502269b77a9d",
-    "curvature": "329258260d5e6338",
-    "edge_wear": "ce56dac4dd0f3a9b",
-    "normal": "783d959b28e3a3ce"
+    "ao": "6c85f536adf9cb67",
+    "curvature": "66cd0c14b191c491",
+    "edge_wear": "53340c5d900b9d25"
    },
    "uv": {
-    "coverage": 0.5500114071418074,
-    "islands": 58,
+    "coverage": 0.5391911052398564,
+    "islands": 89,
     "method": "XATLAS"
    }
   },
@@ -344,18 +343,17 @@
     "faces": 600,
     "geometry": "86c9edf149890a5f4d3248344735115afb51bbcd2ff94da5",
     "importance": "6c38d717a4cd8dad",
-    "uv": "efeebac86ba1ac50",
+    "uv": "6c738351f663edc6",
     "verts": 302
    },
    "pixels": {
-    "ao": "5fc629306d51236a",
-    "curvature": "c024276c13b272db",
-    "edge_wear": "0cc8feab151c5622",
-    "normal": "3f43ccfed98a5253"
+    "ao": "c5d317198f4323e9",
+    "curvature": "e7cbebcfbbf509dc",
+    "edge_wear": "5b11806d4856c756"
    },
    "uv": {
-    "coverage": 0.9277397614222718,
-    "islands": 6,
+    "coverage": 0.87748381514216,
+    "islands": 7,
     "method": "XATLAS"
    }
   },
@@ -621,7 +619,6 @@
   "bake_ao": true,
   "bake_curvature": true,
   "bake_edge_wear": true,
-  "bake_normal": true,
   "bake_output_dir": [
    "/",
    "/",
@@ -686,15 +683,6 @@
    "N"
   ],
   "n_views": 12,
-  "normal_format": [
-   "D",
-   "I",
-   "R",
-   "E",
-   "C",
-   "T",
-   "X"
-  ],
   "preset": [
    "C",
    "U",
@@ -756,6 +744,7 @@
    "A",
    "S"
   ],
+  "uv_segment_seams": true,
   "validation_resolution": 160,
   "wear_edge_angle": 0.2618,
   "wear_min_length": 3.0,
@@ -780,18 +769,17 @@
     "faces": 5000,
     "geometry": "f9324d9a22fd89fca8675fa36ef268ef0cb8f44322db1d0b",
     "importance": "b7f44c3f0808c2e1",
-    "uv": "6ec039af2d2135d0",
+    "uv": "4b1b986b2fff6f87",
     "verts": 2490
    },
    "pixels": {
-    "ao": "2679d98518fb4904",
-    "curvature": "b0babe54e58c1d36",
-    "edge_wear": "2584071c833fbe72",
-    "normal": "54b428ece85b60af"
+    "ao": "15ad55c1c5f9d79a",
+    "curvature": "e591c33b1a00d961",
+    "edge_wear": "36ea4bdfcf9c0e1b"
    },
    "uv": {
-    "coverage": 0.4155907272446351,
-    "islands": 296,
+    "coverage": 0.41326627859002407,
+    "islands": 319,
     "method": "XATLAS"
    }
   },

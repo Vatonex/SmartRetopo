@@ -154,7 +154,7 @@ als Waffe erkannt. Budgets pro Segment gibt es nur in *Smart Reduction*;
 
 ![Luchsspäher, Stylized: ohne Maps, mit allen Maps, nur AO + Edge Wear](docs/images/bake_luchsspaeher.jpg)
 *Luchsspäher, Stylized Low Poly mit 5.000 Dreiecken. Links ohne Maps, Mitte mit
-Normal Map + AO + Edge Wear, rechts nur AO + Edge Wear.*
+Normal Map + AO + Edge Wear (Normal Map seit 0.12.0 entfernt), rechts nur AO + Edge Wear.*
 
 Das Ergebnisobjekt auswählen, im Panel **Baking** die Einstellungen prüfen und
 **Bake Detail Maps** klicken. Die .blend-Datei muss vorher gespeichert sein
@@ -163,7 +163,6 @@ Das Ergebnisobjekt auswählen, im Panel **Baking** die Einstellungen prüfen und
 
 | Datei | Inhalt | Verwendung in Unreal |
 |---|---|---|
-| `<Name>_normal.png` | Tangent-Space Normal Map vom Original (Cycles), standardmäßig **DirectX** (grüner Kanal gespiegelt) | Normal-Eingang. Textur-Kompression „Normalmap“ |
 | `<Name>_ao.png` | Ambient Occlusion des Originals | mit der Grundfarbe multiplizieren |
 | `<Name>_curvature.png` | 0,5 grau = flach, heller = konvexe Kante, dunkler = konkave Kante | als Maske, sRGB ausschalten |
 | `<Name>_edge_wear.png` | Weiß = abgenutzte, hervorgehobene Kante | Grundfarbe an Kanten aufhellen (Lerp mit hellerer Farbe), sRGB ausschalten |
@@ -185,10 +184,13 @@ Das Ergebnisobjekt auswählen, im Panel **Baking** die Einstellungen prüfen und
   Vorschau in Blender. Das Original bleibt unverändert. Der High-Poly-Teil des
   Bakes ist eine temporäre Kopie, die danach gelöscht wird. Render-Engine und
   Einstellungen der Szene werden wiederhergestellt.
-* **Wichtig für Stylized Low Poly:** Die Normal Map überträgt die runde
-  Schattierung des Originals und lässt die Facetten verschwinden (Bild Mitte).
-  Für den kantigen Look nur AO, Curvature und Edge Wear verwenden. Das Add-on
-  warnt in diesem Fall.
+* **Keine Normal Map mehr (ab 0.12.0):** Sie hat die runde Schattierung des
+  Originals übertragen und die Facetten verschwinden lassen (Bild Mitte). Sie
+  wurde deshalb vollständig entfernt.
+* **Seams an den Bauteilen (ab 0.12.0, Option „Seams at Segments“, Standard an):**
+  xatlas schneidet die UVs zusätzlich entlang der erkannten Bauteile. Brustpanzer,
+  Umhang oder Stiefel bekommen eigene Inseln, und mehr Nähte liegen in den Spalten
+  zwischen den Teilen statt auf glatten Flächen. Messwerte in [BAKING.md](docs/BAKING.md).
 
 **Edge Wear ab 0.11.0 („Worn“):** klare, nicht weichgezeichnete Linien wie bei
 Blenders Cavity-Shading: Jede Facettenkante bekommt eine Linie (ab 15°), flache
@@ -339,7 +341,7 @@ Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28
 | FBX-Export | ✅ implementiert |
 | **Rebuild Topology** (Phase 3): adaptives, kantenerhaltendes Remeshing (Split/Collapse/Flip/Relax), Dichte nach Importance Map und Krümmung, sichere Projektion aufs Original, Anpassung an die Originaloberfläche; Quads über zusammengefügte Dreiecke oder QuadriFlow | ✅ implementiert (0.4.0), siehe [Messwerte](docs/REBUILD.md) |
 | **Stylized Low Poly** (Phase 4): Detailfilter (Falten, Unebenheiten), Erkennung ebener Facetten, facettenorientierte Reduktion, Abflachen der Facetten, Schutz wichtiger Bereiche | ✅ implementiert (0.3.0), siehe [Messwerte](docs/STYLIZED.md) |
-| **Bake Detail Maps** (Phase 5): automatische UVs (xatlas), Tangent-Space Normal Map (DirectX/OpenGL), AO, Curvature Map, Edge Wear Mask; 256–2048 px; PNG-Export; Vorschau-Material | ✅ implementiert (0.5.0), siehe [Messwerte](docs/BAKING.md). Getestet nur im Hintergrundmodus, nicht in der Blender-Oberfläche |
+| **Bake Detail Maps** (Phase 5): automatische UVs (xatlas, Seams an Bauteilen), AO, Curvature Map, Edge Wear Mask; 256–2048 px; PNG-Export; Vorschau-Material | ✅ implementiert (0.5.0), siehe [Messwerte](docs/BAKING.md). Getestet nur im Hintergrundmodus, nicht in der Blender-Oberfläche |
 | **Segmente** (ohne KI): automatische Bauteile, Farbanzeige, Auswählen/Trennen/Zusammenführen/Neu/Schützen, Eigenschaften pro Segment, Mindestanzahl, fehlerausgleichendes Budget, keine Einschnürung an Grenzen, Bericht pro Segment | ✅ implementiert (0.7.0), siehe [Messwerte](docs/SEGMENTATION.md). Budget nur in Smart Reduction. Multi-View-Bildsegmentierung mit 2D→3D-Projektion ab 0.8.0 (Option, ohne messbaren Gewinn) |
 | **Guided Retopology**: Draw, Loop, Contour, Strip, Mirror, Bridge, Fill, Relax (auch Pinsel), Grab, Project, Pin, Erase, Resample, Local Retopology, Guide-Typen, Werkzeugleiste mit Icons, eigener Reiter | ✅ implementiert (0.9.0/0.10.0); Mausbedienung nur ohne Fenster getestet |
 | **Hybrid Retopology** und **Guide Constraints** in Smart Reduction / Rebuild (opt-in) | ✅ implementiert (0.10.0); Rebuild folgt Hard Constraints nur grob, Stylized nutzt keine Guides |

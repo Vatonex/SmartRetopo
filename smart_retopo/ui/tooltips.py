@@ -66,15 +66,10 @@ TIPS = {
     "keep_decimate_object": "Keep the Decimate comparison mesh as a separate object for visual comparison",
     # baking (phase 5)
     "bake_resolution": "Size of every baked texture in pixels",
-    "bake_normal": ("Tangent-space normal map from the original onto the result (Cycles, selected to active). "
-                    "Adds small surface detail to the shading; it does not replace the geometric shape"),
     "bake_ao": "Ambient occlusion of the original, baked onto the result (Cycles)",
     "bake_curvature": "Curvature map: 0.5 grey = flat, brighter = convex edges, darker = concave edges",
     "bake_edge_wear": ("Mask for worn, highlighted edges in Unreal (white = edge). Use it to lighten or tint "
                        "convex edges of the single-colour figure in the material"),
-    "normal_format": "Green channel convention of the normal map",
-    "normal_directx": "Green channel flipped (Y-), the convention Unreal Engine expects",
-    "normal_opengl": "Green channel Y+, the convention of Blender and Unity",
     "curvature_source": "Where curvature and edge wear come from",
     "curvature_low": ("The sharp edges of the optimized mesh itself: crisp lines exactly on the edges that a "
                       "flat-shaded figure shows in Unreal (recommended)"),

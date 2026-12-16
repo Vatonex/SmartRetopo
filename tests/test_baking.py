@@ -105,9 +105,7 @@ def test_bake_restores_scene_and_keeps_original(tmp_path):
     rep = ma.run(bk.bake(bpy.context, low, tm, s))
     for name in bk.MAP_NAMES:
         assert os.path.getsize(rep["files"][name]) > 100
-    # flat-ish noisy cube faces: normal map near (0.5, 0.5, 1) on average
-    n = rep["mean"]["normal"]
-    assert abs(n[0] - 0.5) < 0.1 and abs(n[1] - 0.5) < 0.1 and n[2] > 0.8
+    assert "normal" not in rep["files"]        # the normal map was removed in 0.12
     assert rep["feature_edges_convex"] == 12
     assert 0.0 < rep["mean"]["edge_wear"][0] < 0.5
     assert rep["uv"]["created"]
