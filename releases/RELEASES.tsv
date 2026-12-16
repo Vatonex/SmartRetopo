@@ -12,3 +12,4 @@
 0.12.0	2e4d3bf973929b3e099f9401a36912c5acf1d685	AO vom Ergebnis-Netz, AO-Glättung, Edge Wear Variation 1,0, UV-Seams an Bauteilen, Normal Map entfernt.
 0.13.0	513af232edfdc46744b2945462ffc6dd081c528a	Neue UV-Methoden Optimized xatlas und Component-aware Unwrap (85–92 % weniger UV-Inseln mit Large Components, keine Überlappungen), Signed/Sharp/Broad Curvature (16 Bit), Bake-Vorschau; Standardwerte unverändert.
 0.14.0	1c24615705fabb2d3ec63fefe2c6e76b6e11b088	Map-Tabs im Baking-Panel mit Live-Vorschau pro Map (Augen-Symbol, automatische Aktualisierung), Create UVs Now; Edge Wear und Signed/Broad Curvature schneller; Standardwerte und Bake-Ergebnisse unverändert.
+0.15.0	5fd0a442671fa1393b57ddeaa4c9d9106827c892	Look-Material: alle Maps auf einer Grundfarbe (Convex-Akzent, dunkle Concave-Übergänge, angeschlagene Kanten, AO), zufällige Palette aus einer Farbfamilie, New Palette; gebackene Maps unverändert.
