@@ -1,0 +1,1107 @@
+{
+ "creature": {
+  "analyze": {
+   "faces": 30312,
+   "geometry": "1054b455398eb76be87f0873a146758459a6f94545d7d777",
+   "importance": "c555af6c179530ab",
+   "verts": 15162
+  },
+  "bake": {
+   "mesh": {
+    "faces": 1500,
+    "geometry": "3a1285cb84fc61cc4855ba3f81543f5fde0a7e1a1eb26649",
+    "importance": "f34e199de08b8c88",
+    "uv": "4efceca97ccd2cb2",
+    "verts": 756
+   },
+   "pixels": {
+    "ao": "7137cb40523055a7",
+    "curvature": "329258260d5e6338",
+    "edge_wear": "ec51528617789e9e",
+    "normal": "783d959b28e3a3ce"
+   },
+   "uv": {
+    "coverage": 0.5500114071418074,
+    "islands": 58,
+    "method": "XATLAS"
+   }
+  },
+  "compare": {
+   "candidates": [
+    [
+     1500,
+     1500,
+     true
+    ]
+   ],
+   "cmp_dec_chamfer": 0.043532,
+   "cmp_sr_chamfer": 0.046727,
+   "m_chamfer_pct": 0.046726,
+   "m_hausdorff_pct": 0.488408,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.126661,
+   "m_silhouette_iou_min": 0.98037,
+   "output_triangles": 1500,
+   "reached_target": true,
+   "target_triangles": 1500,
+   "validated": true,
+   "warnings": []
+  },
+  "export_fbx_bytes": true,
+  "preview": {
+   "faces": 1500,
+   "geometry": "3a1285cb84fc61cc4855ba3f81543f5fde0a7e1a1eb26649",
+   "importance": "f34e199de08b8c88",
+   "verts": 756
+  },
+  "rebuild": {
+   "faces": 1540,
+   "geometry": "584330392d8ca79af424566d440869e146888a2ab0a66929",
+   "verts": 776
+  },
+  "rebuild_quads": {
+   "faces": 1208,
+   "geometry": "584330392d8ca79ad3dfdd20f8259ec3525446db32475aaa",
+   "verts": 776
+  },
+  "rebuild_quads_report": {
+   "candidates": [
+    [
+     1500,
+     1540,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.065596,
+   "m_hausdorff_pct": 0.437331,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.174199,
+   "m_silhouette_iou_min": 0.978441,
+   "output_triangles": 1540,
+   "reached_target": true,
+   "rebuild_quality": 0.770297,
+   "target_triangles": 1500,
+   "validated": true,
+   "warnings": [
+    "1 vertices could not be projected safely onto the original surface and kept their position."
+   ]
+  },
+  "rebuild_report": {
+   "candidates": [
+    [
+     1500,
+     1540,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.065596,
+   "m_hausdorff_pct": 0.437331,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.174199,
+   "m_silhouette_iou_min": 0.978441,
+   "output_triangles": 1540,
+   "reached_target": true,
+   "rebuild_quality": 0.770297,
+   "target_triangles": 1500,
+   "validated": true,
+   "warnings": [
+    "1 vertices could not be projected safely onto the original surface and kept their position."
+   ]
+  },
+  "segment": {
+   "SR_Segment": "fd69a5dc6ad41048",
+   "faces": 30312,
+   "geometry": "1054b455398eb76be87f0873a146758459a6f94545d7d777",
+   "importance": "c555af6c179530ab",
+   "verts": 15162
+  },
+  "segment_items": [
+   [
+    "Accessory 1",
+    "accessory",
+    140
+   ],
+   [
+    "Part 2",
+    "part",
+    1213
+   ],
+   [
+    "Accessory 3",
+    "accessory",
+    304
+   ],
+   [
+    "Cloth 4",
+    "cloth",
+    3498
+   ],
+   [
+    "Accessory 5",
+    "accessory",
+    183
+   ],
+   [
+    "Part 6",
+    "part",
+    2039
+   ],
+   [
+    "Part 7",
+    "part",
+    1171
+   ],
+   [
+    "Part 8",
+    "part",
+    543
+   ],
+   [
+    "Accessory 9",
+    "accessory",
+    298
+   ],
+   [
+    "Head 10",
+    "head",
+    5129
+   ],
+   [
+    "Part 11",
+    "part",
+    12301
+   ],
+   [
+    "Cloth 12",
+    "cloth",
+    3493
+   ]
+  ],
+  "segment_multiview": {
+   "SR_Segment": "7eb21fd3b0e91b54",
+   "faces": 30312,
+   "geometry": "1054b455398eb76be87f0873a146758459a6f94545d7d777",
+   "importance": "c555af6c179530ab",
+   "verts": 15162
+  },
+  "smart": {
+   "faces": 1500,
+   "geometry": "3a1285cb84fc61cc4855ba3f81543f5fde0a7e1a1eb26649",
+   "importance": "f34e199de08b8c88",
+   "verts": 756
+  },
+  "smart_report": {
+   "candidates": [
+    [
+     1500,
+     1500,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.046726,
+   "m_hausdorff_pct": 0.488408,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.126661,
+   "m_silhouette_iou_min": 0.98037,
+   "output_triangles": 1500,
+   "reached_target": true,
+   "target_triangles": 1500,
+   "validated": true,
+   "warnings": []
+  },
+  "smart_segments": {
+   "SR_Segment": "f7232aa0266ead03",
+   "faces": 1500,
+   "geometry": "d6cfd8dbe5a152fb184d58782fd41e82de0a7e1a1eb26649",
+   "importance": "b96aefa9b4b8a379",
+   "verts": 756
+  },
+  "smart_segments_report": {
+   "candidates": [
+    [
+     1500,
+     1500,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.046969,
+   "m_hausdorff_pct": 0.53827,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.126068,
+   "m_silhouette_iou_min": 0.979239,
+   "output_triangles": 1500,
+   "reached_target": true,
+   "segments": [
+    [
+     22,
+     19,
+     0.205913
+    ],
+    [
+     63,
+     56,
+     0.131667
+    ],
+    [
+     51,
+     45,
+     0.127797
+    ],
+    [
+     151,
+     215,
+     0.076602
+    ],
+    [
+     23,
+     20,
+     0.132374
+    ],
+    [
+     83,
+     85,
+     0.118388
+    ],
+    [
+     66,
+     60,
+     0.128969
+    ],
+    [
+     65,
+     58,
+     0.159984
+    ],
+    [
+     56,
+     50,
+     0.114098
+    ],
+    [
+     295,
+     265,
+     0.133956
+    ],
+    [
+     471,
+     423,
+     0.133177
+    ],
+    [
+     149,
+     204,
+     0.078931
+    ]
+   ],
+   "target_triangles": 1500,
+   "validated": true,
+   "warnings": []
+  },
+  "stylized": {
+   "SR_Facet": "3259a7921b221af7",
+   "faces": 1500,
+   "geometry": "6e0e98ccbf781dfa1b78d588e5a7e762de0a7e1a1eb26649",
+   "importance": "d64b8218be8475bd",
+   "verts": 756
+  },
+  "stylized_report": {
+   "candidates": [
+    [
+     1500,
+     1500,
+     true
+    ]
+   ],
+   "flat_facets": 798,
+   "m_chamfer_pct": 0.143867,
+   "m_hausdorff_pct": 0.953852,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.445898,
+   "m_silhouette_iou_min": 0.966046,
+   "output_triangles": 1500,
+   "reached_target": true,
+   "target_triangles": 1500,
+   "validated": true,
+   "warnings": []
+  }
+ },
+ "cube": {
+  "analyze": {
+   "faces": 7500,
+   "geometry": "7050403871165cbe155c0fb4c07f9f8b3f63cc85a6680e00",
+   "importance": "b776fd300402b1c4",
+   "uv": "519020d24551e6ae",
+   "verts": 3752
+  },
+  "bake": {
+   "mesh": {
+    "faces": 600,
+    "geometry": "86c9edf149890a5f4d3248344735115afb51bbcd2ff94da5",
+    "importance": "6c38d717a4cd8dad",
+    "uv": "efeebac86ba1ac50",
+    "verts": 302
+   },
+   "pixels": {
+    "ao": "f5bf80386561d6d3",
+    "curvature": "c024276c13b272db",
+    "edge_wear": "ffe2ae7776222d83",
+    "normal": "3f43ccfed98a5253"
+   },
+   "uv": {
+    "coverage": 0.9277397614222718,
+    "islands": 6,
+    "method": "XATLAS"
+   }
+  },
+  "compare": {
+   "candidates": [
+    [
+     600,
+     600,
+     true
+    ]
+   ],
+   "cmp_dec_chamfer": 0.032388,
+   "cmp_sr_chamfer": 0.031802,
+   "m_chamfer_pct": 0.031802,
+   "m_hausdorff_pct": 0.178538,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.080652,
+   "m_silhouette_iou_min": 0.995023,
+   "output_triangles": 600,
+   "reached_target": true,
+   "target_triangles": 600,
+   "validated": true,
+   "warnings": []
+  },
+  "export_fbx_bytes": true,
+  "preview": {
+   "faces": 600,
+   "geometry": "86c9edf149890a5f4d3248344735115afb51bbcd2ff94da5",
+   "importance": "6c38d717a4cd8dad",
+   "verts": 302
+  },
+  "rebuild": {
+   "faces": 588,
+   "geometry": "e7f74a9bf6af8bb038491ade705f8ea6b94b567251e29f03",
+   "verts": 296
+  },
+  "rebuild_quads": {
+   "faces": 388,
+   "geometry": "e7f74a9bf6af8bb0cd51a9c994e573abbe596b598b5e08c6",
+   "verts": 296
+  },
+  "rebuild_quads_report": {
+   "candidates": [
+    [
+     600,
+     588,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.030348,
+   "m_hausdorff_pct": 0.200804,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.076853,
+   "m_silhouette_iou_min": 0.992994,
+   "output_triangles": 588,
+   "reached_target": true,
+   "rebuild_quality": 0.858079,
+   "target_triangles": 600,
+   "validated": true,
+   "warnings": [
+    "1 vertices could not be projected safely onto the original surface and kept their position."
+   ]
+  },
+  "rebuild_report": {
+   "candidates": [
+    [
+     600,
+     588,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.030348,
+   "m_hausdorff_pct": 0.200804,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.076853,
+   "m_silhouette_iou_min": 0.992994,
+   "output_triangles": 588,
+   "reached_target": true,
+   "rebuild_quality": 0.858079,
+   "target_triangles": 600,
+   "validated": true,
+   "warnings": [
+    "1 vertices could not be projected safely onto the original surface and kept their position."
+   ]
+  },
+  "segment": {
+   "SR_Segment": "b00254159d1f9722",
+   "faces": 7500,
+   "geometry": "7050403871165cbe155c0fb4c07f9f8b3f63cc85a6680e00",
+   "importance": "b776fd300402b1c4",
+   "uv": "519020d24551e6ae",
+   "verts": 3752
+  },
+  "segment_items": [
+   [
+    "Head 1",
+    "head",
+    1250
+   ],
+   [
+    "Part 2",
+    "part",
+    1250
+   ],
+   [
+    "Part 3",
+    "part",
+    1250
+   ],
+   [
+    "Part 4",
+    "part",
+    1250
+   ],
+   [
+    "Part 5",
+    "part",
+    1250
+   ],
+   [
+    "Part 6",
+    "part",
+    1250
+   ]
+  ],
+  "segment_multiview": {
+   "SR_Segment": "fd7fcd2f1955c6e4",
+   "faces": 7500,
+   "geometry": "7050403871165cbe155c0fb4c07f9f8b3f63cc85a6680e00",
+   "importance": "b776fd300402b1c4",
+   "uv": "519020d24551e6ae",
+   "verts": 3752
+  },
+  "smart": {
+   "faces": 600,
+   "geometry": "86c9edf149890a5f4d3248344735115afb51bbcd2ff94da5",
+   "importance": "6c38d717a4cd8dad",
+   "verts": 302
+  },
+  "smart_report": {
+   "candidates": [
+    [
+     600,
+     600,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.031802,
+   "m_hausdorff_pct": 0.178538,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.080652,
+   "m_silhouette_iou_min": 0.995023,
+   "output_triangles": 600,
+   "reached_target": true,
+   "target_triangles": 600,
+   "validated": true,
+   "warnings": []
+  },
+  "smart_segments": {
+   "SR_Segment": "572da646ba125e5a",
+   "faces": 600,
+   "geometry": "86c9edf149890a5f4d3248344735115afb51bbcd2ff94da5",
+   "importance": "6c38d717a4cd8dad",
+   "verts": 302
+  },
+  "smart_segments_report": {
+   "candidates": [
+    [
+     600,
+     600,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.031802,
+   "m_hausdorff_pct": 0.178538,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.080652,
+   "m_silhouette_iou_min": 0.995023,
+   "output_triangles": 600,
+   "reached_target": true,
+   "segments": [
+    [
+     119,
+     129,
+     0.07369
+    ],
+    [
+     90,
+     91,
+     0.079039
+    ],
+    [
+     97,
+     95,
+     0.081882
+    ],
+    [
+     100,
+     97,
+     0.082468
+    ],
+    [
+     104,
+     99,
+     0.08405
+    ],
+    [
+     89,
+     89,
+     0.080041
+    ]
+   ],
+   "target_triangles": 600,
+   "validated": true,
+   "warnings": []
+  },
+  "stylized": {
+   "SR_Facet": "ebb87790290565b5",
+   "faces": 600,
+   "geometry": "8fe15cf921f7cdafa9c88a5a2b9f2f7afb51bbcd2ff94da5",
+   "importance": "22485f8cb256dca2",
+   "verts": 302
+  },
+  "stylized_report": {
+   "candidates": [
+    [
+     600,
+     600,
+     true
+    ]
+   ],
+   "flat_facets": 6,
+   "m_chamfer_pct": 0.033166,
+   "m_hausdorff_pct": 0.210686,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.081641,
+   "m_silhouette_iou_min": 0.990942,
+   "output_triangles": 600,
+   "reached_target": true,
+   "target_triangles": 600,
+   "validated": true,
+   "warnings": []
+  }
+ },
+ "defaults": {
+  "ao_distance": 20.0,
+  "ao_samples": 64,
+  "bake_ao": true,
+  "bake_curvature": true,
+  "bake_edge_wear": true,
+  "bake_normal": true,
+  "bake_output_dir": [
+   "/",
+   "/",
+   "S",
+   "m",
+   "a",
+   "r",
+   "t",
+   "R",
+   "e",
+   "t",
+   "o",
+   "p",
+   "o",
+   "_",
+   "B",
+   "a",
+   "k",
+   "e",
+   "/"
+  ],
+  "bake_ray_distance": 2.0,
+  "bake_resolution": [
+   "1",
+   "0",
+   "2",
+   "4"
+  ],
+  "boundary_protection": 0.8,
+  "curvature_source": [
+   "L",
+   "O",
+   "W"
+  ],
+  "detail_preservation": 0.5,
+  "facet_strength": 0.5,
+  "head_priority": 0.5,
+  "hide_original": true,
+  "island_protection": true,
+  "keep_decimate_object": true,
+  "max_geometry_error": 0.0,
+  "max_iterations": 4,
+  "max_surface_deviation": 1.0,
+  "min_feature_size": 1.0,
+  "min_silhouette_similarity": 0.97,
+  "min_silhouette_similarity_stylized": 0.95,
+  "mode": [
+   "S",
+   "M",
+   "A",
+   "R",
+   "T",
+   "_",
+   "R",
+   "E",
+   "D",
+   "U",
+   "C",
+   "T",
+   "I",
+   "O",
+   "N"
+  ],
+  "n_views": 12,
+  "normal_format": [
+   "D",
+   "I",
+   "R",
+   "E",
+   "C",
+   "T",
+   "X"
+  ],
+  "preset": [
+   "C",
+   "U",
+   "S",
+   "T",
+   "O",
+   "M"
+  ],
+  "presets.json": "b063ef14b5407d76",
+  "quad_method": [
+   "J",
+   "O",
+   "I",
+   "N"
+  ],
+  "rebuild_adaptivity": 0.6,
+  "recreate_uvs": false,
+  "remesh_iterations": 6,
+  "segment_balance": true,
+  "segment_count": 16,
+  "segment_detail": 0.5,
+  "segment_multiview": false,
+  "shading": [
+   "F",
+   "L",
+   "A",
+   "T"
+  ],
+  "sharp_edge_protection": 0.8,
+  "sharp_edge_threshold": 0.6109,
+  "silhouette_protection": 0.8,
+  "small_detail_removal": 0.5,
+  "surface_flattening": 0.5,
+  "target_mode": [
+   "C",
+   "O",
+   "U",
+   "N",
+   "T"
+  ],
+  "target_percent": 5.0,
+  "target_tris": 5000,
+  "thin_protection": 0.7,
+  "topology": [
+   "T",
+   "R",
+   "I",
+   "S"
+  ],
+  "use_manual_importance": false,
+  "use_modifiers": true,
+  "use_segments": true,
+  "use_validation": true,
+  "uv_method": [
+   "X",
+   "A",
+   "T",
+   "L",
+   "A",
+   "S"
+  ],
+  "validation_resolution": 160,
+  "wear_edge_angle": 0.6981,
+  "wear_min_length": 3.0,
+  "wear_width": 0.6
+ },
+ "hauptmann": {
+  "analyze": {
+   "faces": 177518,
+   "geometry": "07ef4acf97a91e0c819083a603d1924ff0a7bf7df9197df8",
+   "importance": "7af16655c34c8670",
+   "verts": 88749
+  },
+  "bake": {
+   "mesh": {
+    "faces": 5000,
+    "geometry": "f9324d9a22fd89fca8675fa36ef268ef0cb8f44322db1d0b",
+    "importance": "b7f44c3f0808c2e1",
+    "uv": "6ec039af2d2135d0",
+    "verts": 2490
+   },
+   "pixels": {
+    "ao": "7f182d4b7bd87eb2",
+    "curvature": "b0babe54e58c1d36",
+    "edge_wear": "33a856b6eb4959c4",
+    "normal": "54b428ece85b60af"
+   },
+   "uv": {
+    "coverage": 0.4155907272446351,
+    "islands": 296,
+    "method": "XATLAS"
+   }
+  },
+  "compare": {
+   "candidates": [
+    [
+     5000,
+     5000,
+     true
+    ]
+   ],
+   "cmp_dec_chamfer": 0.041179,
+   "cmp_sr_chamfer": 0.0353,
+   "m_chamfer_pct": 0.0353,
+   "m_hausdorff_pct": 0.353378,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.096951,
+   "m_silhouette_iou_min": 0.994669,
+   "output_triangles": 5000,
+   "reached_target": true,
+   "target_triangles": 5000,
+   "validated": true,
+   "warnings": []
+  },
+  "export_fbx_bytes": true,
+  "preview": {
+   "faces": 5000,
+   "geometry": "f9324d9a22fd89fca8675fa36ef268ef0cb8f44322db1d0b",
+   "importance": "b7f44c3f0808c2e1",
+   "verts": 2490
+  },
+  "rebuild": {
+   "faces": 5316,
+   "geometry": "6b11cc10b0586eab26d055ba9533ac3574fed53469ece2fe",
+   "verts": 2648
+  },
+  "rebuild_quads": {
+   "faces": 4177,
+   "geometry": "6b11cc10b0586eab6656a303eb491c0955d2439b280eb3dc",
+   "verts": 2648
+  },
+  "rebuild_quads_report": {
+   "candidates": [
+    [
+     5000,
+     5316,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.050937,
+   "m_hausdorff_pct": 0.453769,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.140524,
+   "m_silhouette_iou_min": 0.989549,
+   "output_triangles": 5316,
+   "reached_target": true,
+   "rebuild_quality": 0.703843,
+   "target_triangles": 5000,
+   "validated": true,
+   "warnings": [
+    "2 vertices could not be projected safely onto the original surface and kept their position."
+   ]
+  },
+  "rebuild_report": {
+   "candidates": [
+    [
+     5000,
+     5316,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.050937,
+   "m_hausdorff_pct": 0.453769,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.140524,
+   "m_silhouette_iou_min": 0.989549,
+   "output_triangles": 5316,
+   "reached_target": true,
+   "rebuild_quality": 0.703843,
+   "target_triangles": 5000,
+   "validated": true,
+   "warnings": [
+    "2 vertices could not be projected safely onto the original surface and kept their position."
+   ]
+  },
+  "segment": {
+   "SR_Segment": "d938b3aed21d5166",
+   "faces": 177518,
+   "geometry": "07ef4acf97a91e0c819083a603d1924ff0a7bf7df9197df8",
+   "importance": "7af16655c34c8670",
+   "verts": 88749
+  },
+  "segment_items": [
+   [
+    "Part 1",
+    "part",
+    48834
+   ],
+   [
+    "Cloth 2",
+    "cloth",
+    35964
+   ],
+   [
+    "Limb 3",
+    "limb",
+    14176
+   ],
+   [
+    "Accessory 4",
+    "accessory",
+    1505
+   ],
+   [
+    "Part 5",
+    "part",
+    3228
+   ],
+   [
+    "Part 6",
+    "part",
+    5477
+   ],
+   [
+    "Part 7",
+    "part",
+    3910
+   ],
+   [
+    "Head 8",
+    "head",
+    12956
+   ],
+   [
+    "Limb 9",
+    "limb",
+    1952
+   ],
+   [
+    "Part 10",
+    "part",
+    10084
+   ],
+   [
+    "Part 11",
+    "part",
+    5342
+   ],
+   [
+    "Part 12",
+    "part",
+    5510
+   ],
+   [
+    "Weapon 13",
+    "weapon",
+    8668
+   ],
+   [
+    "Part 14",
+    "part",
+    19912
+   ]
+  ],
+  "segment_multiview": {
+   "SR_Segment": "0a5855235e89af66",
+   "faces": 177518,
+   "geometry": "07ef4acf97a91e0c819083a603d1924ff0a7bf7df9197df8",
+   "importance": "7af16655c34c8670",
+   "verts": 88749
+  },
+  "smart": {
+   "faces": 5000,
+   "geometry": "f9324d9a22fd89fca8675fa36ef268ef0cb8f44322db1d0b",
+   "importance": "b7f44c3f0808c2e1",
+   "verts": 2490
+  },
+  "smart_report": {
+   "candidates": [
+    [
+     5000,
+     5000,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.0353,
+   "m_hausdorff_pct": 0.353378,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.096951,
+   "m_silhouette_iou_min": 0.994669,
+   "output_triangles": 5000,
+   "reached_target": true,
+   "target_triangles": 5000,
+   "validated": true,
+   "warnings": []
+  },
+  "smart_segments": {
+   "SR_Segment": "c524b9cf12eb2840",
+   "faces": 5000,
+   "geometry": "4e550452e5b7bd83e3ff477090068c390cb8f44322db1d0b",
+   "importance": "e0bb722eaec656b3",
+   "verts": 2490
+  },
+  "smart_segments_report": {
+   "candidates": [
+    [
+     5000,
+     5000,
+     true
+    ]
+   ],
+   "m_chamfer_pct": 0.035178,
+   "m_hausdorff_pct": 0.359448,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.096203,
+   "m_silhouette_iou_min": 0.994356,
+   "output_triangles": 5000,
+   "reached_target": true,
+   "segments": [
+    [
+     1319,
+     1311,
+     0.099017
+    ],
+    [
+     781,
+     903,
+     0.083113
+    ],
+    [
+     416,
+     374,
+     0.106923
+    ],
+    [
+     31,
+     29,
+     0.105777
+    ],
+    [
+     83,
+     78,
+     0.103833
+    ],
+    [
+     189,
+     170,
+     0.107004
+    ],
+    [
+     154,
+     139,
+     0.099419
+    ],
+    [
+     495,
+     556,
+     0.085933
+    ],
+    [
+     24,
+     47,
+     0.050044
+    ],
+    [
+     274,
+     270,
+     0.097401
+    ],
+    [
+     182,
+     173,
+     0.101353
+    ],
+    [
+     184,
+     165,
+     0.107667
+    ],
+    [
+     216,
+     205,
+     0.099397
+    ],
+    [
+     645,
+     580,
+     0.109903
+    ]
+   ],
+   "target_triangles": 5000,
+   "validated": true,
+   "warnings": []
+  },
+  "stylized": {
+   "SR_Facet": "67571c3032e96157",
+   "faces": 5000,
+   "geometry": "ce9fed997bffe1d0a09a0dab56b7de400cb8f44322db1d0b",
+   "importance": "cf95b3fdd7d00125",
+   "verts": 2490
+  },
+  "stylized_report": {
+   "candidates": [
+    [
+     5000,
+     5000,
+     true
+    ]
+   ],
+   "flat_facets": 3228,
+   "m_chamfer_pct": 0.125339,
+   "m_hausdorff_pct": 0.882981,
+   "m_lost_islands": 0.0,
+   "m_nonmanifold_edges": 0.0,
+   "m_p95_distance_pct": 0.347114,
+   "m_silhouette_iou_min": 0.983889,
+   "output_triangles": 5000,
+   "reached_target": true,
+   "target_triangles": 5000,
+   "validated": true,
+   "warnings": []
+  }
+ }
+}
