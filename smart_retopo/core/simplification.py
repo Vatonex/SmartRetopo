@@ -58,6 +58,7 @@ class SimplifySettings:
     area_exponent: float = 0.5          # face weight ~ area^gamma (1 = classic area weighting,
                                         # 0 = every face counts equally -> distance-balanced)
     plane_blend: float = 0.0            # with face_planes: 0 = own planes, 1 = proxy planes only
+    guide_weight: float = 4.0             # with guide_edges: constraint planes along guide lines
     segment_boundary_weight: float = 0.0  # with segments: constraint planes along segment borders
                                           # (measured: > 0 costs accuracy; the pinch rule keeps borders)
     checkpoints: list = field(default_factory=list)  # extra tri counts to snapshot
@@ -119,7 +120,7 @@ def _best_positions_np(q, va, vb):
 
 # -------------------------------------------------------------- main entry
 def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: SimplifySettings | None = None,
-             face_planes=None, segments=None):
+             face_planes=None, segments=None, guide_edges=None):
     """``face_planes`` = (normals (m, 3), offsets (m,)[, blend (m,)]) optionally replaces the
     plane of every face in the collapse cost (blended by ``plane_blend``);
     used by the stylized mode to snap vertices to planar facet proxies. The
@@ -128,7 +129,12 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
     ``segments`` = (face_labels (m,), floors (k,)): every segment keeps at least
     its floor of triangles, segment borders get constraint planes, and a
     collapse may not pinch a segment by joining two border vertices across
-    its interior."""
+    its interior.
+
+    ``guide_edges`` (k, 2) vertex pairs of embedded guide lines
+    (``core.guides``): a collapse that touches a guide vertex is only allowed
+    along a guide edge, the ends of a guide line stay, and the line gets
+    constraint planes. Without guide edges nothing changes."""
     s = settings or SimplifySettings()
     t_start = time.perf_counter()
     nv, nf = mesh.n_verts, mesh.n_tris
@@ -179,6 +185,18 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         ew += s.feature_weight * np.clip(edge_feature, 0, 1)
     if s.boundary_weight > 0:
         ew += s.boundary_weight * (count == 1)
+    guide_set = None
+    if guide_edges is not None and len(guide_edges):
+        gpairs = {(min(int(a), int(b)), max(int(a), int(b))) for a, b in np.asarray(guide_edges).reshape(-1, 2)}
+        if s.guide_weight > 0:
+            key = edges[:, 0].astype(np.int64) * nv + edges[:, 1]
+            gkey = np.array([a * nv + b for a, b in gpairs], dtype=np.int64)
+            ew += s.guide_weight * np.isin(key, gkey)
+        guide_nb = {}
+        for a, b in gpairs:
+            guide_nb.setdefault(a, set()).add(b)
+            guide_nb.setdefault(b, set()).add(a)
+        guide_set = gpairs
     seg_lab = None
     if segments is not None:
         seg_lab = np.asarray(segments[0], dtype=np.int64)
@@ -269,9 +287,23 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         gerr = np.sqrt(np.clip(_eval_q_np(ga, pos), 0, None) / np.maximum(A[cand[:, 0]] + A[cand[:, 1]], 1e-30))
         lk = np.frombuffer(bytes(locked), dtype=np.uint8).astype(bool)
         lock_both = lk[cand[:, 0]] & lk[cand[:, 1]]
+        if guide_set is not None:
+            og = np.zeros(nv, dtype=bool)
+            og[list(guide_nb)] = True
+            g0, g1 = og[cand[:, 0]], og[cand[:, 1]]
+            ckey = np.minimum(cand[:, 0], cand[:, 1]).astype(np.int64) * nv + np.maximum(cand[:, 0], cand[:, 1])
+            gkey_all = np.array([x * nv + y for x, y in guide_set], dtype=np.int64)
+            across = g0 & g1 & ~np.isin(ckey, gkey_all)
+            lock_both = lock_both | across
+            lk = lk | og                          # the guide side keeps its position
+            lock_both = lock_both | (lk[cand[:, 0]] & lk[cand[:, 1]] & ~(g0 & g1) & ~across)
         # endpoint locked: snap to it
         la = lk[cand[:, 0]] & ~lock_both
         lb = lk[cand[:, 1]] & ~lock_both
+        if guide_set is not None:   # along a guide line: free optimal position (constraint planes hold it)
+            along = g0 & g1 & ~across
+            la &= ~along
+            lb &= ~along
         if la.any() or lb.any():
             pos[la] = v[cand[la, 0]]
             pos[lb] = v[cand[lb, 1]]
@@ -294,9 +326,15 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         pa = V[a]; pb = V[b]
         if locked[a] and locked[b]:
             return None
-        if locked[a]:
+        if guide_set is not None:
+            ga_, gb_ = a in guide_nb, b in guide_nb
+            if ga_ and gb_ and b not in guide_nb[a]:
+                return None                       # would cut across between two guide lines
+        else:
+            ga_ = gb_ = False
+        if locked[a] or (ga_ and not gb_):
             p = pa
-        elif locked[b]:
+        elif locked[b] or (gb_ and not ga_):
             p = pb
         else:
             q0, q1, q2, q3, q4, q5, q6, q7, q8 = q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8]
@@ -391,6 +429,11 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         if isl_count[il] - ns < isl_min[il]:
             rejected["island"] += 1
             return None
+        if guide_set is not None and b in guide_nb:
+            # a guide vertex is only removed along its line, and never a line end
+            if b not in guide_nb.get(a, ()) or len(guide_nb[b]) < 2:
+                rejected["guide"] = rejected.get("guide", 0) + 1
+                return None
         if seg_lab is not None:
             labs = [SL[f] for f in shared]
             for sg in set(labs):
@@ -469,6 +512,10 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         # keep the locked / non-manifold vertex
         if locked[b] or (nm_vertex[b] and not nm_vertex[a]):
             a, b = b, a
+        if guide_set is not None and b in guide_nb and (a not in guide_nb or len(guide_nb[b]) < 2):
+            a, b = b, a
+        if guide_set is not None and a in guide_nb and len(guide_nb[a]) < 2:
+            p = list(V[a])                        # a guide line end does not move
         shared = try_collapse(a, b, p, penalized)
         if shared is SLIVER:
             # valid but produces a sliver: postpone it behind cleaner collapses
@@ -493,6 +540,16 @@ def simplify(mesh: TriMesh, importance=None, edge_feature=None, settings: Simpli
         if seg_lab is not None:
             for f in shared:
                 seg_count[SL[f]] -= 1
+        if guide_set is not None and b in guide_nb:
+            # b merges into a: a takes over b's guide neighbours
+            nbs = guide_nb.pop(b)
+            for x in nbs:
+                guide_nb[x].discard(b)
+                if x != a:
+                    guide_nb[x].add(a)
+                    guide_nb.setdefault(a, set()).add(x)
+            if a in guide_nb:
+                guide_nb[a].discard(a)
         faces_alive -= len(shared)
         for f in VF[b]:
             tri = F[f]

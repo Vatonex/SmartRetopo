@@ -272,3 +272,316 @@ def test_existing_panels_unchanged_and_guided_panel_draws(addon):  # noqa: F811
                "smart_retopo.guided_finish"):
         assert op in ops
     bpy.ops.object.mode_set(mode="OBJECT")
+
+
+# ------------------------------------------------------- 2nd step: more tools
+def test_contour_strip_grab_core():
+    snap = _sphere_snap()
+    from smart_retopo.backends import blender_backend as bb
+
+    models.reset_scene()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.5, depth=2.0)
+    tm, _ = bb.mesh_to_trimesh(bpy.context.active_object)
+    csnap = gc.SurfaceSnap(build_bvh(tm))
+    pts, closed = gc.contour_loop(tm.verts, tm.tris, [[-0.7, 0, 0.3], [0.7, 0, 0.35]], [0, -1, 0], 20, snap=csnap)
+    assert closed and len(pts) == 20
+    assert np.allclose(np.linalg.norm(pts[:, :2], axis=1), 0.5, atol=0.005)
+    c = gc.resample_polyline(np.array([[0.5, 0, -0.5], [0.5, 0, 0.5]]), 6)
+    P, F = gc.strip_from_stroke(c, 0.2, 2, csnap)
+    assert P.shape == (18, 3) and len(F) == 10
+    w = gc.grab_weights(np.array([[0, 0, 0], [0.5, 0, 0], [2, 0, 0.0]]), 0, 1.0)
+    assert w[0] == 1.0 and 0 < w[1] < 1 and w[2] == 0.0
+    m, ok = gc.mirror_points(np.array([[0.6, 0.0, 0.8]]) / np.linalg.norm([0.6, 0, 0.8]), 0, snap, 0.01)
+    assert ok and m[0][0] < 0
+
+
+def test_contour_strip_mirror_operators(addon):  # noqa: F811
+    models.reset_scene()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.5, depth=2.0)
+    src = bpy.context.active_object
+    g = bpy.context.scene.smart_retopo_guided
+    g.surface_offset = 0.0
+    g.vertex_count = 16
+    g.mirror_axis = "NONE"
+    assert "FINISHED" in bpy.ops.smart_retopo.guided_start()
+    tgt = bpy.context.active_object
+    # contour across the cylinder, seen from the front (view along +Y)
+    assert "FINISHED" in bpy.ops.smart_retopo.guided_add_stroke(
+        points=json.dumps([[-0.7, 0, 0.3], [0.7, 0, 0.3]]), view_dir=json.dumps([0, 1, 0]), mode="CONTOUR")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    assert len(tgt.data.vertices) == 16 and len(tgt.data.edges) == 16
+    bpy.ops.object.mode_set(mode="EDIT")
+    # strip along the side, mirrored across X
+    g.mirror_axis = "X"
+    g.vertex_count = 6
+    g.strip_across = 2
+    line = [[0.5, 0, -0.8 + 0.1 * i] for i in range(8)]
+    assert "FINISHED" in bpy.ops.smart_retopo.guided_add_stroke(points=json.dumps(line), mode="STRIP")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    me = tgt.data
+    assert len(me.polygons) == 2 * 10
+    xs = np.array([p.center[0] for p in me.polygons])
+    assert (xs > 0.3).sum() == 10 and (xs < -0.3).sum() == 10       # the strip and its mirror
+    co = np.array([v.co[:] for v in me.vertices])
+    assert np.allclose(np.linalg.norm(co[:, :2], axis=1), 0.5, atol=0.01)
+    g.mirror_axis = "NONE"
+    g.vertex_count = 12
+    g.strip_across = 1
+
+
+def test_mirror_skipped_on_asymmetric_model(addon):  # noqa: F811
+    models.reset_scene()
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=(0, 0, 0))
+    a = bpy.context.active_object
+    bpy.ops.mesh.primitive_cube_add(size=0.6, location=(1.2, 0, 0))   # a lump on +X only
+    b = bpy.context.active_object
+    a.select_set(True)
+    bpy.context.view_layer.objects.active = a
+    bpy.ops.object.join()
+    src = bpy.context.active_object
+    g = bpy.context.scene.smart_retopo_guided
+    g.mirror_axis = "X"
+    g.surface_offset = 0.0
+    g.vertex_count = 5
+    assert "FINISHED" in bpy.ops.smart_retopo.guided_start()
+    tgt = bpy.context.active_object
+    line = [[1.5, -0.2, z] for z in np.linspace(-0.2, 0.2, 10)]     # on the lump's outer face
+    bpy.ops.smart_retopo.guided_add_stroke(points=json.dumps(line), mode="EDGE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    assert len(tgt.data.vertices) == 5                               # no forced mirror copy
+    g.mirror_axis = "NONE"
+    g.vertex_count = 12
+
+
+def test_local_retopology_on_automatic_result(addon):  # noqa: F811
+    import bmesh
+
+    models.reset_scene()
+    src = models.ai_creature(voxel=0.04)          # closed, manifold surface
+    bpy.context.view_layer.objects.active = src
+    s = bpy.context.scene.smart_retopo
+    s.mode = "SMART_REDUCTION"
+    s.use_validation = False
+    s.use_segments = False
+    s.topology = "TRIS"
+    s.target_tris = 800
+    assert "FINISHED" in bpy.ops.smart_retopo.optimize()
+    res = bpy.context.active_object
+    me = res.data
+    n_faces = len(me.polygons)
+    bm0 = bmesh.new()
+    bm0.from_mesh(me)
+    nm_before = sum(1 for e in bm0.edges if not e.is_manifold)
+    bm0.free()
+    co_before = np.array([v.co[:] for v in me.vertices])
+    # select a compact patch of faces around the top of the model
+    zc = np.array([p.center[2] for p in me.polygons])
+    sel = zc > np.percentile(zc, 90)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_mode(type="FACE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    vsel = np.zeros(len(me.vertices), dtype=bool)
+    for i in np.flatnonzero(sel):
+        vsel[list(me.polygons[i].vertices)] = True
+    me.vertices.foreach_set("select", vsel)
+    ev = np.empty(len(me.edges) * 2, dtype=np.int32)
+    me.edges.foreach_get("vertices", ev)
+    ev = ev.reshape(-1, 2)
+    me.edges.foreach_set("select", vsel[ev[:, 0]] & vsel[ev[:, 1]])
+    me.polygons.foreach_set("select", sel)
+    keep_far = np.array([v.co[2] for v in me.vertices]) < np.percentile(zc, 70)
+    bpy.ops.object.mode_set(mode="EDIT")
+    r = bpy.ops.smart_retopo.guided_local()
+    assert "FINISHED" in r
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    assert nm_before == 0
+    assert sum(1 for e in bm.edges if not e.is_manifold) == 0   # no holes, no non-manifold edges
+    bm.free()
+    co_after = np.array([v.co[:] for v in me.vertices])
+    # vertices far from the region are untouched (same coordinates still present)
+    far = co_before[keep_far]
+    from mathutils.kdtree import KDTree
+
+    kd = KDTree(len(co_after))
+    for i, c in enumerate(co_after):
+        kd.insert(c, i)
+    kd.balance()
+    assert max(kd.find(c)[2] for c in far) < 1e-9
+    lt = np.empty(len(me.polygons), dtype=np.int32)
+    me.polygons.foreach_get("loop_total", lt)
+    assert (lt == 4).sum() > 0                    # the rebuilt region contains quads
+    assert len(me.polygons) < n_faces             # 10 % of triangles replaced by fewer quads
+    s.target_tris = 5000
+
+
+def test_toolbar_tools_registered(addon):  # noqa: F811
+    from bl_ui.space_toolsystem_common import ToolSelectPanelHelper
+
+    cls = ToolSelectPanelHelper._tool_class_from_space_type("VIEW_3D")
+    ids = set()
+    for item in cls._tools.get("EDIT_MESH", ()):
+        group = (item,) if hasattr(item, "idname") or item is None else item   # ToolDef or a group of them
+        for t in group:
+            if t is not None and hasattr(t, "idname"):
+                ids.add(t.idname)
+    for tid in ("smart_retopo.tool_draw", "smart_retopo.tool_loop", "smart_retopo.tool_contour",
+                "smart_retopo.tool_strip", "smart_retopo.tool_grab", "smart_retopo.tool_relax"):
+        assert tid in ids
+
+
+# ------------------------------------------- guides in the automatic workflow
+def _creature_ring(tm, o, z_world=0.55, scale=1.02, n=200):
+    from smart_retopo.core.thin_geometry import build_bvh as _bvh
+
+    mw = np.array(o.matrix_world)
+    t = np.linspace(0, 2 * np.pi, n)
+    ring_w = np.stack([0.6 * np.cos(t) * scale, 0.45 * np.sin(t) * scale, np.full_like(t, z_world)], 1)
+    ring = (ring_w - mw[:3, 3]) @ np.linalg.inv(mw[:3, :3]).T
+    return gc.SurfaceSnap(_bvh(tm)).snap(ring)
+
+
+def test_hard_guides_are_followed_by_smart_reduction_and_rebuild():
+    from smart_retopo.backends import blender_backend as bb
+    from smart_retopo.core import guides as gd
+    from smart_retopo.core import mesh_analysis as ma
+    from smart_retopo.core import optimization_loop as ol
+    from smart_retopo.core import remeshing as rm
+
+    models.reset_scene()
+    o = models.ai_creature(voxel=0.03)
+    tm, _ = bb.mesh_to_trimesh(o)
+    ring = _creature_ring(tm, o)
+    assert ol.OptimizeSettings().guides is None          # default: no guides, unchanged pipeline
+    res = {}
+    for mode in ("smart", "rebuild"):
+        for use in (False, True):
+            s = ol.OptimizeSettings()
+            s.simplify.target_tris = 1500
+            s.quality.enabled = False
+            if mode == "rebuild":
+                s.rebuild = rm.RemeshSettings(target_tris=1500)
+            if use:
+                s.guides = gd.Guides(hard=[ring])
+            r = ma.run(ol.optimize(tm, s))
+            el = float(r.mesh.edge_lengths().mean())
+            res[(mode, use)] = gd.guide_adherence(r.mesh, [ring], 0.25 * el)["mean"]
+            if use:
+                assert r.guides is not None and r.guides["guide_edges"] > 0
+    # measured: Smart Reduction about 6x closer, Rebuild about 25 % closer
+    assert res[("smart", True)] < 0.4 * res[("smart", False)]
+    assert res[("rebuild", True)] < res[("rebuild", False)]
+
+
+def test_density_guide_adds_triangles_nearby():
+    from smart_retopo.backends import blender_backend as bb
+    from smart_retopo.core import guides as gd
+    from smart_retopo.core import mesh_analysis as ma
+    from smart_retopo.core import optimization_loop as ol
+    from smart_retopo.core import remeshing as rm
+
+    models.reset_scene()
+    o = models.ai_creature(voxel=0.03)
+    tm, _ = bb.mesh_to_trimesh(o)
+    ring = _creature_ring(tm, o)
+    counts = []
+    for factor in (1.0, 3.0):
+        s = ol.OptimizeSettings()
+        s.simplify.target_tris = 1500
+        s.quality.enabled = False
+        s.rebuild = rm.RemeshSettings(target_tris=1500)
+        s.guides = gd.Guides(density=[ring], density_factor=factor, density_radius=0.05)
+        r = ma.run(ol.optimize(tm, s))
+        near = gd.density_multiplier(r.mesh.face_centers(), [ring], 0.05 * tm.bbox_diagonal(), 2.0) > 1.5
+        counts.append(int(near.sum()))
+    assert counts[1] > counts[0]
+
+
+def test_guides_in_optimize_operator_are_opt_in(addon):  # noqa: F811
+    models.reset_scene()
+    o = models.ai_creature(voxel=0.04)
+    bpy.context.view_layer.objects.active = o
+    s = bpy.context.scene.smart_retopo
+    s.mode = "SMART_REDUCTION"
+    s.use_validation = False
+    s.use_segments = False
+    s.topology = "TRIS"
+    s.target_tris = 1200
+    g = bpy.context.scene.smart_retopo_guided
+    g.surface_offset = 0.0
+    g.vertex_count = 24
+    g.guide_type = "HARD"
+    assert "FINISHED" in bpy.ops.smart_retopo.guided_start()
+    from smart_retopo.backends import blender_backend as bb
+
+    tm, _ = bb.mesh_to_trimesh(o)
+    ring = _creature_ring(tm, o)
+    mw = np.array(o.matrix_world)
+    world = (ring @ mw[:3, :3].T + mw[:3, 3]).tolist()
+    assert "FINISHED" in bpy.ops.smart_retopo.guided_add_stroke(points=json.dumps(world), mode="LOOP")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    g.use_guides_in_auto = False
+    assert "FINISHED" in bpy.ops.smart_retopo.optimize()
+    rep_off = json.loads(bpy.context.active_object["smart_retopo_report"])
+    assert rep_off["guides"] is None                    # off by default: automatic workflow unchanged
+    bpy.context.view_layer.objects.active = o
+    g.use_guides_in_auto = True
+    assert "FINISHED" in bpy.ops.smart_retopo.optimize()
+    rep_on = json.loads(bpy.context.active_object["smart_retopo_report"])
+    assert rep_on["guides"]["guide_edges"] > 0 and rep_on["guides"]["hard_mean_distance_pct"] < 0.5
+    g.use_guides_in_auto = False
+    g.guide_type = "GEOMETRY"
+    g.vertex_count = 12
+    s.target_tris = 5000
+
+
+def test_hybrid_keeps_manual_patch_and_joins(addon):  # noqa: F811
+    models.reset_scene()
+    o = models.ai_creature(voxel=0.04)
+    bpy.context.view_layer.objects.active = o
+    s = bpy.context.scene.smart_retopo
+    s.n_views = 12
+    s.validation_resolution = 64
+    g = bpy.context.scene.smart_retopo_guided
+    g.surface_offset = 0.0
+    g.vertex_count = 16
+    g.guide_type = "GEOMETRY"
+    g.hybrid_target = 1200
+    assert "FINISHED" in bpy.ops.smart_retopo.guided_start()
+    tgt = bpy.context.active_object
+    from smart_retopo.backends import blender_backend as bb
+
+    tm, _ = bb.mesh_to_trimesh(o)
+    mw = np.array(o.matrix_world)
+    for zw in (0.45, 0.7):     # two rings on the body, bridged into a manual band
+        ring = _creature_ring(tm, o, z_world=zw, scale=1.02, n=120)
+        world = (ring @ mw[:3, :3].T + mw[:3, 3]).tolist()
+        assert "FINISHED" in bpy.ops.smart_retopo.guided_add_stroke(points=json.dumps(world), mode="LOOP")
+    bpy.ops.mesh.select_all(action="SELECT")
+    g.bridge_rows = 2
+    assert "FINISHED" in bpy.ops.smart_retopo.guided_bridge()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    manual = np.array([v.co[:] for v in tgt.data.vertices])
+    n_manual = len(tgt.data.polygons)
+    assert "FINISHED" in bpy.ops.smart_retopo.guided_hybrid()
+    hyb = bpy.context.active_object
+    info = json.loads(hyb["smart_retopo_hybrid"])
+    st = info["stats"]
+    assert st["manual_faces"] == n_manual and st["stitched"] == st["manual_borders"] == 2
+    assert st["nonmanifold_edges"] == 0
+    assert st["boundary_edges"] == 0                     # closed: no holes at the joins
+    # the manual vertices are contained unchanged
+    hv = np.array([v.co[:] for v in hyb.data.vertices])
+    from mathutils.kdtree import KDTree
+
+    kd = KDTree(len(hv))
+    for i, c in enumerate(hv):
+        kd.insert(c, i)
+    kd.balance()
+    assert max(kd.find(c)[2] for c in manual) < 1e-6
+    assert info["metrics"]["silhouette_iou_min"] > 0.9
+    g.bridge_rows = 0
+    g.vertex_count = 12

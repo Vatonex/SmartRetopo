@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import bpy
 
-from . import draw, operators, properties, ui
+from . import draw, operators, properties, tools, ui
 
 _classes = (*operators.classes, *ui.classes)
 
@@ -15,9 +15,11 @@ def register():
     properties.register()
     for c in _classes:
         bpy.utils.register_class(c)
+    tools.register()
 
 
 def unregister():
+    tools.unregister()
     draw.unregister()
     for c in reversed(_classes):
         bpy.utils.unregister_class(c)

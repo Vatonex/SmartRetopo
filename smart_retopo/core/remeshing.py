@@ -370,10 +370,13 @@ def detect_features(mesh: TriMesh, angle_deg: float, min_chain_length: float):
 
 
 def remesh(start: TriMesh, original: TriMesh, importance, settings: RemeshSettings | None = None,
-           projector: SurfaceProjector | None = None):
+           projector: SurfaceProjector | None = None, guides=None):
     """Remesh ``start`` and project it onto ``original``.
 
-    ``importance`` is per vertex of ``original``.
+    ``importance`` is per vertex of ``original``. ``guides`` (``core.guides.Guides``,
+    optional): hard constraints and region boundaries become feature lines,
+    soft constraints only pre-align the start mesh, density guides scale the
+    sizing field. Without guides nothing changes.
     """
     s = settings or RemeshSettings()
     t0 = time.perf_counter()
@@ -382,7 +385,27 @@ def remesh(start: TriMesh, original: TriMesh, importance, settings: RemeshSettin
     yield 0.02, "Detecting feature lines"
     area = float(original.face_areas().sum())
     L0 = math.sqrt(4.0 * area / (math.sqrt(3.0) * max(int(s.target_tris), 4)))
+    gstats = None
+    use_guides = guides is not None and guides.any()
+    if use_guides:
+        from . import guides as gd
+
+        lines = [(p, True) for p in guides.hard + guides.boundary] + [(p, False) for p in guides.soft]
+        nv, ge_all, ends, gstats = gd.embed_polylines(start, lines, 0.5 * L0) if lines else (
+            start.verts, np.zeros((0, 2), dtype=np.int64), [], {})
+        start = TriMesh(nv, start.tris, start.tri_material)
+        hard_lines = [(p, True) for p in guides.hard + guides.boundary]
+        _nv, ge_hard, _e, _st = gd.embed_polylines(start, hard_lines, 0.5 * L0) if hard_lines else (
+            None, np.zeros((0, 2), dtype=np.int64), [], {})
     fe, corner = detect_features(start, s.feature_angle_deg, 6.0 * L0)
+    if use_guides and len(ge_hard):
+        # hard constraints / region boundaries are feature lines; their ends are corners
+        fset = {(min(a, b), max(a, b)) for a, b in np.asarray(fe).reshape(-1, 2).tolist()}
+        fset |= {(int(a), int(b)) for a, b in ge_hard.tolist()}
+        fe = np.array(sorted(fset), dtype=np.int64).reshape(-1, 2)
+        deg = np.bincount(fe.ravel(), minlength=start.n_verts)
+        corner = np.asarray(corner, dtype=bool) | (deg == 1) | (deg >= 3)
+        corner[[i for i in _e]] = True
 
     # importance of the start vertices: from their closest original faces
     vn = start.vertex_normals()
@@ -402,6 +425,9 @@ def remesh(start: TriMesh, original: TriMesh, importance, settings: RemeshSettin
         if it > 0:
             corr *= float(np.clip(math.sqrt(mesh.n_tris / budget), 0.8, 1.25))
         dens = sizing_density(imp, s.adaptivity, vertex_bend(mesh, fe))
+        if use_guides and guides.density:
+            dens = dens * gd.density_multiplier(mesh.verts, guides.density, guides.density_radius * diag,
+                                                guides.density_factor)
         fa = mesh.face_areas()
         fd = dens[mesh.tris].mean(axis=1)
         c = corr * math.sqrt(max(float((fa * fd).sum()), 1e-30) * 4.0 / (math.sqrt(3.0) * budget))
@@ -501,6 +527,14 @@ def remesh(start: TriMesh, original: TriMesh, importance, settings: RemeshSettin
                            fixed=np.asarray(corner, dtype=bool) & mesh.boundary_vertex_mask())
         mesh = TriMesh(x, mesh.tris, mesh.tri_material)
     stats = mesh_quality_stats(mesh)
+    if use_guides:
+        kept = guides.hard + guides.boundary
+        stats["guides"] = dict(gstats or {})
+        if kept:
+            adh = gd.guide_adherence(mesh, kept, 0.25 * float(np.median(L)))
+            stats["guides"].update({"hard_mean_distance_pct": 100.0 * adh["mean"] / diag,
+                                    "hard_max_distance_pct": 100.0 * adh["max"] / diag,
+                                    "hard_within_quarter_edge": adh["within"]})
     stats.update({
         "feature_edges": int(len(fe)),
         "corner_vertices": int(np.asarray(corner).sum()),

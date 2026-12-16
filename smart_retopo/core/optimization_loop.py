@@ -52,6 +52,7 @@ class OptimizeSettings:
     segmentation: object | None = None          # sg.Segmentation of the input -> per-segment budgets
     segment_slack: float = 0.1                  # segments may end this much below their budget
     segment_iterations: int = 1                 # 1 = second pass with error-balanced segment budgets
+    guides: object | None = None                # core.guides.Guides from Guided Retopology (optional)
 
 
 @dataclass
@@ -79,6 +80,7 @@ class OptimizeResult:
     rebuild: dict | None = None                # rebuild: measured remesh statistics
     segment_labels: np.ndarray | None = None   # segment of every output triangle
     segments: dict | None = None               # per-segment budget / result / deviation report
+    guides: dict | None = None                 # guide embedding and measured adherence (only with guides)
 
 
 def check_thresholds(m: dict, q: QualitySettings, max_dev_pct: float | None = None):
@@ -170,6 +172,11 @@ def optimize(mesh, settings: OptimizeSettings, manual_importance=None, quad_reme
             res = yield from optimize_stylized(mesh, settings, manual_importance)
         else:
             res = yield from optimize_rebuild(mesh, settings, manual_importance, quad_remesher)
+        if settings.guides is not None and settings.guides.any():
+            if settings.stylize is not None:
+                res.warnings.append("Guide lines are not used in Stylized Low Poly.")
+            elif res.rebuild is not None and "guides" in res.rebuild:
+                res.guides = res.rebuild["guides"]
         if seg is not None:
             yield 0.99, "Transferring segments"
             res.segment_labels = _transfer_segments(mesh, seg, res.mesh)
@@ -198,10 +205,28 @@ def optimize(mesh, settings: OptimizeSettings, manual_importance=None, quad_reme
     # pass 1: QEM with segment floors; pass 2: error-balanced segment budgets
     passes = 2 if (seg is not None and settings.segment_iterations > 0) else 1
     deviation = None
+    work, guide_edges, guide_info = mesh, None, None
+    if settings.guides is not None and settings.guides.any():
+        from . import guides as gd
+
+        lines = settings.guides.constrained()
+        if lines:
+            # every line pre-aligns the mesh; only hard constraints / region boundaries are kept as chains
+            nv, _ge, _ends, guide_info = gd.embed_polylines(mesh, lines)
+            work = TriMesh(nv, mesh.tris, mesh.tri_material)
+            hard = [(p_, True) for p_ in settings.guides.hard + settings.guides.boundary]
+            if hard:
+                _nv, guide_edges, _e, _st = gd.embed_polylines(work, hard)
+        if settings.guides.density:
+            dm = gd.density_multiplier(mesh.verts, settings.guides.density,
+                                       settings.guides.density_radius * mesh.bbox_diagonal(),
+                                       settings.guides.density_factor)
+            importance = np.clip(importance * dm + 0.25 * (dm - 1.0), 0.0, 1.0)
     for pas in range(passes):
         if pas == 1:
             simp.checkpoints = _checkpoints(target, q, mesh.n_tris)
-        gen = sp.simplify(mesh, importance, analysis.edge_feature, simp, segments=seg_arg)
+        gen = sp.simplify(work, importance, analysis.edge_feature, simp, segments=seg_arg,
+                          guide_edges=guide_edges)
         lo, hi = 0.2 + 0.5 * pas / passes, 0.2 + 0.5 * (pas + 1) / passes
         try:
             while True:
@@ -229,6 +254,18 @@ def optimize(mesh, settings: OptimizeSettings, manual_importance=None, quad_reme
         tm_out = cands[idx][1]
         res = OptimizeResult(tm_out, cands[idx][2], analysis, sres, tried_list, chosen_c, warnings,
                              time.perf_counter() - t0)
+        if guide_info is not None:
+            from . import guides as gd
+
+            kept = settings.guides.hard + settings.guides.boundary
+            res.guides = dict(guide_info)
+            if kept:
+                el = float(tm_out.edge_lengths().mean())
+                adh = gd.guide_adherence(tm_out, kept, 0.25 * el)
+                diag = mesh.bbox_diagonal()
+                res.guides.update({"hard_mean_distance_pct": 100.0 * adh["mean"] / diag,
+                                   "hard_max_distance_pct": 100.0 * adh["max"] / diag,
+                                   "hard_within_quarter_edge": adh["within"]})
         if seg is not None:
             res.segment_labels = seg.labels[tm_out.source_face]
             dev = sb.segment_deviation(mesh, seg.labels, tm_out)
@@ -494,7 +531,7 @@ def optimize_rebuild(mesh, settings: OptimizeSettings, manual_importance=None, q
             rres = rm.RemeshResult(out, stats, time.perf_counter() - tq)
         else:
             rset = rm.RemeshSettings(**{**rs.__dict__, "target_tris": b})
-            rres = yield from _sub(rm.remesh(start, mesh, importance, rset, proj), lo, lo + 0.7 * span,
+            rres = yield from _sub(rm.remesh(start, mesh, importance, rset, proj, settings.guides), lo, lo + 0.7 * span,
                                    f"[{i + 1}/{n}] ")
             rres.stats["method"] = "adaptive_remesh"
         results.append((rres, polys))
@@ -522,7 +559,7 @@ def optimize_rebuild(mesh, settings: OptimizeSettings, manual_importance=None, q
             pre2 = sp.SimplifySettings(**{**simp.__dict__, "target_tris": int(1.5 * target), "max_error": 0.0,
                                           "checkpoints": []})
             alt_start = (yield from _sub(sp.simplify(alt_start, src_imp, None, pre2), 0.95, 0.955)).mesh
-        alt = yield from _sub(rm.remesh(alt_start, mesh, importance, rset, proj), 0.95, 0.98, "[fallback] ")
+        alt = yield from _sub(rm.remesh(alt_start, mesh, importance, rset, proj, settings.guides), 0.95, 0.98, "[fallback] ")
         alt.stats["method"] = "adaptive_remesh"
         m = yield from _sub(va.compare(mesh, alt.mesh, q.validation, cache), 0.98, 0.995, "[fallback] ")
         fails = check_thresholds(m, q)

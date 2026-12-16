@@ -23,6 +23,16 @@ TIPS = {
     "relax_iterations": "Relax: smoothing passes (vertices stay on the surface)",
     "preserve_boundaries": "Relax: keep open boundary vertices fixed",
     "show_overlay": "Draw guide types and pinned vertices in colour in the viewport",
+    "strip_width": "Draw Strip: width of the quad strip in percent of the model size",
+    "strip_across": "Draw Strip: quads across the strip (Quad Density)",
+    "mirror_axis": ("Mirror Draw: also add every stroke mirrored across this object axis, projected onto the "
+                    "opposite surface. Skipped where the model is not symmetric (farther than the Snap Distance)"),
+    "grab_radius": "Grab: radius of the falloff in percent of the model size (0 = only the grabbed vertex)",
+    "brush_radius": "Relax brush: radius in pixels",
+    "use_guides_in_auto": ("Use the typed guide lines of this model's retopology target in 'Optimize Mesh' "
+                           "(Smart Reduction and Rebuild Topology). Off: the automatic workflow ignores them"),
+    "density_factor": "Density Guides: polygon density near the line (2 = twice as dense, 0.5 = half)",
+    "hybrid_target": "Hybrid: triangles for the automatically optimised rest of the model",
 }
 
 
@@ -55,6 +65,20 @@ class GuidedSettings(bpy.types.PropertyGroup):
                                   max=100)
     preserve_boundaries: BoolProperty(name="Preserve Boundaries", description=TIPS["preserve_boundaries"],
                                       default=True)
+    strip_width: FloatProperty(name="Strip Width", description=TIPS["strip_width"], default=4.0, min=0.1,
+                               max=50.0, precision=2, subtype="PERCENTAGE")
+    strip_across: IntProperty(name="Quad Density", description=TIPS["strip_across"], default=1, min=1, max=20)
+    mirror_axis: EnumProperty(name="Mirror Axis", description=TIPS["mirror_axis"],
+                              items=[("NONE", "Off", ""), ("X", "X", ""), ("Y", "Y", ""), ("Z", "Z", "")],
+                              default="NONE")
+    grab_radius: FloatProperty(name="Grab Radius", description=TIPS["grab_radius"], default=3.0, min=0.0,
+                               max=50.0, precision=2, subtype="PERCENTAGE")
+    brush_radius: IntProperty(name="Brush Radius", description=TIPS["brush_radius"], default=40, min=5, max=400)
+    use_guides_in_auto: BoolProperty(name="Use Guides in Optimize Mesh", description=TIPS["use_guides_in_auto"],
+                                     default=False)
+    density_factor: FloatProperty(name="Density Factor", description=TIPS["density_factor"], default=2.0,
+                                  min=0.1, max=10.0)
+    hybrid_target: IntProperty(name="Hybrid Triangles", description=TIPS["hybrid_target"], default=4000, min=50)
     show_overlay: BoolProperty(name="Guide Overlay", description=TIPS["show_overlay"], default=True)
 
 

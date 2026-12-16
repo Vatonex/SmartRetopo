@@ -72,6 +72,15 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
                 self._settings.segmentation = seg
                 self._settings.segment_iterations = 1 if (s.segment_balance and not self.preview) else 0
                 self._segments = seg
+        g = getattr(context.scene, "smart_retopo_guided", None)
+        if g is not None and g.use_guides_in_auto:   # opt-in: guide lines drawn in Guided Retopology
+            from ..guided import target as guided_target
+
+            t = guided_target.find_target(src)
+            if t is not None:
+                gl = guided_target.guide_polylines(t, g.density_factor)
+                if gl.any():
+                    self._settings.guides = gl
         slog.info(f"Optimizing '{src.name}': {tm.n_tris} -> target {self._settings.simplify.target_tris} triangles")
         quad = None
         if s.mode == "REBUILD_TOPOLOGY" and s.topology == "QUADS" and s.quad_method == "QUADRIFLOW":
@@ -133,6 +142,7 @@ class SMARTRETOPO_OT_optimize(common.JobOperatorMixin, bpy.types.Operator):
             "stylization": res.stylization,
             "rebuild": res.rebuild,
             "segments": res.segments,
+            "guides": res.guides,
             "validated": res.chosen.metrics is not None,
             "metrics": res.chosen.metrics,
             "candidates": [

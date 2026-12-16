@@ -74,6 +74,12 @@ def surface_snap(source, offset=0.0):
     return core.SurfaceSnap(hit[0], offset)
 
 
+def source_trimesh(source):
+    """Triangulated source mesh (object space), shared with the surface snap cache."""
+    surface_snap(source)
+    return next(iter(_SNAP_CACHE.values()))[1]
+
+
 def clear_cache():
     _SNAP_CACHE.clear()
 
@@ -246,3 +252,58 @@ def make_faces(eb: EditBMesh, vert_lookup, faces, snap):
     for f in made:
         f.select = True
     return made
+
+
+def guide_polylines(target, density_factor=2.0, density_radius=0.03):
+    """``core.guides.Guides`` from the typed edges of a target (object space).
+
+    Edges of one guide type are joined into chains; branching chains are split
+    at their branch points."""
+    from ..core.guides import Guides
+
+    me = target.data
+    if target.mode == "EDIT":
+        target.update_from_editmode()
+    attr = me.attributes.get(GUIDE_TYPE)
+    out = Guides(density_factor=density_factor, density_radius=density_radius)
+    if attr is None or attr.domain != "EDGE" or len(me.edges) == 0:
+        return out
+    types = np.zeros(len(me.edges), dtype=np.int32)
+    attr.data.foreach_get("value", types)
+    ev = np.empty(len(me.edges) * 2, dtype=np.int64)
+    me.edges.foreach_get("vertices", ev)
+    ev = ev.reshape(-1, 2)
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    names = {1: "hard", 2: "soft", 3: "boundary", 4: "density"}
+    for t, name in names.items():
+        sel = ev[types == t]
+        if not len(sel):
+            continue
+        adj = {}
+        for a, b in sel.tolist():
+            adj.setdefault(a, []).append(b)
+            adj.setdefault(b, []).append(a)
+        used = set()
+        starts = [v for v in adj if len(adj[v]) != 2] + list(adj)
+        for st in starts:
+            for nxt in adj[st]:
+                if (min(st, nxt), max(st, nxt)) in used:
+                    continue
+                chain = [st]
+                prev, cur = st, nxt
+                used.add((min(st, nxt), max(st, nxt)))
+                while True:
+                    chain.append(cur)
+                    if len(adj[cur]) != 2 or cur == st:
+                        break
+                    nn = [w for w in adj[cur] if w != prev][0]
+                    key = (min(cur, nn), max(cur, nn))
+                    if key in used:
+                        break
+                    used.add(key)
+                    prev, cur = cur, nn
+                if len(chain) >= 2:
+                    getattr(out, name).append(co[chain])
+    return out

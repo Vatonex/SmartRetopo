@@ -35,7 +35,7 @@ class SMARTRETOPO_PT_guided(_GBase, bpy.types.Panel):
         col.label(text="Workflows:", icon="INFO")
         col.label(text="Automatic: tab 'SmartRetopo' (unchanged)")
         col.label(text="Guided: this tab, drawing on the surface")
-        col.label(text="Hybrid: not implemented yet")
+        col.label(text="Hybrid: manual patches + automatic rest")
         if t is None:
             layout.label(text="Select the high-poly model.")
             row = layout.row()
@@ -63,13 +63,25 @@ class SMARTRETOPO_PT_guided_tools(_GBase, bpy.types.Panel):
 
     def draw(self, context):
         layout = self.layout
-        grid = layout.grid_flow(columns=2, align=True)
-        op = grid.operator("smart_retopo.guided_draw", text="Draw", icon="GREASEPENCIL")
-        op.mode = "EDGE"
-        op = grid.operator("smart_retopo.guided_draw", text="Loop", icon="MESH_CIRCLE")
-        op.mode = "LOOP"
+        col = layout.column(align=True)
+        col.label(text="Draw on the surface:")
+        grid = col.grid_flow(columns=2, align=True)
+        grid.scale_y = 1.3
+        for mode, text, icon in (("EDGE", "Draw", "GREASEPENCIL"), ("LOOP", "Loop", "MESH_CIRCLE"),
+                                 ("CONTOUR", "Contour", "MESH_CYLINDER"), ("STRIP", "Strip", "MESH_PLANE")):
+            op = grid.operator("smart_retopo.guided_draw", text=text, icon=icon)
+            op.mode = mode
+        col.separator()
+        col.label(text="Build faces:")
+        grid = col.grid_flow(columns=2, align=True)
+        grid.scale_y = 1.3
         grid.operator("smart_retopo.guided_bridge", text="Bridge", icon="MOD_SKIN")
         grid.operator("smart_retopo.guided_fill", text="Fill", icon="MESH_GRID")
+        grid.operator("smart_retopo.guided_local", text="Local Rebuild", icon="MOD_REMESH")
+        col.separator()
+        col.label(text="Edit:")
+        grid = col.grid_flow(columns=2, align=True)
+        grid.scale_y = 1.3
         grid.operator("smart_retopo.guided_relax", text="Relax", icon="MOD_SMOOTH")
         grid.operator("smart_retopo.guided_project", text="Project", icon="SNAP_FACE")
         grid.operator("smart_retopo.guided_resample", text="Resample", icon="IPO_LINEAR")
@@ -78,9 +90,34 @@ class SMARTRETOPO_PT_guided_tools(_GBase, bpy.types.Panel):
         op.action = "PIN"
         op = grid.operator("smart_retopo.guided_pin", text="Unpin", icon="UNPINNED")
         op.action = "UNPIN"
-        col = layout.column(align=True)
-        col.label(text="Grab: Blender's G, then Project")
-        col.label(text="Not implemented yet: Contour, Strip, Mirror", icon="ERROR")
+        box = layout.box()
+        b = box.column(align=True)
+        b.label(text="Toolbar (T, Edit Mode): SR Draw, SR Loop,", icon="TOOL_SETTINGS")
+        b.label(text="SR Contour, SR Strip, SR Grab, SR Relax")
+
+
+class SMARTRETOPO_PT_guided_hybrid(_GBase, bpy.types.Panel):
+    bl_label = "Hybrid & Automatic"
+    bl_parent_id = "SMARTRETOPO_PT_guided"
+
+    @classmethod
+    def poll(cls, context):
+        t, _s = _session(context)
+        return t is not None
+
+    def draw(self, context):
+        g = context.scene.smart_retopo_guided
+        col = self.layout.column()
+        col.prop(g, "hybrid_target")
+        row = col.row()
+        row.scale_y = 1.3
+        row.operator("smart_retopo.guided_hybrid", icon="MOD_BOOLEAN")
+        col.separator()
+        col.prop(g, "use_guides_in_auto")
+        sub = col.column()
+        sub.active = g.use_guides_in_auto
+        sub.prop(g, "density_factor")
+        sub.label(text="Applies to 'Optimize Mesh' in the SmartRetopo tab")
 
 
 class SMARTRETOPO_PT_guided_settings(_GBase, bpy.types.Panel):
@@ -102,6 +139,12 @@ class SMARTRETOPO_PT_guided_settings(_GBase, bpy.types.Panel):
         col.prop(g, "snap_distance")
         col.prop(g, "surface_offset")
         col.prop(g, "auto_connect")
+        col.prop(g, "mirror_axis")
+        col.separator()
+        col.prop(g, "strip_width")
+        col.prop(g, "strip_across")
+        col.prop(g, "grab_radius")
+        col.prop(g, "brush_radius")
         col.separator()
         col.prop(g, "guide_type")
         col.operator("smart_retopo.guided_set_type", icon="BRUSH_DATA")
@@ -115,4 +158,5 @@ class SMARTRETOPO_PT_guided_settings(_GBase, bpy.types.Panel):
                      text="Hide Guide Colours" if g.show_overlay else "Show Guide Colours", icon="OVERLAY")
 
 
-classes = (SMARTRETOPO_PT_guided, SMARTRETOPO_PT_guided_tools, SMARTRETOPO_PT_guided_settings)
+classes = (SMARTRETOPO_PT_guided, SMARTRETOPO_PT_guided_tools, SMARTRETOPO_PT_guided_hybrid,
+           SMARTRETOPO_PT_guided_settings)

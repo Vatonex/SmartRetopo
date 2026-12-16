@@ -282,8 +282,8 @@ def patch_layouts(n, scores, max_layouts=8):
         for c0 in range(n):
             cs = (c0, (c0 + a) % n, (c0 + a + b) % n, (c0 + 2 * a + b) % n)
             score = float(sum(scores[c] for c in cs))
-            # prefer square-ish cells: penalise very unequal sides slightly
-            score -= 0.05 * abs(a - b) / half
+            # prefer square-ish patches: long thin grids (e.g. 1 x 6) only for clearly better corners
+            score -= 0.6 * abs(a - b) / half
             cands.append((score, cs, a, b))
     cands.sort(key=lambda x: -x[0])
     out = []
@@ -397,3 +397,177 @@ def relax(points, faces_or_edges, fixed, iterations=5, snap: SurfaceSnap | None 
             q[movable] = snap.snap(q[movable])
         p = q
     return p
+
+
+# ---------------------------------------------------------------- contour
+def plane_section(verts, tris, origin, normal):
+    """Intersection polylines of a triangle mesh with a plane.
+
+    Returns a list of (points (k, 3), closed). Each polyline connects the
+    crossing points of mesh edges in surface order."""
+    v = np.asarray(verts, dtype=np.float64)
+    t = np.asarray(tris, dtype=np.int64)
+    nrm = np.asarray(normal, dtype=np.float64)
+    nrm = nrm / max(np.linalg.norm(nrm), 1e-30)
+    d = (v - np.asarray(origin, dtype=np.float64)) @ nrm
+    d = np.where(np.abs(d) < 1e-12, 1e-12, d)          # no vertex exactly on the plane
+    sd = np.sign(d)[t]
+    cross = ~((sd[:, 0] == sd[:, 1]) & (sd[:, 1] == sd[:, 2]))
+    if not cross.any():
+        return []
+    tc = t[cross]
+    # each crossing triangle has exactly two crossing edges -> one segment between two edge points
+    edge_pt = {}
+    seg = []
+    for tri in tc.tolist():
+        ends = []
+        for i in range(3):
+            a, b = tri[i], tri[(i + 1) % 3]
+            if (d[a] > 0) != (d[b] > 0):
+                key = (a, b) if a < b else (b, a)
+                if key not in edge_pt:
+                    w = d[a] / (d[a] - d[b])
+                    edge_pt[key] = v[a] + w * (v[b] - v[a])
+                ends.append(key)
+        if len(ends) == 2:
+            seg.append((ends[0], ends[1]))
+    adj = {}
+    for a, b in seg:
+        adj.setdefault(a, []).append(b)
+        adj.setdefault(b, []).append(a)
+    # connected components of the segment graph
+    comp_of = {}
+    comps = []
+    for k in adj:
+        if k in comp_of:
+            continue
+        stack, members = [k], []
+        comp_of[k] = len(comps)
+        while stack:
+            x = stack.pop()
+            members.append(x)
+            for y in adj[x]:
+                if y not in comp_of:
+                    comp_of[y] = len(comps)
+                    stack.append(y)
+        comps.append(members)
+    out = []
+    for members in comps:
+        ends = [k for k in members if len(adj[k]) == 1]
+        first = ends[0] if ends else members[0]
+        chain, prev, cur = [first], None, first
+        visited = {first}
+        closed = False
+        while True:
+            nxts = [w for w in adj[cur] if w != prev]
+            if not nxts:
+                break
+            nxt = nxts[0] if nxts[0] not in visited or len(nxts) == 1 else nxts[-1]
+            if nxt == first and len(chain) > 2:
+                closed = True
+                break
+            if nxt in visited:
+                break
+            chain.append(nxt)
+            visited.add(nxt)
+            prev, cur = cur, nxt
+        if len(chain) >= 2:
+            out.append((np.array([edge_pt[k] for k in chain]), closed))
+    return out
+
+
+def contour_loop(verts, tris, stroke, view_dir, count=None, edge_length=None, snap: SurfaceSnap | None = None):
+    """Cross-section loop around a limb from a short stroke drawn across it.
+
+    The cutting plane contains the stroke direction and the view direction
+    (like RetopoFlow Contours); the section piece closest to the stroke
+    centre is used. Returns (points, closed) or (None, False)."""
+    s = np.asarray(stroke, dtype=np.float64)
+    if len(s) < 2:
+        return None, False
+    direc = s[-1] - s[0]
+    nrm = np.cross(direc, np.asarray(view_dir, dtype=np.float64))
+    if np.linalg.norm(nrm) < 1e-12:
+        return None, False
+    center = s.mean(0)
+    pieces = plane_section(verts, tris, center, nrm)
+    if not pieces:
+        return None, False
+    best = min(pieces, key=lambda pc: float(np.min(np.linalg.norm(pc[0] - center, axis=1))))
+    pts, closed = best
+    pts = resample_polyline(pts, count, edge_length, closed)
+    if snap is not None:
+        pts = snap.snap(pts)
+    return pts, closed
+
+
+# ------------------------------------------------------------------ strip
+def strip_from_stroke(center, width, across=1, snap: SurfaceSnap | None = None):
+    """Quad strip along a resampled centre line.
+
+    Returns (points (k, 3), faces). Points are laid out row by row: for every
+    centre point ``across + 1`` points from the left to the right edge."""
+    from mathutils import Vector
+
+    c = np.asarray(center, dtype=np.float64)
+    n = len(c)
+    if n < 2:
+        return np.zeros((0, 3)), []
+    tang = np.gradient(c, axis=0)
+    tang /= np.maximum(np.linalg.norm(tang, axis=1, keepdims=True), 1e-30)
+    normals = np.zeros_like(c)
+    if snap is not None:
+        for i, p in enumerate(c.tolist()):
+            hit = snap.bvh.find_nearest(Vector(p))
+            if hit[0] is not None:
+                normals[i] = hit[1][:]
+    bad = np.linalg.norm(normals, axis=1) < 1e-9
+    if bad.any():   # no surface: use a consistent normal from the stroke plane
+        ref = np.cross(tang[0], tang[-1]) if n > 2 else np.array([0, 0, 1.0])
+        if np.linalg.norm(ref) < 1e-9:
+            ref = np.array([0, 0, 1.0]) if abs(tang[0][2]) < 0.9 else np.array([1.0, 0, 0])
+        normals[bad] = ref
+    side = np.cross(normals, tang)
+    side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-30)
+    across = max(1, int(across))
+    offs = np.linspace(-0.5, 0.5, across + 1) * float(width)
+    pts = (c[:, None, :] + side[:, None, :] * offs[None, :, None]).reshape(-1, 3)
+    if snap is not None:
+        pts = snap.snap(pts)
+    m = across + 1
+    faces = []
+    for i in range(n - 1):
+        for j in range(across):
+            a = i * m + j
+            faces.append([a, a + 1, a + 1 + m, a + m])
+    return pts, faces
+
+
+# ----------------------------------------------------------------- mirror
+def mirror_points(pts, axis, snap: SurfaceSnap | None = None, max_distance=None):
+    """Mirror points across the object-space plane of ``axis`` (0, 1, 2) and snap
+    them to the surface. Returns (points, ok): ``ok`` is False when the mirrored
+    stroke lies farther than ``max_distance`` from the surface somewhere (the
+    model is not symmetric there); nothing is forced."""
+    p = np.asarray(pts, dtype=np.float64).copy()
+    p[:, axis] *= -1.0
+    if snap is None:
+        return p, True
+    q = snap.snap(p)
+    if max_distance is not None and len(p):
+        if float(np.linalg.norm(q - p, axis=1).max()) > max_distance:
+            return q, False
+    return q, True
+
+
+# ------------------------------------------------------------------- grab
+def grab_weights(points, index, radius):
+    """Smooth falloff weights (1 at ``index``, 0 beyond ``radius``)."""
+    p = np.asarray(points, dtype=np.float64)
+    d = np.linalg.norm(p - p[index], axis=1)
+    if radius <= 0:
+        w = np.zeros(len(p))
+        w[index] = 1.0
+        return w
+    x = np.clip(1.0 - d / radius, 0.0, 1.0)
+    return x * x * (3.0 - 2.0 * x)
