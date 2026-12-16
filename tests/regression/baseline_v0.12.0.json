@@ -17,7 +17,7 @@
    "pixels": {
     "ao": "6caa502269b77a9d",
     "curvature": "329258260d5e6338",
-    "edge_wear": "0c3518f53d7f4ac3",
+    "edge_wear": "ce56dac4dd0f3a9b",
     "normal": "783d959b28e3a3ce"
    },
    "uv": {
@@ -350,7 +350,7 @@
    "pixels": {
     "ao": "5fc629306d51236a",
     "curvature": "c024276c13b272db",
-    "edge_wear": "18b250a2ee930d87",
+    "edge_wear": "0cc8feab151c5622",
     "normal": "3f43ccfed98a5253"
    },
    "uv": {
@@ -765,7 +765,7 @@
    "R",
    "N"
   ],
-  "wear_variation": 0.7,
+  "wear_variation": 1.0,
   "wear_width": 0.4
  },
  "hauptmann": {
@@ -786,7 +786,7 @@
    "pixels": {
     "ao": "2679d98518fb4904",
     "curvature": "b0babe54e58c1d36",
-    "edge_wear": "a0a0e70365c753fa",
+    "edge_wear": "2584071c833fbe72",
     "normal": "54b428ece85b60af"
    },
    "uv": {

@@ -50,7 +50,7 @@ class BakeSettings:
     edge_angle_deg: float = 15.0         # LOW: minimum dihedral angle of a wear edge (Soft until 0.10: 40)
     edge_width: float = 0.004            # LOW: line half width, fraction of the diagonal (Soft until 0.10: 0.006)
     edge_style: str = "WORN"             # LOW: WORN = crisp worn lines (default since 0.11), SOFT = smooth band
-    edge_variation: float = 0.7          # LOW, WORN: how much thickness, opacity and gaps vary
+    edge_variation: float = 1.0          # LOW, WORN: how much thickness, opacity and gaps vary (0.11: 0.7)
     edge_min_chain: float = 0.03         # LOW: drop wear chains shorter than this, fraction of the diagonal
     feature_size: float = 0.01           # HIGH: curvature radius, fraction of the diagonal
     curvature_contrast: float = 4.0      # HIGH

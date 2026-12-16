@@ -192,7 +192,7 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
         items=[("WORN", "Worn", tip("wear_worn")), ("SOFT", "Soft", tip("wear_soft"))], default="WORN")
     wear_width: FloatProperty(name="Wear Width", description=tip("wear_width"), default=0.4, min=0.05,
                               max=5.0, precision=2, subtype="PERCENTAGE")
-    wear_variation: _factor("Wear Variation", 0.7, "wear_variation")
+    wear_variation: _factor("Wear Variation", 1.0, "wear_variation")
     bake_ray_distance: FloatProperty(name="Ray Distance", description=tip("bake_ray_distance"), default=2.0,
                                      min=0.05, max=20.0, precision=2, subtype="PERCENTAGE")
     ao_source: EnumProperty(

@@ -193,7 +193,8 @@ Das Ergebnisobjekt auswählen, im Panel **Baking** die Einstellungen prüfen und
 **Edge Wear ab 0.11.0 („Worn“):** klare, nicht weichgezeichnete Linien wie bei
 Blenders Cavity-Shading: Jede Facettenkante bekommt eine Linie (ab 15°), flache
 Kanten dünn und zart, scharfe Kanten dick und hell. Dicke und Deckkraft
-wechseln entlang der Kante, stellenweise ist die Linie abgeplatzt. Wo drei
+wechseln entlang der Kante, stellenweise ist die Linie abgeplatzt (*Wear
+Variation*, ab 0.12 standardmäßig 1,0; in 0.11 war es 0,7). Wo drei
 oder mehr Kanten zusammentreffen, laufen die Linien in einem hellen Eckpunkt
 zusammen. Der weiche Stil bis 0.10 ist als *Wear Style → Soft* weiter wählbar
 (dafür *Wear Width* 0,6 % und *Wear Edge Angle* 40° einstellen). Die Curvature

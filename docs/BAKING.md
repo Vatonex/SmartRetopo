@@ -98,7 +98,8 @@ Textur.*
 * **Wie Cavity-Shading:** Kanten ab 15° bekommen eine Linie; Dicke und
   Helligkeit wachsen mit dem Kantenwinkel bis zur vollen Stärke bei 70°.
 * **Abgenutzt:** Dicke, Deckkraft und abgeplatzte Lücken wechseln entlang der
-  Kante über ein 3D-Rauschen der Position (*Wear Variation*, 0 = gleichmäßig).
+  Kante über ein 3D-Rauschen der Position (*Wear Variation*, 0 = gleichmäßig;
+  Standard ab 0.12: 1,0, in 0.11: 0,7).
   Da das Rauschen von der Position und nicht von der einzelnen Kante abhängt,
   gibt es an Ecken keine Sprünge.
 * **Ecken:** Wo mindestens drei Außenkanten zusammentreffen, entsteht ein
