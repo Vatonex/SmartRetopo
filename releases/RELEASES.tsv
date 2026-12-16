@@ -8,3 +8,4 @@
 0.8.0	74bdc9811efb9dfe5da05102a09370a47b10cfe1	Mehrfachansichten (Bildsegmentierung mit 2D→3D-Projektion, optional), bessere Bauteilerkennung. Stand vor den Guided-Erweiterungen.
 0.9.0	273fc5afe455b486d7241789d15ac5aa1edfb6a0	Guided Retopology (MVP) im eigenen Reiter „SR Guided“: Draw, Loop, Bridge, Fill, Relax, Project, Pin, Erase, Resample.
 0.10.0	6e10ddc604f96bbc3982b9939b2cf940ea7f9fde	Contour, Strip, Mirror, Grab, Relax-Pinsel, Werkzeugleiste mit Icons, Local und Hybrid Retopology, optionale Guide-Constraints. Automatische Funktionen unverändert (Regressionstest identisch).
+0.11.0	PLACEHOLDER	Edge Wear „Worn“: klare, abgenutzte Linien wie Cavity-Shading, helle Eckpunkte; bisheriger Stil als „Soft“ wählbar.

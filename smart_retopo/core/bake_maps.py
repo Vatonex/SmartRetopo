@@ -134,12 +134,80 @@ def _segment_distance(p, a, b):
     return np.linalg.norm(p - (a + t[:, None] * ab), axis=1)
 
 
+def _hash3(i, j, k, ch):
+    """Deterministic pseudo-random values in [0, 1) for integer lattice points."""
+    x = np.sin(i * 127.1 + j * 311.7 + k * 74.7 + ch * 19.19) * 43758.5453
+    return x - np.floor(x)
+
+
+def value_noise3(p, spacing, ch=0):
+    """Smooth 3D value noise in [0, 1] (continuous across edges and vertices)."""
+    q = np.asarray(p, dtype=np.float64) / max(spacing, 1e-12)
+    i = np.floor(q)
+    f = q - i
+    f = f * f * (3.0 - 2.0 * f)
+    out = np.zeros(len(q))
+    for dx in (0, 1):
+        wx = f[:, 0] if dx else 1.0 - f[:, 0]
+        for dy in (0, 1):
+            wy = f[:, 1] if dy else 1.0 - f[:, 1]
+            for dz in (0, 1):
+                wz = f[:, 2] if dz else 1.0 - f[:, 2]
+                out += wx * wy * wz * _hash3(i[:, 0] + dx, i[:, 1] + dy, i[:, 2] + dz, ch)
+    return out
+
+
+def worn_edge_profile(p, d, strength, width, variation, texel, keep=None):
+    """Crisp, worn edge line at surface points ``p`` with distance ``d`` to the edge.
+
+    Thickness, opacity and chipped gaps vary with a 3D noise of the position,
+    so neighbouring edges and corners blend without seams. ``width`` is the
+    largest half width; a one-texel anti-aliased border (``texel`` = world size
+    of a texel) keeps the line sharp instead of blurred. Like Blender's cavity
+    shading, weak edges give thin, faint lines and sharp edges thick, bright
+    ones. ``keep`` (0..1 per point) suppresses worn-off gaps, e.g. near corners."""
+    v = float(np.clip(variation, 0.0, 1.0))
+    n_w = value_noise3(p, 4.0 * width, 0)          # slow thickness change
+    n_r = value_noise3(p, 0.9 * width, 1)          # small chips along the border
+    n_a = value_noise3(p, 6.0 * width, 2)          # opacity change
+    n_g = value_noise3(p, 3.0 * width, 3)          # worn-off gaps
+    st = np.clip(strength, 0.0, 1.0)
+    half = width * (0.35 + 0.65 * st) * (1.0 - v * (0.75 * n_w + 0.3 * n_r))
+    half = np.maximum(half, 0.0)
+    line = np.clip((half - d) / max(texel, 1e-12) + 0.5, 0.0, 1.0)
+    alpha = (0.25 + 0.75 * st) * (1.0 - 0.6 * v * n_a)
+    gap = _smoothstep(0.28 * v, 0.28 * v + 0.08, n_g) if v > 0 else 1.0
+    if keep is not None:
+        gap = np.maximum(gap, keep)
+    return line * alpha * gap
+
+
+def corner_vertices(edges, strength, n_verts, min_edges=3, min_strength=0.15):
+    """Vertices where at least ``min_edges`` convex feature edges meet, with a
+    corner strength (mean of the three strongest edges)."""
+    E = np.asarray(edges, dtype=np.int64).reshape(-1, 2)
+    S = np.asarray(strength, dtype=np.float64)
+    inc = [[] for _ in range(n_verts)]
+    for (a, b), s in zip(E.tolist(), S.tolist()):
+        if s >= min_strength:
+            inc[a].append(s)
+            inc[b].append(s)
+    out = np.zeros(n_verts)
+    for i, lst in enumerate(inc):
+        if len(lst) >= min_edges:
+            out[i] = float(np.mean(sorted(lst)[-3:]))
+    return out
+
+
 def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, width: float,
-                        wear_threshold: float = 0.0):
+                        wear_threshold: float = 0.0, style: str = "SOFT", variation: float = 0.7):
     """Progress generator: curvature and edge-wear images from feature edges.
 
     ``uv_tris`` is (m, 3, 2) UVs per triangle (corner order = ``tris``),
-    ``width`` the world-space half width of the edge band. Yields progress
+    ``width`` the world-space half width of the edge band. ``style``: SOFT =
+    smooth fall-off (until 0.10), WORN = crisp worn lines whose thickness,
+    opacity and gaps vary along the edge (``variation`` 0..1); only the
+    edge-wear image depends on the style. Yields progress
     fractions and returns (curvature (res, res), wear (res, res), covered
     (res, res) bool); row 0 is
     V = 0 (Blender's image pixel order).
@@ -149,6 +217,7 @@ def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, 
     res = int(resolution)
     conv = np.zeros((res, res))
     conc = np.zeros((res, res))
+    worn = np.zeros((res, res)) if style == "WORN" else None
     covered = np.zeros((res, res), dtype=bool)
     width = max(float(width), 1e-12)
 
@@ -160,6 +229,7 @@ def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, 
     E = np.asarray(edges)
     S = np.asarray(strength)
 
+    corners = corner_vertices(E, S, len(verts)) if worn is not None else None
     m = len(tris)
     px = uv_tris * res - 0.5  # pixel-centre coordinates
     step = max(1, m // 50)
@@ -193,24 +263,49 @@ def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, 
         cand = set()
         for v in tris[f].tolist():
             cand.update(inc[v])
-        if not cand:
+        tri_corners = [] if corners is None else [vi for vi in tris[f].tolist() if corners[vi] > 0]
+        if not cand and not tri_corners:
             continue
         cv_ = np.zeros(len(xs))
         cc_ = np.zeros(len(xs))
+        if worn is not None:
+            wv_ = np.zeros(len(xs))
+            tv = verts[tris[f]]
+            a3 = 0.5 * np.linalg.norm(np.cross(tv[1] - tv[0], tv[2] - tv[0]))
+            auv = 0.5 * abs(den)          # triangle area in pixels
+            texel = float(np.sqrt(a3 / auv)) if auv > 1e-12 else width
+            keep = np.zeros(len(xs))
+            for vi in tri_corners:
+                dc = np.linalg.norm(p3 - verts[vi], axis=1)
+                r = width * (0.45 + 0.4 * corners[vi])
+                # the lines meet in a crisp, slightly brighter junction (about one line width),
+                # and do not wear off right next to the corner
+                spot = np.clip((r - dc) / max(texel, 1e-12) + 0.5, 0.0, 1.0) * (0.6 + 0.4 * corners[vi])
+                np.maximum(wv_, spot, out=wv_)
+                np.maximum(keep, 1.0 - _smoothstep(2.0 * r, 6.0 * r, dc), out=keep)
         for k in cand:
-            d = _segment_distance(p3, verts[E[k, 0]], verts[E[k, 1]])
+            pa, pb = verts[E[k, 0]], verts[E[k, 1]]
+            d = _segment_distance(p3, pa, pb)
             fall = 1.0 - _smoothstep(0.0, 1.0, d / width)
             s = S[k]
             if s > 0:
                 np.maximum(cv_, s * fall, out=cv_)
+                if worn is not None:
+                    np.maximum(wv_, worn_edge_profile(p3, d, s, width, variation, texel, keep), out=wv_)
             else:
                 np.maximum(cc_, -s * fall, out=cc_)
+        if worn is not None:
+            np.maximum(worn[ys, xs], wv_, out=wv_)
+            worn[ys, xs] = wv_
         np.maximum(conv[ys, xs], cv_, out=cv_)
         np.maximum(conc[ys, xs], cc_, out=cc_)
         conv[ys, xs] = cv_
         conc[ys, xs] = cc_
     curvature = np.clip(0.5 + 0.5 * (conv - conc), 0.0, 1.0)
-    wear = _smoothstep(wear_threshold, 1.0, conv) if wear_threshold > 0 else conv
+    if worn is not None:
+        wear = worn
+    else:
+        wear = _smoothstep(wear_threshold, 1.0, conv) if wear_threshold > 0 else conv
     return curvature, wear, covered
 
 

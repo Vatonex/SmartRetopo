@@ -144,3 +144,43 @@ def test_wear_chain_filter_drops_short_creases():
     assert (2, 3) in ridge
     assert any({a, b} == {6, 7} for a, b in e_all.tolist())
     assert not any({a, b} == {6, 7} for a, b in e_long.tolist())
+
+
+def test_worn_edge_style_is_crisp_and_varies():
+    # long strip mapped to the UV square, convex edge along x = 0 (3D length 4)
+    v = np.array([[0, 0, 0], [0.4, 0, 0], [0.4, 4, 0], [0, 4, 0.0]])
+    t = np.array([[0, 1, 2], [0, 2, 3]])
+    uv = np.array([[[0.02, 0.02], [0.98, 0.02], [0.98, 0.98]], [[0.02, 0.02], [0.98, 0.98], [0.02, 0.98]]])
+    edges = np.array([[0, 3]])
+    _c, soft, cov = ma.run(bm.rasterize_edge_maps(v, t, uv, 256, edges, np.array([1.0]), width=0.03))
+    _c, worn, _ = ma.run(bm.rasterize_edge_maps(v, t, uv, 256, edges, np.array([1.0]), width=0.03,
+                                               style="WORN", variation=0.7))
+    band = cov & (np.arange(256)[None, :] < 40)         # the 40 texel columns next to the edge
+    sv, wv = soft[band], worn[band]
+    # soft: many in-between values (blurred); worn: mostly off or clearly on (crisp)
+    mid_soft = ((sv > 0.05) & (sv < 0.5)).mean()
+    on = wv[wv > 0.05]
+    mid_worn = ((wv > 0.05) & (wv < 0.5 * max(wv.max(), 1e-9))).mean()
+    assert mid_worn < 0.5 * mid_soft
+    # thickness and opacity vary along the edge, and there are worn-off gaps
+    per_row_width = (worn[:, :40] > 0.05).sum(1)[cov[:, 5]]
+    assert per_row_width.std() > 0.5
+    assert (per_row_width == 0).mean() > 0.02           # gaps
+    assert on.std() > 0.05                              # opacity varies
+    # variation 0: an even, clean line of constant width
+    _c, even, _ = ma.run(bm.rasterize_edge_maps(v, t, uv, 256, edges, np.array([1.0]), width=0.03,
+                                               style="WORN", variation=0.0))
+    w0 = (even[:, :40] > 0.5).sum(1)[cov[:, 5]]
+    assert w0.std() < 0.6 and (w0 > 0).all()
+
+
+def test_worn_corners_are_highlighted():
+    # three convex edges meet at the cube corner (0,0,0); the line ends must reach it
+    tm = _cube_tm()
+    e, s = bm.feature_edges(tm.verts, tm.tris, 15.0, 70.0)
+    c = bm.corner_vertices(e, s, tm.n_verts)
+    assert (c > 0).sum() == 8 and np.allclose(c[c > 0], 1.0)   # all 8 cube corners
+    # a flat strip has no corners
+    v = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0.0]])
+    e2, s2 = bm.feature_edges(v, np.array([[0, 1, 2], [0, 2, 3]]), 15.0, 70.0)
+    assert (bm.corner_vertices(e2, s2, 4) == 0).all()

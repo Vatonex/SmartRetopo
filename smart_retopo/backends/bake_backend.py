@@ -16,6 +16,7 @@ afterwards. Render settings that the bake changes are restored.
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass, field
 
@@ -43,8 +44,10 @@ class BakeSettings:
     ao_distance: float = 0.2             # fraction of the bounding-box diagonal
     ao_samples: int = 64
     curvature_source: str = "LOW"        # LOW (result edges) or HIGH (original surface)
-    edge_angle_deg: float = 40.0         # LOW: minimum dihedral angle of a wear edge
-    edge_width: float = 0.006            # LOW: band half width, fraction of the diagonal
+    edge_angle_deg: float = 15.0         # LOW: minimum dihedral angle of a wear edge (Soft until 0.10: 40)
+    edge_width: float = 0.004            # LOW: line half width, fraction of the diagonal (Soft until 0.10: 0.006)
+    edge_style: str = "WORN"             # LOW: WORN = crisp worn lines (default since 0.11), SOFT = smooth band
+    edge_variation: float = 0.7          # LOW, WORN: how much thickness, opacity and gaps vary
     edge_min_chain: float = 0.03         # LOW: drop wear chains shorter than this, fraction of the diagonal
     feature_size: float = 0.01           # HIGH: curvature radius, fraction of the diagonal
     curvature_contrast: float = 4.0      # HIGH
@@ -536,16 +539,36 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         t = time.perf_counter()
         tv, uvt, _ = _uv_triangles(low.data)
         v = _verts(low.data)
-        edges, strength = bm_.feature_edges(v, tv, s.edge_angle_deg, s.edge_angle_deg + 30.0,
-                                            min_chain_length=s.edge_min_chain * diag)
-        gen = bm_.rasterize_edge_maps(v, tv, uvt, res, edges, strength, s.edge_width * diag,
-                                      wear_threshold=0.0)
-        try:
-            while True:
-                f = next(gen)
-                yield 0.75 + 0.15 * f, "Edge maps from the result's edges"
-        except StopIteration as stop:
-            curv_img, wear_img, cov = stop.value
+
+        def raster(edges_, strength_, width_, style_, lo, hi):
+            gen = bm_.rasterize_edge_maps(v, tv, uvt, res, edges_, strength_, width_, wear_threshold=0.0,
+                                          style=style_, variation=s.edge_variation)
+            try:
+                while True:
+                    f = next(gen)
+                    yield lo + (hi - lo) * f, "Edge maps from the result's edges"
+            except StopIteration as stop:
+                return stop.value
+
+        if s.edge_style == "WORN":
+            # Edge wear: like Blender's cavity shading, faint thin lines from the minimum angle,
+            # full strength at 70 degrees, crisp worn lines, highlighted corners.
+            edges, strength = bm_.feature_edges(v, tv, s.edge_angle_deg, max(70.0, s.edge_angle_deg + 10.0),
+                                                min_chain_length=s.edge_min_chain * diag)
+            curv_img = wear_img = None
+            if "edge_wear" in images:
+                _c, wear_img, cov = yield from raster(edges, strength, s.edge_width * diag, "WORN", 0.75, 0.85)
+            if "curvature" in images:
+                # the curvature map keeps its look from before 0.11: edges from 40 degrees
+                # (full 30 degrees above), band 1.5 x the thinner Worn line width (0.6 % by default)
+                ca = max(s.edge_angle_deg, math.degrees(0.6981))   # the old default angle (0.6981 rad)
+                ce, cs = bm_.feature_edges(v, tv, ca, ca + 30.0, min_chain_length=s.edge_min_chain * diag)
+                cw = round(1.5 * s.edge_width, 12)                   # 0.6 % exactly at the default 0.4 %
+                curv_img, _w, cov = yield from raster(ce, cs, cw * diag, "SOFT", 0.85, 0.9)
+        else:
+            edges, strength = bm_.feature_edges(v, tv, s.edge_angle_deg, s.edge_angle_deg + 30.0,
+                                                min_chain_length=s.edge_min_chain * diag)
+            curv_img, wear_img, cov = yield from raster(edges, strength, s.edge_width * diag, "SOFT", 0.75, 0.9)
         if "curvature" in images:
             img, _ = bm_.dilate(curv_img, cov, s.margin_px)
             _set_pixels(images["curvature"], gray=img)

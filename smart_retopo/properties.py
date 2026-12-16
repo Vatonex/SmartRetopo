@@ -184,11 +184,15 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
         items=[("LOW", "Result Edges", tip("curvature_low")),
                ("HIGH", "Original Surface", tip("curvature_high"))], default="LOW")
     wear_edge_angle: FloatProperty(name="Wear Edge Angle", description=tip("wear_edge_angle"),
-                                   default=0.6981, min=0.0873, max=2.0944, subtype="ANGLE")
+                                   default=0.2618, min=0.0873, max=2.0944, subtype="ANGLE")
     wear_min_length: FloatProperty(name="Wear Min Length", description=tip("wear_min_length"), default=3.0,
                                    min=0.0, max=30.0, precision=1, subtype="PERCENTAGE")
-    wear_width: FloatProperty(name="Wear Width", description=tip("wear_width"), default=0.6, min=0.05,
+    wear_style: EnumProperty(
+        name="Wear Style", description=tip("wear_style"),
+        items=[("WORN", "Worn", tip("wear_worn")), ("SOFT", "Soft", tip("wear_soft"))], default="WORN")
+    wear_width: FloatProperty(name="Wear Width", description=tip("wear_width"), default=0.4, min=0.05,
                               max=5.0, precision=2, subtype="PERCENTAGE")
+    wear_variation: _factor("Wear Variation", 0.7, "wear_variation")
     bake_ray_distance: FloatProperty(name="Ray Distance", description=tip("bake_ray_distance"), default=2.0,
                                      min=0.05, max=20.0, precision=2, subtype="PERCENTAGE")
     ao_distance: FloatProperty(name="AO Distance", description=tip("ao_distance"), default=20.0, min=0.5,

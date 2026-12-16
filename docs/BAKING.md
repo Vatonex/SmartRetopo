@@ -87,3 +87,27 @@ rechts 0.6.0 (xatlas, 40°, Kantenzüge ab 3 %). Oben auf dem Modell, unten die
 Textur.*
 * Während eines Cycles-Bakes reagiert Blender nicht (der Bake-Operator
   blockiert). Abbrechen mit ESC wirkt erst zwischen zwei Maps.
+
+
+## Edge Wear „Worn“ (ab 0.11.0, Standard)
+
+![Edge Wear: Soft, Worn](images/wear_worn.jpg)
+
+* **Klare Linien:** Statt eines weichen Verlaufs wird jede Linie mit einem nur
+  einen Texel breiten Kantenübergang gezeichnet (scharf, nicht verschwommen).
+* **Wie Cavity-Shading:** Kanten ab 15° bekommen eine Linie; Dicke und
+  Helligkeit wachsen mit dem Kantenwinkel bis zur vollen Stärke bei 70°.
+* **Abgenutzt:** Dicke, Deckkraft und abgeplatzte Lücken wechseln entlang der
+  Kante über ein 3D-Rauschen der Position (*Wear Variation*, 0 = gleichmäßig).
+  Da das Rauschen von der Position und nicht von der einzelnen Kante abhängt,
+  gibt es an Ecken keine Sprünge.
+* **Ecken:** Wo mindestens drei Außenkanten zusammentreffen, entsteht ein
+  heller Eckpunkt von etwa Linienbreite; in seiner Nähe gibt es keine Lücken,
+  sodass die Linien sauber zusammenlaufen.
+* **Unverändert:** die Curvature Map (sie nutzt weiter die Kanten ab 0,6981 rad
+  ≈ 40° und das Band von 0,6 % der Modellgröße), alle anderen Maps und
+  Funktionen. Regressionstest gegen 0.8.0: Abweichungen nur bei den
+  Edge-Wear-Pixeln und den Edge-Wear-Einstellungen (*Wear Style*, *Wear
+  Variation* neu; *Wear Width* 0,6 → 0,4 %; *Wear Edge Angle* 40° → 15°).
+* **Bisheriger Stil:** *Wear Style → Soft* mit *Wear Width* 0,6 % und
+  *Wear Edge Angle* 40° ergibt die Maske von 0.10.

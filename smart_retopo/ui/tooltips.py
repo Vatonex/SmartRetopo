@@ -80,9 +80,16 @@ TIPS = {
                       "flat-shaded figure shows in Unreal (recommended)"),
     "curvature_high": ("Multi-scale curvature of the original surface, baked with Cycles. Shows broad convex "
                        "areas; on noisy AI meshes this is blotchy rather than a clean edge line"),
-    "wear_edge_angle": ("Result Edges: edges whose faces meet at less than this angle are ignored; full wear is "
-                        "reached 30 degrees above it"),
-    "wear_width": "Result Edges: half width of the edge band, in percent of the model size",
+    "wear_edge_angle": ("Result Edges: edges whose faces meet at less than this angle get no line. Worn: lines "
+                        "fade in from here and reach full strength at 70 degrees, like Blender's cavity shading "
+                        "(Soft: full strength 30 degrees above; until 0.10 the default was 40 degrees)"),
+    "wear_width": ("Result Edges: half width of the edge line in percent of the model size (Worn: the widest "
+                   "parts; until 0.10 the Soft default was 0.6)"),
+    "wear_style": "Look of the edge wear mask",
+    "wear_worn": ("Crisp lines whose thickness and opacity change along the edge, with chipped gaps: "
+                  "worn, hand-painted look (default)"),
+    "wear_soft": "Smooth band that fades out from the edge (the look until version 0.10)",
+    "wear_variation": "Worn: how much thickness, opacity and gaps vary (0 = even, clean lines)",
     "bake_ray_distance": ("How far (percent of the model size) the bake looks outward and inward from the result "
                           "to find the original surface. Raise it if parts of the maps stay empty"),
     "ao_distance": "Ambient occlusion search distance, in percent of the model size",

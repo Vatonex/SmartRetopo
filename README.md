@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.10.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.11.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.10.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.11.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -189,6 +189,19 @@ Das Ergebnisobjekt auswählen, im Panel **Baking** die Einstellungen prüfen und
   Schattierung des Originals und lässt die Facetten verschwinden (Bild Mitte).
   Für den kantigen Look nur AO, Curvature und Edge Wear verwenden. Das Add-on
   warnt in diesem Fall.
+
+**Edge Wear ab 0.11.0 („Worn“):** klare, nicht weichgezeichnete Linien wie bei
+Blenders Cavity-Shading: Jede Facettenkante bekommt eine Linie (ab 15°), flache
+Kanten dünn und zart, scharfe Kanten dick und hell. Dicke und Deckkraft
+wechseln entlang der Kante, stellenweise ist die Linie abgeplatzt. Wo drei
+oder mehr Kanten zusammentreffen, laufen die Linien in einem hellen Eckpunkt
+zusammen. Der weiche Stil bis 0.10 ist als *Wear Style → Soft* weiter wählbar
+(dafür *Wear Width* 0,6 % und *Wear Edge Angle* 40° einstellen). Die Curvature
+Map ist unverändert.
+
+![Edge Wear: Soft, Worn nah, Worn ganz](docs/images/wear_worn.jpg)
+*Links der bisherige Stil „Soft“, Mitte und rechts der neue Standard „Worn“
+(Stylized-Hauptmann, 2048 px, Edge Wear hellt die rote Grundfarbe auf).*
 
 ![Edge Wear vorher/nachher](docs/images/wear_before_after.jpg)
 *Edge Wear auf dem Hauptmann (Stylized). Links 0.5.0, rechts 0.6.0 mit xatlas
