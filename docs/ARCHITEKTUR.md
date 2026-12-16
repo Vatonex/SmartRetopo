@@ -36,6 +36,7 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── validation.py             Qualitätsmetriken (Multi-View + Oberfläche)
 │   ├── segmentation.py           Bauteil-Segmentierung (Grenzhinweise, Übersegmentierung, Zusammenführen)
 │   ├── multiview.py              Mehrfachansichten: Bildsegmentierung ohne KI, 2D→3D-Projektion, Grenz-Stimmen
+│   ├── guides.py                 Guide-Linien einbetten, Dichtefaktor, Messung der Einhaltung
 │   ├── segment_budget.py         Mindestanzahl, fehlerausgleichendes Budget, Abweichung pro Segment
 │   ├── uv_charts.py              UV-Aufteilung in ebene Scheiben („Planar Charts“), UV-Statistik
 │   ├── bake_maps.py              Curvature/Edge Wear: Kantenraster im UV-Raum, Krümmung des Originals
@@ -44,6 +45,8 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── core.py                   Striche, Oberflächenprojektion, Loop Bridge, Patch Fill, Relax (NumPy + BVH)
 │   ├── target.py                 Zielobjekt <Name>_Retopo, BMesh-Helfer, Guide-Typen, Pins
 │   ├── operators.py              Start, Surface Draw (modal), Bridge, Fill, Relax, Project, Pin, Erase …
+│   ├── hybrid.py                 Hybrid: bedeckte Flächen, Rest automatisch, Ränder verbinden
+│   ├── tools.py                  Werkzeugleiste (WorkSpaceTools mit Blender-Icons)
 │   ├── draw.py                   GPU-Overlay (Strich, Guide-Farben, Pins)
 │   ├── properties.py             eigene Einstellungen (Scene.smart_retopo_guided)
 │   └── ui.py                     Panels im Reiter „SR Guided“

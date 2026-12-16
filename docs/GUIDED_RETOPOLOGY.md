@@ -1,6 +1,6 @@
 # Guided Retopology – Stand, Recherche und nächste Schritte
 
-Stand: 16.12.2026, Version 0.9.0 (MVP).
+Stand: 16.12.2026, Version 0.10.0.
 
 ## 1. Grundsatz: bestehende Funktionen unverändert
 
@@ -16,11 +16,23 @@ Stand: 16.12.2026, Version 0.9.0 (MVP).
   Festgehalten werden Prüfsummen der Geometrie, Labels, UVs und Bildpixel
   sowie die Messwerte. Die Baseline `tests/regression/baseline_v0.8.0.json`
   ist von Lauf zu Lauf exakt reproduzierbar.
-* **Ergebnis nach der Implementierung: IDENTISCH** (keine einzige Abweichung).
-* **Berührte bestehende Dateien:** nur `smart_retopo/__init__.py`
-  (drei hinzugefügte Zeilen: Import und Registrierung des neuen Moduls,
-  Versionsnummer) und `blender_manifest.toml` (Versionsnummer). Kein
-  bestehender Algorithmus, keine Einstellung, kein Panel wurde geändert.
+* **Ergebnis:** nach 0.9.0 (MVP), nach den neuen Werkzeugen und nach den
+  freigegebenen Änderungen an bestehenden Kerndateien (0.10.0) jeweils
+  **IDENTISCH** (keine einzige Abweichung).
+* **Berührte bestehende Dateien in 0.9.0:** nur `smart_retopo/__init__.py`
+  (drei Zeilen: Import und Registrierung des neuen Moduls) und die
+  Versionsnummern.
+* **Mit deiner Zustimmung in 0.10.0 erweitert** (nur zusätzliche, optionale
+  Parameter; ohne Guides läuft exakt der bisherige Code):
+  * `core/remeshing.py`: `remesh(..., guides=None)`;
+  * `core/simplification.py`: `simplify(..., guide_edges=None)` und das Feld
+    `guide_weight`;
+  * `core/optimization_loop.py`: Feld `OptimizeSettings.guides = None`,
+    Weitergabe an Smart Reduction und Rebuild, Feld `OptimizeResult.guides`;
+  * `operators/optimize.py`: liest die Guide-Linien nur, wenn in „SR Guided“
+    *Use Guides in Optimize Mesh* eingeschaltet ist (Standard: aus); Bericht
+    um den Eintrag `guides` ergänzt.
+  * Neu: `core/guides.py`.
 * Guided Retopology hat eigene Einstellungen (`Scene.smart_retopo_guided`),
   einen eigenen Sidebar-Reiter **„SR Guided“** und arbeitet auf einem eigenen
   Zielobjekt `<Name>_Retopo`. Das High-Poly-Modell wird nie verändert.
@@ -32,7 +44,7 @@ Stand: 16.12.2026, Version 0.9.0 (MVP).
 |---|---|
 | **Automatic Retopology** | unverändert im Reiter „SmartRetopo“ (Regressionstest identisch) |
 | **Guided Retopology** | ✅ MVP im Reiter „SR Guided“ (siehe 3) |
-| **Hybrid Retopology** | ❌ noch nicht umgesetzt; braucht Änderungen an bestehenden Komponenten, siehe 6 |
+| **Hybrid Retopology** | ✅ ab 0.10.0 (siehe 4) |
 
 ## 3. Umgesetzt (MVP)
 
@@ -51,18 +63,40 @@ Stand: 16.12.2026, Version 0.9.0 (MVP).
 | **Guide Types** | Hard Constraint, Soft Constraint, Region Boundary, Density Guide als Kantenattribut, im Overlay farbig | Speichern ja; Overlay nicht (GPU) |
 | **Undo** | Jede Aktion ist ein normaler Undo-Schritt; jeder gezeichnete Strich wird einzeln gespeichert | Undo im Hintergrundmodus nicht prüfbar |
 
-**Grab:** Blenders eigenes Verschieben (G), danach *Project*. Ein eigenes
-Grab-Werkzeug gibt es nicht.
+## 4. Ab 0.10.0 zusätzlich
 
-**Hinweis zu den Guide-Typen:** Sie werden gespeichert und angezeigt, haben
-aber **noch keine Wirkung** auf die automatische Retopologie (siehe 6).
+| Werkzeug | Umsetzung | Getestet |
+|---|---|---|
+| **Contour** | Strich quer über Arm, Bein, Finger oder Hals: Schnittebene aus Strichrichtung und Blickrichtung (wie RetopoFlow Contours), Querschnitt des High-Poly; das dem Strich nächste Stück wird zum Loop | ja (Zylinder: Radius exakt getroffen) |
+| **Strip** | Quad-Streifen entlang des Strichs, *Strip Width*, *Quad Density* quer | ja |
+| **Mirror Draw** | *Mirror Axis*: jeder Strich zusätzlich gespiegelt und auf die gegenüberliegende Oberfläche projiziert; liegt die Spiegelung weiter als die Snap Distance von der Oberfläche entfernt (asymmetrisches Modell), wird sie weggelassen und gemeldet | ja (auch asymmetrisch) |
+| **Grab** | Werkzeug: Vertex unter der Maus entlang der Oberfläche ziehen, Nachbarn folgen mit weicher Abnahme (*Grab Radius*), gepinnte bleiben, Esc bricht ab | Abnahme ja; Ziehen mit der Maus nein (Fenster) |
+| **Relax-Pinsel** | Werkzeug: über das Netz streichen, Punkte unter dem Pinsel werden gleichmäßiger und bleiben auf der Oberfläche | nein (Fenster) |
+| **Werkzeugleiste** | SR Draw, SR Loop, SR Contour, SR Strip, SR Grab, SR Relax in Blenders linker Werkzeugleiste (T) im Edit Mode, mit Blenders eingebauten Werkzeug-Icons; im Panel große Buttons mit Icons | Registrierung ja; Bedienung nein (Fenster) |
+| **Local Retopology** | Gewählte Flächen (Edit Mode) eines Zielobjekts *oder eines automatischen Ergebnisses* werden neu aufgebaut: ein Rand → Quad-Gitter, zwei Ränder → verbundene Ringe, sonst Dreiecke zu Quads zusammengefasst. Der Rand bleibt, alles andere bleibt unverändert, neue Punkte auf das High-Poly projiziert, Ausrichtung passend zu den Nachbarflächen | ja: keine Löcher, keine nicht-manifolden Kanten, Geometrie außerhalb unverändert |
+| **Guide Constraints** | *Use Guides in Optimize Mesh* (Standard aus): Hard Constraints und Region Boundaries werden als Kantenzug ins Netz eingebettet (nächste Punkte auf die Linie, kürzester Kantenweg dazwischen). Smart Reduction: Collapses an der Linie nur entlang der Linie, Enden bleiben, Constraint-Ebenen. Rebuild: Linie als Feature-Linie, Enden als Ecken. Soft Constraints richten nur das Startnetz aus. Density Guides skalieren Dichte bzw. Wichtigkeit nahe der Linie | ja, mit Messung (unten) |
+| **Hybrid Retopology** | Manuelle Flächen bleiben exakt erhalten; die von ihnen bedeckten Teile des Originals werden entfernt, der Rest läuft durch die bestehende Smart Reduction (Einstellungen des SmartRetopo-Reiters, Ziel *Hybrid Triangles*), dann werden die Ränder mit Übergangsflächen verbunden und die Qualität gemessen | ja: geschlossen (0 offene, 0 nicht-manifolde Kanten), manuelle Punkte unverändert, IoU 0,973 an der Testfigur |
 
-## 4. Nicht umgesetzt
+**Gemessen (Testfigur, 1.500 Dreiecke, eine harte Linie um den Rumpf):**
 
-Contour Loop, Draw Strip, Mirror Draw, ein eigenes Grab-Werkzeug,
-Guide-based Automatic Retopology (Constraints), Local Retopology,
-Hybrid Retopology. Das Panel nennt die fehlenden Werkzeuge ausdrücklich als
-„not implemented yet“.
+| Verfahren | mittlerer Abstand Linie → nächste Kante | größter Abstand |
+|---|---|---|
+| Smart Reduction ohne Guide | 0,0151 | 0,0527 |
+| Smart Reduction mit Guide | **0,0026** | **0,0076** |
+| Rebuild ohne Guide | 0,0192 | 0,0512 |
+| Rebuild mit Guide | 0,0142 | 0,0411 |
+
+(Einheiten des Modells; Diagonale der Testfigur etwa 4,1, d. h. 0,0026 ≈ 0,06 % der Modellgröße.) **Smart Reduction folgt Hard
+Constraints eng; Rebuild Topology nur grob**, weil der Neuaufbau die
+Linienpunkte danach wieder auf die Oberfläche projiziert und anpasst. Eine
+Garantie, dass jede Linie exakt als Kante erhalten bleibt, gibt es in Rebuild
+nicht. Stylized Low Poly nutzt keine Guides (Hinweis im Bericht).
+
+**Hybrid – Grenze:** Der Übergang zwischen manuellem und automatischem Teil
+besteht aus vielen schmalen Dreiecken (an der Testfigur 300 Übergangsflächen
+für zwei Ränder), weil der Rand des automatischen Teils fein gezackt bleibt.
+Das Ergebnis ist geschlossen, der Übergang aber nicht schön; *Local
+Retopology* auf dem Übergangsring kann ihn nachträglich aufräumen.
 
 ## 5. Recherche der Referenzprojekte
 
@@ -76,26 +110,11 @@ Hybrid Retopology. Das Panel nennt die fehlenden Werkzeuge ausdrücklich als
 Der gesamte Code von Guided Retopology ist neu geschrieben
 (`smart_retopo/guided/`).
 
-## 6. Nächste Schritte – brauchen deine Zustimmung
+## 6. Offen
 
-Ohne Änderung bestehender Komponenten möglich (nur neue Dateien im Modul
-`guided`):
-
-* **Contour Loop, Draw Strip, Mirror Draw, Grab-Werkzeug.**
-* **Local Retopology:** einen gewählten Bereich eines Zielobjekts oder eines
-  automatischen Ergebnisses neu aufbauen; die bestehenden Algorithmen
-  (`core/remeshing.py`) würden dafür nur *aufgerufen*, nicht geändert. Rand
-  bleibt erhalten und wird angeschlossen.
-
-Nur **mit Änderung bestehender Komponenten** möglich:
-
-* **Guide Constraints in der automatischen Retopologie** und **Hybrid**
-  (bestätigte manuelle Topologie bei späteren automatischen Läufen schützen):
-  Dafür müssten `core/remeshing.py` (Rebuild Topology) und
-  `core/simplification.py` (Smart Reduction) **zusätzliche, optionale
-  Parameter** bekommen: Hard Constraints als feste Kantenzüge, Soft
-  Constraints als Ausrichtung, Density Guides als Faktor im Dichtefeld,
-  geschützte Flächen. Ohne Guides wären diese Parameter leer, und der
-  Regressionstest müsste weiterhin **identisch** melden. Garantiert erhalten
-  würden Hard Constraints nur dort, wo der Algorithmus es nachweislich kann;
-  das würde gemessen und ehrlich dokumentiert.
+* Das interaktive Arbeiten mit der Maus (Zeichnen, Grab, Relax-Pinsel,
+  Overlay-Farben, Werkzeugleiste) braucht ein Blender-Fenster und ist hier
+  nicht getestet. Die Verarbeitung dahinter ist getestet.
+* Guide Constraints in Rebuild Topology folgen der Linie nur grob (siehe 4).
+* Der Übergang im Hybrid-Modus ist geschlossen, aber kleinteilig.
+* Undo konnte im Hintergrundmodus nicht geprüft werden.
