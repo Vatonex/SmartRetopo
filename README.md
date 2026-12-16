@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Version 0.8.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung und Guided Retopology (MVP), Version 0.9.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.8.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.9.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -56,6 +56,32 @@ Deinstallieren: *Preferences → Get Extensions → SmartRetopo → Uninstall*.
 
 Lange Berechnungen zeigen einen Fortschrittsbalken in der Statusleiste und
 lassen sich mit **ESC** abbrechen. Alle Aktionen unterstützen Undo (Strg+Z).
+
+## Guided Retopology (neu in 0.9.0, MVP)
+
+Ein eigener Sidebar-Reiter **„SR Guided“** zum Zeichnen der Topologie direkt
+auf der Oberfläche. Der automatische Workflow im Reiter „SmartRetopo“ bleibt
+unverändert (Regressionstest: identische Ergebnisse) und braucht nie
+Guide-Linien.
+
+1. High-Poly-Modell wählen → **Start Guided Retopology**. Es entsteht ein
+   eigenes Objekt `<Name>_Retopo` im Edit Mode; das High-Poly bleibt unverändert.
+2. **Draw** (offene Kanten) oder **Loop** (geschlossene Loops): mit der linken
+   Maustaste auf das Modell zeichnen, Rechtsklick/Esc beendet. Die Linien
+   werden geglättet, auf *Vertex Count* (oder *Target Edge Length*) verteilt
+   und auf die Oberfläche projiziert.
+3. Zwei Loops wählen → **Bridge** (Quads dazwischen, ohne Verdrehung;
+   *Bridge Rows* fügt Zwischen-Loops ein).
+4. Einen geschlossenen Loop wählen → **Fill** (Quad-Gitter; im Redo-Panel F9
+   unter *Variant* andere Aufteilungen ansehen).
+5. **Relax**, **Project**, **Pin/Unpin**, **Resample**, **Erase**; Guide-Typen
+   (Hard/Soft/Boundary/Density) werden farbig angezeigt.
+
+**Grenzen:** Das interaktive Zeichnen und die farbige Anzeige konnte ich nur
+ohne Blender-Fenster prüfen; die Verarbeitung der Striche, Bridge, Fill, Relax
+usw. sind automatisch getestet. Contour, Strip, Mirror, Local und Hybrid
+Retopology sowie die Wirkung der Guide-Typen auf die Automatik fehlen noch.
+Details, Recherche und die nächsten Schritte: [docs/GUIDED_RETOPOLOGY.md](docs/GUIDED_RETOPOLOGY.md).
 
 ## Segmente (neu in 0.7.0)
 
@@ -282,6 +308,7 @@ Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28
 | **Stylized Low Poly** (Phase 4): Detailfilter (Falten, Unebenheiten), Erkennung ebener Facetten, facettenorientierte Reduktion, Abflachen der Facetten, Schutz wichtiger Bereiche | ✅ implementiert (0.3.0), siehe [Messwerte](docs/STYLIZED.md) |
 | **Bake Detail Maps** (Phase 5): automatische UVs (xatlas), Tangent-Space Normal Map (DirectX/OpenGL), AO, Curvature Map, Edge Wear Mask; 256–2048 px; PNG-Export; Vorschau-Material | ✅ implementiert (0.5.0), siehe [Messwerte](docs/BAKING.md). Getestet nur im Hintergrundmodus, nicht in der Blender-Oberfläche |
 | **Segmente** (ohne KI): automatische Bauteile, Farbanzeige, Auswählen/Trennen/Zusammenführen/Neu/Schützen, Eigenschaften pro Segment, Mindestanzahl, fehlerausgleichendes Budget, keine Einschnürung an Grenzen, Bericht pro Segment | ✅ implementiert (0.7.0), siehe [Messwerte](docs/SEGMENTATION.md). Budget nur in Smart Reduction. Multi-View-Bildsegmentierung mit 2D→3D-Projektion ab 0.8.0 (Option, ohne messbaren Gewinn) |
+| **Guided Retopology** (MVP): Surface Draw, Draw Loop, Loop Bridge, Smart Patch Fill, Relax, Project, Pin, Erase, Resample, Guide-Typen, eigener Reiter, eigene Einstellungen | ✅ implementiert (0.9.0), interaktives Zeichnen nur ohne Fenster getestet. Contour, Strip, Mirror, Local, Hybrid und Guide Constraints fehlen |
 | KI-Segmentierung (Phase 6) | ❌ nicht implementiert. Die Architektur ist vorbereitet (ein weiteres Signal in der Importance Map) |
 | Vergleich mehrerer unterschiedlicher Parameter-Sätze (Phase 2) | ⚠️ teilweise: es werden mehrere Dreieckszahlen verglichen, nicht verschiedene Schutz-Gewichtungen |
 
@@ -353,7 +380,7 @@ ungetestet.
 
 ```bash
 pip install bpy==5.3.1 pytest      # Blender als Python-Modul (Python 3.13)
-python -m pytest tests/            # 42 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
+python -m pytest tests/            # 51 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
 python scripts/build_zip.py        # → dist/smart_retopo-<version>.zip
 python scripts/benchmark.py        # → docs/BENCHMARK.md (ca. 20 Minuten, nimmt *.fbx im Hauptordner mit)
 python scripts/head_eval.py        # → docs/BENCHMARK_KOPF.md
@@ -361,6 +388,8 @@ python scripts/stylized_eval.py    # → docs/STYLIZED.md (Stylized Low Poly, ca
 python scripts/rebuild_eval.py     # → docs/REBUILD.md (Rebuild Topology, ca. 20 Minuten)
 python scripts/bake_eval.py        # → docs/BAKING.md (Baking, ca. 8 Minuten)
 python scripts/segment_eval.py     # → docs/SEGMENTATION.md (Segmente, ca. 10 Minuten)
+python scripts/regression_check.py compare tests/regression/baseline_v0.8.0.json /tmp/now.json --meshy
+                                   # Regressionstest aller automatischen Workflows (ca. 4 Minuten)
 python scripts/render_comparison.py ...   # Vergleichsbilder (Cycles, siehe Kopf der Datei)
 ```
 
@@ -373,6 +402,7 @@ Weitere Dokumentation:
 [Rebuild Topology](docs/REBUILD.md) ·
 [Baking](docs/BAKING.md) ·
 [Segmente – Messwerte](docs/SEGMENTATION.md) ·
+[Guided Retopology](docs/GUIDED_RETOPOLOGY.md) ·
 [Segmentierung – Plan](docs/SEGMENTIERUNG_PLAN.md)
 
 Lizenz: GPL-3.0-or-later (erforderlich für Blender-Add-ons, die `bpy` verwenden).

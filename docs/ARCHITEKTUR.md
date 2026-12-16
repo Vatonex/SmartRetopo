@@ -40,6 +40,13 @@ smart_retopo/                     ← Inhalt des installierbaren ZIP
 │   ├── uv_charts.py              UV-Aufteilung in ebene Scheiben („Planar Charts“), UV-Statistik
 │   ├── bake_maps.py              Curvature/Edge Wear: Kantenraster im UV-Raum, Krümmung des Originals
 │   └── optimization_loop.py      Analyse → Reduktion → Validierung → ggf. mehr Dreiecke
+├── guided/                       Guided Retopology (eigenes Modul, eigener Reiter „SR Guided“)
+│   ├── core.py                   Striche, Oberflächenprojektion, Loop Bridge, Patch Fill, Relax (NumPy + BVH)
+│   ├── target.py                 Zielobjekt <Name>_Retopo, BMesh-Helfer, Guide-Typen, Pins
+│   ├── operators.py              Start, Surface Draw (modal), Bridge, Fill, Relax, Project, Pin, Erase …
+│   ├── draw.py                   GPU-Overlay (Strich, Guide-Farben, Pins)
+│   ├── properties.py             eigene Einstellungen (Scene.smart_retopo_guided)
+│   └── ui.py                     Panels im Reiter „SR Guided“
 ├── wheels/                       xatlas-Wheels (MIT) für Windows/macOS/Linux, Python 3.11 und 3.13
 ├── backends/
 │   ├── blender_backend.py        bpy ↔ NumPy, Decimate-Referenz, Quads, Shading
@@ -53,6 +60,7 @@ scripts/benchmark.py              Vergleich mit Decimate → docs/BENCHMARK.md
 scripts/stylized_eval.py          Stylized Low Poly vs. Smart Reduction vs. Decimate → docs/STYLIZED.md
 scripts/rebuild_eval.py           Rebuild Topology vs. QuadriFlow vs. Smart Reduction vs. Decimate → docs/REBUILD.md
 scripts/bake_eval.py              Bake-Zeiten und UV-Statistik → docs/BAKING.md
+scripts/regression_check.py       Regressionstest aller automatischen Workflows (Baseline in tests/regression/)
 scripts/segment_eval.py           Segmentierung, Reduktion mit/ohne Segmente → docs/SEGMENTATION.md
 ```
 

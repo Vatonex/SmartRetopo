@@ -9,7 +9,7 @@ See README.md for the full feature status.
 bl_info = {
     "name": "SmartRetopo",
     "author": "SmartRetopo contributors",
-    "version": (0, 8, 0),
+    "version": (0, 9, 0),
     "blender": (4, 2, 0),
     "location": "3D Viewport > Sidebar (N) > SmartRetopo",
     "description": "Feature-aware polygon reduction for AI-generated high-poly models",
@@ -21,6 +21,7 @@ import bpy  # noqa: E402
 from . import preferences, properties  # noqa: E402
 from .operators import analyze, bake, compare, export, optimize, presets, segments  # noqa: E402
 from .ui import panels  # noqa: E402
+from . import guided  # noqa: E402  (Guided Retopology: separate module, own tab)
 
 _classes = (
     *analyze.classes,
@@ -39,9 +40,11 @@ def register():
     properties.register()
     for c in _classes:
         bpy.utils.register_class(c)
+    guided.register()
 
 
 def unregister():
+    guided.unregister()
     for c in reversed(_classes):
         bpy.utils.unregister_class(c)
     properties.unregister()
