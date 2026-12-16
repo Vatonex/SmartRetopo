@@ -1,0 +1,22 @@
+# SmartRetopo – alle Versionen
+
+Jede Version als installierbare ZIP. Datei anklicken → „Download raw file“.
+In Blender: *Edit → Preferences → Get Extensions → Pfeil-Menü (⌄) → Install from Disk…*
+(ZIP nicht entpacken). Die neueste Version liegt zusätzlich unter `dist/`.
+
+| Version | Datum | Inhalt | Download |
+|---|---|---|---|
+| 0.10.0 | 16.12.2026 | Contour, Strip, Mirror, Grab, Relax-Pinsel, Werkzeugleiste mit Icons, Local und Hybrid Retopology, optionale Guide-Constraints. Automatische Funktionen unverändert | [smart_retopo-0.10.0.zip](smart_retopo-0.10.0.zip) |
+| 0.9.0 | 16.12.2026 | Guided Retopology (MVP), eigener Reiter „SR Guided“ | [smart_retopo-0.9.0.zip](smart_retopo-0.9.0.zip) |
+| 0.8.0 | 15.12.2026 | Mehrfachansichten (optional), bessere Bauteilerkennung. Stand vor den Guided-Erweiterungen | [smart_retopo-0.8.0.zip](smart_retopo-0.8.0.zip) |
+| 0.7.0 | 15.12.2026 | Segmente ohne KI, Budget pro Segment | [smart_retopo-0.7.0.zip](smart_retopo-0.7.0.zip) |
+| 0.6.0 | 15.12.2026 | xatlas-UVs, sauberere Edge-Wear-Linien | [smart_retopo-0.6.0.zip](smart_retopo-0.6.0.zip) |
+| 0.5.0 | 15.12.2026 | Bake Detail Maps (Normal, AO, Curvature, Edge Wear) | [smart_retopo-0.5.0.zip](smart_retopo-0.5.0.zip) |
+| 0.4.0 | 15.12.2026 | Rebuild Topology | [smart_retopo-0.4.0.zip](smart_retopo-0.4.0.zip) |
+| 0.3.0 | 15.12.2026 | Stylized Low Poly | [smart_retopo-0.3.0.zip](smart_retopo-0.3.0.zip) |
+| 0.2.0 | 15.12.2026 | Abstimmung an echten Meshy-Modellen | [smart_retopo-0.2.0.zip](smart_retopo-0.2.0.zip) |
+| 0.1.0 | 15.12.2026 | Phase 1: Smart Reduction, Analyse, Qualitätsprüfung, FBX-Export | [smart_retopo-0.1.0.zip](smart_retopo-0.1.0.zip) |
+
+`RELEASES.tsv` enthält zu jeder Version den Commit, aus dem die ZIP stammt.
+Der Workflow „Create releases“ (Reiter *Actions* auf GitHub) legt daraus
+GitHub-Releases mit Tags an.

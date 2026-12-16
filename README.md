@@ -28,6 +28,9 @@ weniger in Umhang und Rockfalten.*
 
 Deinstallieren: *Preferences → Get Extensions → SmartRetopo → Uninstall*.
 
+Ältere Versionen: im Ordner [`releases/`](releases/README.md) liegt jede
+Version als ZIP.
+
 ## Arbeitsablauf
 
 1. Das High-Poly-Modell auswählen.

@@ -1,0 +1,37 @@
+# Creates one GitHub release per SmartRetopo version from releases/RELEASES.tsv
+# (version, commit, description) with the matching ZIP from releases/.
+# Run it by hand: Actions -> "Create releases" -> Run workflow.
+# Existing releases are skipped, so it can be run again after new versions.
+name: Create releases
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  releases:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create missing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(tail -n 1 releases/RELEASES.tsv | cut -f1)
+          while IFS=$'\t' read -r v sha text; do
+            [ -z "$v" ] && continue
+            if gh release view "v$v" >/dev/null 2>&1; then
+              echo "v$v exists, skipped"
+              continue
+            fi
+            printf '%s\n\nInstallation: download smart_retopo-%s.zip (do not unzip) and install it in Blender via Edit > Preferences > Get Extensions > menu > Install from Disk.\n' "$text" "$v" > notes.md
+            flag=--latest=false
+            [ "$v" = "$latest" ] && flag=--latest
+            gh release create "v$v" "releases/smart_retopo-$v.zip" --target "$sha" \
+              --title "SmartRetopo $v" --notes-file notes.md $flag
+          done < releases/RELEASES.tsv

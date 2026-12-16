@@ -1,0 +1,10 @@
+0.1.0	09b9ce4db6120f4549b24b48a08bb105e79d4238	Phase 1: Mesh-Analyse, Importance Map, merkmalserhaltende QEM-Reduktion (Smart Reduction), Qualitätsprüfung aus mehreren Ansichten, Vergleich mit Decimate, Presets, FBX-Export.
+0.2.0	95cf12152e43b6c42907a59e32fd88f271c9e5ec	Abstimmung an echten Meshy-Modellen: rauschfeste Importance Map, Kopf-Priorität, angepasste Presets.
+0.3.0	f86ab234522ad37821c47492cb6ecf801d863953	Phase 4: Modus „Stylized Low Poly“ (Detailfilter, ebene Facetten, facettenorientierte Reduktion).
+0.4.0	f5047449a61179ab3f91077459360d28bfcd7d8f	Phase 3: Modus „Rebuild Topology“ (adaptives, kantenerhaltendes Remeshing, sichere Projektion, Quads über verbundene Dreiecke oder QuadriFlow).
+0.5.0	f55346707068d81503e5689a2f6f25b65793aa9c	Phase 5: „Bake Detail Maps“ (Normal, AO, Curvature, Edge Wear, 256–2048 px, automatische UVs).
+0.6.0	04419ffa6fca9dcfa3108390021417d2ef213006	Texturen: xatlas-UVs (mitgeliefert), sauberere Edge-Wear-Linien, korrigierte UV-Kennzahl.
+0.7.0	9e74135dc32bccd152aa1434ad92aca19c40ab72	Segmente ohne KI: automatische Bauteile, Farbanzeige, Auswählen/Trennen/Zusammenführen/Schützen, Budget pro Segment.
+0.8.0	74bdc9811efb9dfe5da05102a09370a47b10cfe1	Mehrfachansichten (Bildsegmentierung mit 2D→3D-Projektion, optional), bessere Bauteilerkennung. Stand vor den Guided-Erweiterungen.
+0.9.0	273fc5afe455b486d7241789d15ac5aa1edfb6a0	Guided Retopology (MVP) im eigenen Reiter „SR Guided“: Draw, Loop, Bridge, Fill, Relax, Project, Pin, Erase, Resample.
+0.10.0	6e10ddc604f96bbc3982b9939b2cf940ea7f9fde	Contour, Strip, Mirror, Grab, Relax-Pinsel, Werkzeugleiste mit Icons, Local und Hybrid Retopology, optionale Guide-Constraints. Automatische Funktionen unverändert (Regressionstest identisch).
