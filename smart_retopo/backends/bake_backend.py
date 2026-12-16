@@ -41,8 +41,11 @@ class BakeSettings:
     maps: tuple = MAP_NAMES
     normal_format: str = "DIRECTX"       # DIRECTX (Unreal) or OPENGL (Blender, Unity)
     ray_distance: float = 0.02           # fraction of the bounding-box diagonal
-    ao_distance: float = 0.2             # fraction of the bounding-box diagonal
-    ao_samples: int = 64
+    ao_source: str = "RESULT"            # RESULT = AO of the optimised mesh itself (default since 0.12),
+                                         # ORIGINAL = AO of the high-poly baked onto the result (until 0.11)
+    ao_distance: float = 0.06            # fraction of the bounding-box diagonal (until 0.11: 0.2)
+    ao_samples: int = 256                # until 0.11: 64
+    ao_smooth: float = 2.0               # blur radius (sigma) in texels at 1024 px, inside UV islands; 0 = off
     curvature_source: str = "LOW"        # LOW (result edges) or HIGH (original surface)
     edge_angle_deg: float = 15.0         # LOW: minimum dihedral angle of a wear edge (Soft until 0.10: 40)
     edge_width: float = 0.004            # LOW: line half width, fraction of the diagonal (Soft until 0.10: 0.006)
@@ -71,7 +74,7 @@ class _Selection:
 
     def __enter__(self):
         vl = self.context.view_layer
-        self.prev_sel = [o for o in vl.objects if o.select_get()]
+        self.prev_sel = [o for o in vl.objects if o is not None and o.select_get()]
         self.prev_active = vl.objects.active
         for o in self.prev_sel:
             o.select_set(False)
@@ -83,7 +86,7 @@ class _Selection:
     def __exit__(self, *exc):
         vl = self.context.view_layer
         for o in list(vl.objects):
-            if o.select_get():
+            if o is not None and o.select_get():
                 o.select_set(False)
         for o in self.prev_sel:
             if o.name in vl.objects:
@@ -391,8 +394,9 @@ def _pixels(img):
 class _RenderState:
     """Switch the scene to Cycles for baking and restore everything after."""
 
-    def __init__(self, context, keep_visible, low, ao_distance, samples):
+    def __init__(self, context, keep_visible, low, ao_distance, samples, occlude_self=False):
         self.context = context
+        self.occlude_self = occlude_self
         self.keep = set(keep_visible)
         self.low = low
         self.ao_distance = ao_distance
@@ -427,6 +431,8 @@ class _RenderState:
         self.low.hide_render = False
         for attr in ("visible_diffuse", "visible_glossy", "visible_transmission",
                      "visible_volume_scatter", "visible_shadow"):
+            if self.occlude_self:   # AO of the result itself: it must shadow itself
+                break
             if hasattr(self.low, attr):
                 self.vis[attr] = getattr(self.low, attr)
                 setattr(self.low, attr, False)
@@ -452,6 +458,17 @@ class _RenderState:
         return False
 
 
+def _coverage(verts, tris, uv_tris, res):
+    """Texels covered by UV triangles (progress generator; reuses the edge rasteriser)."""
+    gen = bm_.rasterize_edge_maps(verts, tris, uv_tris, res, np.zeros((0, 2), dtype=np.int64), np.zeros(0), 1.0)
+    try:
+        while True:
+            next(gen)
+            yield 0.72, "AO smoothing"
+    except StopIteration as stop:
+        return stop.value
+
+
 def _cycles_bake(context, high, low, bake_type, diag, s: BakeSettings):
     kw = dict(type=bake_type, use_selected_to_active=True, cage_extrusion=s.ray_distance * diag,
               max_ray_distance=2.0 * s.ray_distance * diag, margin=int(s.margin_px), margin_type="EXTEND",
@@ -474,6 +491,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
     res = int(s.resolution)
     os.makedirs(s.output_dir, exist_ok=True)
     report = {"resolution": res, "files": {}, "seconds": {}, "normal_format": s.normal_format,
+              "ao_source": s.ao_source,
               "curvature_source": s.curvature_source}
     diag = high_tm.bbox_diagonal()
 
@@ -504,7 +522,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         report["seconds"]["curvature_analysis"] = time.perf_counter() - t
 
     high = None
-    cycles_maps = [m for m in ("normal", "ao") if m in images]
+    cycles_maps = [m for m in ("normal", "ao") if m in images and (m != "ao" or s.ao_source == "ORIGINAL")]
     if need_high_curv:
         cycles_maps.append("curvature_high")
     try:
@@ -533,6 +551,28 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
     finally:
         if high is not None:
             _remove_object(high)
+
+    if "ao" in images and s.ao_source == "RESULT":
+        yield 0.7, f"Baking ao of the result ({res} px)"
+        t = time.perf_counter()
+        with _RenderState(context, [low], low, s.ao_distance * diag, s.ao_samples, occlude_self=True):
+            nt.nodes.active = nodes["ao"]
+            with _Selection(context, [low], low):
+                r = bpy.ops.object.bake(type="AO", use_selected_to_active=False, margin=int(s.margin_px),
+                                        margin_type="EXTEND", use_clear=True)
+            if "FINISHED" not in r:
+                raise RuntimeError("Cycles bake of AO failed.")
+        report["seconds"]["ao"] = time.perf_counter() - t
+    if "ao" in images and s.ao_smooth > 0:
+        # remove sampling noise: blur inside the UV islands only, then refill the margin
+        t = time.perf_counter()
+        tv_, uvt_, _ = _uv_triangles(low.data)
+        _c, _w, cov_ = yield from _coverage(_verts(low.data), tv_, uvt_, res)
+        px = _pixels(images["ao"])[..., 0]
+        sm = bm_.masked_blur(px, cov_, s.ao_smooth * res / 1024.0)
+        sm, _ = bm_.dilate(sm, cov_, s.margin_px)
+        _set_pixels(images["ao"], gray=sm)
+        report["seconds"]["ao_smoothing"] = time.perf_counter() - t
 
     if s.curvature_source == "LOW" and ({"curvature", "edge_wear"} & set(images)):
         yield 0.75, "Edge maps from the result's edges"

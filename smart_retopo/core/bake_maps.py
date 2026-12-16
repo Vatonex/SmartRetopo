@@ -340,6 +340,33 @@ def dilate(image, covered, pixels: int):
     return img, cov
 
 
+def masked_blur(image, covered, sigma):
+    """Gaussian blur that only mixes covered texels (no bleeding across UV island
+    borders into empty space). Texels outside ``covered`` are returned unchanged."""
+    img = np.asarray(image, dtype=np.float64)
+    if sigma <= 0:
+        return img.copy()
+    r = max(1, int(np.ceil(2.5 * sigma)))
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / float(sigma)) ** 2)
+    w = np.asarray(covered, dtype=np.float64)
+
+    def conv(a):
+        for ax in (0, 1):
+            pad = [(0, 0), (0, 0)]
+            pad[ax] = (r, r)
+            ap = np.pad(a, pad)
+            n = a.shape[ax]
+            a = sum(k[i] * np.take(ap, np.arange(i, i + n), axis=ax) for i in range(2 * r + 1))
+        return a
+
+    num = conv(img * w)
+    den = conv(w)
+    out = img.copy()
+    c = np.asarray(covered, dtype=bool)
+    out[c] = num[c] / np.maximum(den[c], 1e-12)
+    return out
+
+
 def fill_value(image, covered, value):
     """Set texels outside every UV island (after dilation) to a neutral value."""
     out = np.array(image, copy=True)

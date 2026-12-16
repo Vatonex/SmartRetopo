@@ -226,8 +226,10 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
         sub.prop(s, "bake_ray_distance")
         sub = col.column()
         sub.active = s.bake_ao
+        sub.prop(s, "ao_source")
         sub.prop(s, "ao_distance")
         sub.prop(s, "ao_samples")
+        sub.prop(s, "ao_smoothing")
         col.prop(s, "uv_method")
         col.prop(s, "recreate_uvs")
         col.prop(s, "bake_output_dir")

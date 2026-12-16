@@ -184,3 +184,54 @@ def test_worn_corners_are_highlighted():
     v = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0.0]])
     e2, s2 = bm.feature_edges(v, np.array([[0, 1, 2], [0, 2, 3]]), 15.0, 70.0)
     assert (bm.corner_vertices(e2, s2, 4) == 0).all()
+
+
+def test_masked_blur_stays_inside_islands():
+    rng = np.random.default_rng(0)
+    img = np.zeros((64, 64))
+    cov = np.zeros((64, 64), dtype=bool)
+    cov[10:30, 10:30] = True
+    img[cov] = 0.5 + 0.2 * rng.standard_normal(cov.sum())
+    img[40:50, 40:50] = 7.0                      # outside the island: must not leak in or change
+    out = bm.masked_blur(img, cov, 2.0)
+    assert out[cov].std() < 0.5 * img[cov].std()  # noise reduced
+    assert abs(out[cov].mean() - img[cov].mean()) < 0.02
+    assert np.array_equal(out[~cov], img[~cov])
+    assert np.array_equal(bm.masked_blur(img, cov, 0.0), img)
+
+
+def test_ao_of_the_result_darkens_inner_corners(tmp_path):
+    models.reset_scene()
+    # an inner corner: floor + wall, both as one open mesh (the "result")
+    v = np.array([[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [-1, 1, 2], [1, 1, 2.0]])
+    t = np.array([[0, 1, 2], [0, 2, 3], [3, 2, 5], [3, 5, 4]])
+    low_tm = md.TriMesh(v, t)
+    me = bb.trimesh_to_mesh(low_tm, "corner")
+    low = bpy.data.objects.new("corner", me)
+    bpy.context.scene.collection.objects.link(low)
+    s = bk.BakeSettings(resolution=128, maps=("ao",), ao_samples=32, ao_distance=0.5, output_dir=str(tmp_path),
+                        base_name="corner", margin_px=2)
+    assert s.ao_source == "RESULT"
+    rep = ma.run(bk.bake(bpy.context, low, low_tm, s))
+    assert rep["ao_source"] == "RESULT" and "ao_smoothing" in rep["seconds"]
+    img = bpy.data.images["corner_ao"]
+    px = np.empty(128 * 128 * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    ao = px.reshape(128, 128, 4)[..., 0]
+    # sample the floor near the wall and far from it through the UVs of the floor triangles
+    tv, uvt, _ = bk._uv_triangles(low.data)
+    vco = bk._verts(low.data)
+
+    def ao_at(p):
+        for f in range(len(tv)):
+            a, b, c = vco[tv[f]]
+            n = np.cross(b - a, c - a)
+            # barycentric coordinates of p in triangle f
+            m = np.array([b - a, c - a, n]).T
+            w1, w2, _ = np.linalg.solve(m, p - a)
+            if w1 >= 0 and w2 >= 0 and w1 + w2 <= 1:
+                uv = uvt[f, 0] + w1 * (uvt[f, 1] - uvt[f, 0]) + w2 * (uvt[f, 2] - uvt[f, 0])
+                return ao[int(uv[1] * 128), int(uv[0] * 128)]
+        raise AssertionError("point not on the mesh")
+
+    assert ao_at(np.array([0.0, 0.9, 0.0])) < ao_at(np.array([0.0, -0.8, 0.0])) - 0.1

@@ -92,8 +92,15 @@ TIPS = {
     "wear_variation": "Worn: how much thickness, opacity and gaps vary (0 = even, clean lines)",
     "bake_ray_distance": ("How far (percent of the model size) the bake looks outward and inward from the result "
                           "to find the original surface. Raise it if parts of the maps stay empty"),
-    "ao_distance": "Ambient occlusion search distance, in percent of the model size",
-    "ao_samples": "Cycles samples for the AO bake (more = less noise, slower)",
+    "ao_distance": ("Ambient occlusion search distance, in percent of the model size (until 0.11: 20 %). "
+                    "Larger = deeper, broader shadows"),
+    "ao_source": "Which surface the ambient occlusion comes from",
+    "ao_result": ("The optimised mesh itself: shadows follow its facets and the gaps between plates, "
+                  "clean and matching the low-poly look (default)"),
+    "ao_original": "The high-poly original, baked onto the result (until 0.11): also small rounded details",
+    "ao_smoothing": ("Removes sampling noise from the AO: blur radius in texels (at 1024 px, scaled with the "
+                     "texture size), only inside UV islands. 0 = off"),
+    "ao_samples": "Cycles samples for the AO bake (more = less noise, slower; until 0.11: 64)",
     "uv_method": "How UV coordinates are created when the result has none (or Recreate UVs is on)",
     "uv_charts": ("Splits the result into nearly flat, disc-shaped charts, unwraps them conformally and packs "
                   "them. About 40% fewer islands and seams than Smart UV Project, but slightly less texture "

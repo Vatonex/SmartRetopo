@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.11.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.12.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.11.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.12.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -200,6 +200,13 @@ zusammen. Der weiche Stil bis 0.10 ist als *Wear Style → Soft* weiter wählbar
 Map ist unverändert.
 
 ![Edge Wear: Soft, Worn nah, Worn ganz](docs/images/wear_worn.jpg)
+
+**AO ab 0.12.0:** Standardmäßig vom optimierten Netz selbst (*AO Source →
+Result*), Distanz 6 %, 256 Samples, mit Glättung innerhalb der UV-Inseln:
+saubere Schatten in den Spalten zwischen den Facetten statt der runden,
+körnigen Schatten des Originals. Das bisherige Verhalten: *AO Source →
+Original*, 20 %, 64 Samples, *AO Smoothing* 0. Vergleich und Messwerte:
+[docs/BAKING.md](docs/BAKING.md).
 *Links der bisherige Stil „Soft“, Mitte und rechts der neue Standard „Worn“
 (Stylized-Hauptmann, 2048 px, Edge Wear hellt die rote Grundfarbe auf).*
 
@@ -406,7 +413,7 @@ ungetestet.
 
 ```bash
 pip install bpy==5.3.1 pytest      # Blender als Python-Modul (Python 3.13)
-python -m pytest tests/            # 60 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
+python -m pytest tests/            # 64 Tests: Kernalgorithmen, Rebuild, Stylized, Baking, Installation, alle Operatoren, UI
 python scripts/build_zip.py        # → dist/smart_retopo-<version>.zip
 python scripts/benchmark.py        # → docs/BENCHMARK.md (ca. 20 Minuten, nimmt *.fbx im Hauptordner mit)
 python scripts/head_eval.py        # → docs/BENCHMARK_KOPF.md

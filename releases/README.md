@@ -6,6 +6,7 @@ In Blender: *Edit → Preferences → Get Extensions → Pfeil-Menü (⌄) → I
 
 | Version | Datum | Inhalt | Download |
 |---|---|---|---|
+| 0.12.0 | 16.12.2026 | AO vom Ergebnis-Netz (sauber, passend zu den Facetten), AO-Glättung, neue AO-Standards | [smart_retopo-0.12.0.zip](smart_retopo-0.12.0.zip) |
 | 0.11.0 | 16.12.2026 | Edge Wear „Worn“: klare, abgenutzte Linien wie Cavity-Shading, helle Eckpunkte; bisheriger Stil als „Soft“ wählbar | [smart_retopo-0.11.0.zip](smart_retopo-0.11.0.zip) |
 | 0.10.0 | 16.12.2026 | Contour, Strip, Mirror, Grab, Relax-Pinsel, Werkzeugleiste mit Icons, Local und Hybrid Retopology, optionale Guide-Constraints. Automatische Funktionen unverändert | [smart_retopo-0.10.0.zip](smart_retopo-0.10.0.zip) |
 | 0.9.0 | 16.12.2026 | Guided Retopology (MVP), eigener Reiter „SR Guided“ | [smart_retopo-0.9.0.zip](smart_retopo-0.9.0.zip) |

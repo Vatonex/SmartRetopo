@@ -30,6 +30,7 @@ def bake_settings(s, base_name, output_dir) -> bk.BakeSettings:
     return bk.BakeSettings(
         resolution=res, maps=maps, normal_format=s.normal_format,
         ray_distance=s.bake_ray_distance / 100.0, ao_distance=s.ao_distance / 100.0, ao_samples=s.ao_samples,
+        ao_source=s.ao_source, ao_smooth=s.ao_smoothing,
         curvature_source=s.curvature_source, edge_angle_deg=float(s.wear_edge_angle) * 57.29577951308232,
         edge_width=s.wear_width / 100.0, edge_min_chain=s.wear_min_length / 100.0,
         edge_style=s.wear_style, edge_variation=s.wear_variation, uv_method=s.uv_method, recreate_uvs=s.recreate_uvs,

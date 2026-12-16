@@ -111,3 +111,29 @@ Textur.*
   Variation* neu; *Wear Width* 0,6 → 0,4 %; *Wear Edge Angle* 40° → 15°).
 * **Bisheriger Stil:** *Wear Style → Soft* mit *Wear Width* 0,6 % und
   *Wear Edge Angle* 40° ergibt die Maske von 0.10.
+
+
+## Ambient Occlusion vom Ergebnis (ab 0.12.0, Standard)
+
+![AO-Varianten](images/ao_variants.jpg)
+*Oben AO × rote Grundfarbe, unten nur die Maske (zur Anzeige aufgehellt).
+Von links: 1 bis 0.11 (Original, 20 %, 64 Samples) · 2 Original, 6 % ·
+3 Ergebnis, 6 % · 4 Ergebnis, 6 %, geglättet (neuer Standard) ·
+5 Ergebnis, 12 %, geglättet.*
+
+* **AO Source = Result:** Die AO wird vom optimierten Netz selbst gebacken
+  (Cycles, ohne „Selected to Active“). Die Schatten folgen den Facetten und
+  den Spalten zwischen den Platten; die runden Details des Originals, die zum
+  kantigen Look nicht passen, fallen weg.
+* **AO Distance 6 %** (bis 0.11: 20 %), **AO Samples 256** (bis 0.11: 64).
+* **AO Smoothing 2:** Gauß-Glättung mit 2 Texeln (bei 1024 px, mit der
+  Auflösung skaliert), nur innerhalb der UV-Inseln, danach wird der Rand neu
+  aufgefüllt. Gemessen an der Stylized-Figur: Rauschen 5-mal geringer.
+* **Zeit:** praktisch unverändert (Hauptmann, Stylized: 1024 px 19,5 s statt
+  18,0 s; 2048 px 68,7 s statt 66,1 s; Smart: 21,3 s statt 19,3 s bzw.
+  75,2 s statt 70,9 s).
+* **Bisheriges Verhalten:** *AO Source → Original*, *AO Distance* 20 %,
+  *AO Samples* 64, *AO Smoothing* 0.
+* **Regressionstest:** Abweichungen gegenüber 0.8.0 nur bei den AO-Pixeln und
+  -Einstellungen (sowie den Edge-Wear-Änderungen aus 0.11). Neue Baseline:
+  `tests/regression/baseline_v0.12.0.json`.

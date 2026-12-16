@@ -195,9 +195,15 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     wear_variation: _factor("Wear Variation", 0.7, "wear_variation")
     bake_ray_distance: FloatProperty(name="Ray Distance", description=tip("bake_ray_distance"), default=2.0,
                                      min=0.05, max=20.0, precision=2, subtype="PERCENTAGE")
-    ao_distance: FloatProperty(name="AO Distance", description=tip("ao_distance"), default=20.0, min=0.5,
+    ao_source: EnumProperty(
+        name="AO Source", description=tip("ao_source"),
+        items=[("RESULT", "Result", tip("ao_result")), ("ORIGINAL", "Original", tip("ao_original"))],
+        default="RESULT")
+    ao_smoothing: FloatProperty(name="AO Smoothing", description=tip("ao_smoothing"), default=2.0, min=0.0,
+                                max=10.0, precision=1)
+    ao_distance: FloatProperty(name="AO Distance", description=tip("ao_distance"), default=6.0, min=0.5,
                                max=100.0, precision=1, subtype="PERCENTAGE")
-    ao_samples: IntProperty(name="AO Samples", description=tip("ao_samples"), default=64, min=4, max=1024)
+    ao_samples: IntProperty(name="AO Samples", description=tip("ao_samples"), default=256, min=4, max=4096)
     uv_method: EnumProperty(
         name="UV Method", description=tip("uv_method"),
         items=[("XATLAS", "xatlas", tip("uv_xatlas")),
