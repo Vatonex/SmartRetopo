@@ -70,6 +70,30 @@ TIPS = {
     "bake_curvature": "Curvature map: 0.5 grey = flat, brighter = convex edges, darker = concave edges",
     "bake_edge_wear": ("Mask for worn, highlighted edges in Unreal (white = edge). Use it to lighten or tint "
                        "convex edges of the single-colour figure in the material"),
+    "curvature_mode": ("How the curvature map is computed. Legacy = the map until 0.12 (soft bands on result "
+                       "edges). The new modes compute a signed curvature of the result's geometry: 0.5 grey = "
+                       "flat, white = convex, black = concave, 16-bit, the same angle gives the same grey on "
+                       "every model"),
+    "curv_legacy": "The curvature map as until 0.12 (unchanged)",
+    "curv_signed": "Edge lines plus the larger bends of the surface (narrow and wide kernel)",
+    "curv_sharp": "Only the geometric edges, as narrow, clearly defined lines (for angular low-poly figures)",
+    "curv_broad": "Only the larger bends: wide, smooth transitions; small facet edges cancel out",
+    "curv_convex_strength": "Multiplier for convex (bright) curvature",
+    "curv_concave_strength": "Multiplier for concave (dark) curvature",
+    "curv_radius": "Width of the wide kernel (Broad and Signed) in percent of the model size",
+    "curv_edge_width": "Width of the edge lines (Sharp and Signed) in percent of the model size; independent of the texture resolution",
+    "curv_min_angle": "Edges flatter than this angle are ignored (coplanar triangle edges, noise)",
+    "curv_micro_filter": "Drops connected chains of same-sign edges shorter than this (percent of the model size): tiny facets",
+    "curv_contrast": "An edge of 90 degrees / contrast reaches full white or black",
+    "curv_falloff": "Shape of the edge lines: 1 = soft Gaussian, 0 = crisp transition",
+    "curv_smoothing": "Smooths the edge angles along their chains (evens out irregular AI facets); 0 = off",
+    "curv_preview": "Show the baked maps on the result: separate curvature views or a material as intended for Unreal",
+    "curv_preview_off": "The bake material (as after baking)",
+    "curv_preview_signed": "The signed curvature map as grey",
+    "curv_preview_convex": "Convex part: max(0, 2 x curvature - 1)",
+    "curv_preview_concave": "Concave part: max(0, 1 - 2 x curvature)",
+    "curv_preview_material": ("Single base colour x AO, convex curvature lightens, concave curvature darkens, "
+                              "edge wear brightens the edges. Curvature is never used as a normal"),
     "curvature_source": "Where curvature and edge wear come from",
     "curvature_low": ("The sharp edges of the optimized mesh itself: crisp lines exactly on the edges that a "
                       "flat-shaded figure shows in Unreal (recommended)"),
@@ -100,6 +124,29 @@ TIPS = {
     "uv_charts": ("Splits the result into nearly flat, disc-shaped charts, unwraps them conformally and packs "
                   "them. About 40% fewer islands and seams than Smart UV Project, but slightly less texture "
                   "space used and a few overlapping triangles (under 1%)"),
+    "uv_xatlas_opt": ("xatlas charts, then small islands and bad seams are merged and unwrapped again with "
+                      "Blender's Minimum Stretch; every merged island is checked (no overlap, no flipped "
+                      "triangle, distortion below the limit). Geometry only, no segments"),
+    "uv_component": ("Like Optimized xatlas, but seams prefer concave creases, part (segment) borders and "
+                     "hardly visible places (measured with rays from many directions). Segment borders are a "
+                     "preference, not a forced cut. Closed rings such as arms get one seam on the hidden side"),
+    "uv_preset": "Starting values for the settings below (Optimized xatlas and Component-aware Unwrap)",
+    "uv_preset_precise": "Low distortion, more islands allowed",
+    "uv_preset_balanced": "Balance between island count and distortion",
+    "uv_preset_large": "Few large islands and few seams, moderate distortion allowed (for single-colour figures)",
+    "uv_island_size": "Largest share of the surface a single UV island may cover",
+    "uv_island_small": "Up to 4 % of the surface per island",
+    "uv_island_medium": "Up to 15 % of the surface per island",
+    "uv_island_large": "No limit",
+    "uv_seam_minimization": ("0 = only merge small islands; 1 = remove every seam that is not at a good place "
+                             "(concave crease, part border, hidden), as far as the distortion limit allows"),
+    "uv_max_distortion": ("Largest allowed distortion per island (95th percentile of area and angle "
+                          "distortion, 1.0 = none). Merges above it are rejected"),
+    "uv_segment_influence": "How strongly part (segment) borders are preferred as seam places (0 = ignored)",
+    "uv_hidden_preference": "How strongly hardly visible edges are preferred as seam places (0 = ignored)",
+    "uv_merge_small": "Always try to merge islands smaller than 0.2 % of the surface into a neighbour",
+    "uv_uniform_texel": "Scale all islands to the same texel density before packing",
+    "uv_padding": "Space between islands in pixels at the bake resolution (Optimized xatlas, Component-aware)",
     "uv_smart": "Blender's Smart UV Project followed by island packing",
     "uv_xatlas": ("xatlas (MIT, bundled): about half as many islands and seams as Smart UV Project, even texel "
                   "density, no overlapping triangles (recommended)"),

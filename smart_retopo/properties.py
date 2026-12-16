@@ -76,6 +76,18 @@ class SegmentItem(bpy.types.PropertyGroup):
     source: StringProperty(name="Source", default="geometry")
 
 
+def _apply_uv_preset(self, context):
+    from .core.uv_unwrap import UV_PRESETS
+
+    p = UV_PRESETS[self.uv_preset]
+    self.uv_island_size = p["island_size"]
+    self.uv_seam_minimization = p["seam_minimization"]
+    self.uv_max_distortion = p["max_distortion"]
+    self.uv_segment_influence = p["segment_influence"]
+    self.uv_hidden_preference = p["hidden_preference"]
+    self.uv_merge_small = p["merge_small"]
+
+
 class SmartRetopoSettings(bpy.types.PropertyGroup):
     # ---- mode / presets
     mode: EnumProperty(
@@ -174,6 +186,34 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     bake_ao: BoolProperty(name="Ambient Occlusion", description=tip("bake_ao"), default=True)
     bake_curvature: BoolProperty(name="Curvature Map", description=tip("bake_curvature"), default=True)
     bake_edge_wear: BoolProperty(name="Edge Wear Mask", description=tip("bake_edge_wear"), default=True)
+    curvature_mode: EnumProperty(
+        name="Curvature Mode", description=tip("curvature_mode"),
+        items=[("LEGACY", "Legacy", tip("curv_legacy")), ("SIGNED", "Signed Curvature", tip("curv_signed")),
+               ("SHARP", "Sharp Curvature", tip("curv_sharp")), ("BROAD", "Broad Curvature", tip("curv_broad"))],
+        default="LEGACY")
+    curv_convex_strength: FloatProperty(name="Convex Strength", description=tip("curv_convex_strength"),
+                                        default=1.0, min=0.0, max=4.0)
+    curv_concave_strength: FloatProperty(name="Concave Strength", description=tip("curv_concave_strength"),
+                                         default=1.0, min=0.0, max=4.0)
+    curv_radius: FloatProperty(name="Curvature Radius", description=tip("curv_radius"), default=2.0, min=0.2,
+                               max=10.0, precision=2, subtype="PERCENTAGE")
+    curv_edge_width: FloatProperty(name="Edge Width", description=tip("curv_edge_width"), default=0.4, min=0.05,
+                                   max=3.0, precision=2, subtype="PERCENTAGE")
+    curv_min_angle: FloatProperty(name="Minimum Edge Angle", description=tip("curv_min_angle"),
+                                  default=0.17453292519943295, min=0.0, max=1.2217304763960306, subtype="ANGLE")
+    curv_micro_filter: FloatProperty(name="Micro Facet Filter", description=tip("curv_micro_filter"), default=1.5,
+                                     min=0.0, max=20.0, precision=1, subtype="PERCENTAGE")
+    curv_contrast: FloatProperty(name="Curvature Contrast", description=tip("curv_contrast"), default=1.5,
+                                 min=0.25, max=8.0)
+    curv_falloff: FloatProperty(name="Transition Falloff", description=tip("curv_falloff"), default=0.5,
+                                min=0.0, max=1.0, subtype="FACTOR")
+    curv_smoothing: IntProperty(name="Smoothing Iterations", description=tip("curv_smoothing"), default=2,
+                                min=0, max=20)
+    curv_preview: EnumProperty(
+        name="Preview", description=tip("curv_preview"),
+        items=[("OFF", "Bake Material", tip("curv_preview_off")), ("SIGNED", "Signed Curvature", tip("curv_preview_signed")),
+               ("CONVEX", "Convex Only", tip("curv_preview_convex")), ("CONCAVE", "Concave Only", tip("curv_preview_concave")),
+               ("MATERIAL", "Material Preview", tip("curv_preview_material"))], default="OFF")
     curvature_source: EnumProperty(
         name="Edge Source", description=tip("curvature_source"),
         items=[("LOW", "Result Edges", tip("curvature_low")),
@@ -201,9 +241,33 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     ao_samples: IntProperty(name="AO Samples", description=tip("ao_samples"), default=256, min=4, max=4096)
     uv_method: EnumProperty(
         name="UV Method", description=tip("uv_method"),
-        items=[("XATLAS", "xatlas", tip("uv_xatlas")),
+        items=[("XATLAS", "Legacy xatlas", tip("uv_xatlas")),
+               ("XATLAS_OPT", "Optimized xatlas", tip("uv_xatlas_opt")),
+               ("COMPONENT", "Component-aware Unwrap", tip("uv_component")),
                ("SMART", "Smart UV Project", tip("uv_smart")),
                ("CHARTS", "Planar Charts", tip("uv_charts"))], default="XATLAS")
+    uv_preset: EnumProperty(
+        name="UV Preset", description=tip("uv_preset"),
+        items=[("PRECISE", "Precise", tip("uv_preset_precise")),
+               ("BALANCED", "Balanced", tip("uv_preset_balanced")),
+               ("LARGE_COMPONENTS", "Large Components", tip("uv_preset_large"))],
+        default="LARGE_COMPONENTS", update=_apply_uv_preset)
+    uv_island_size: EnumProperty(
+        name="Island Size", description=tip("uv_island_size"),
+        items=[("SMALL", "Small", tip("uv_island_small")), ("MEDIUM", "Medium", tip("uv_island_medium")),
+               ("LARGE", "Large", tip("uv_island_large"))], default="LARGE")
+    uv_seam_minimization: FloatProperty(name="Seam Minimization", description=tip("uv_seam_minimization"),
+                                        default=0.9, min=0.0, max=1.0, subtype="FACTOR")
+    uv_max_distortion: FloatProperty(name="Maximum UV Distortion", description=tip("uv_max_distortion"),
+                                     default=1.6, min=1.05, max=3.0, precision=2)
+    uv_segment_influence: FloatProperty(name="Segment Boundary Influence", description=tip("uv_segment_influence"),
+                                        default=0.4, min=0.0, max=1.0, subtype="FACTOR")
+    uv_hidden_preference: FloatProperty(name="Hidden Seam Preference", description=tip("uv_hidden_preference"),
+                                        default=0.6, min=0.0, max=1.0, subtype="FACTOR")
+    uv_merge_small: BoolProperty(name="Merge Small Islands", description=tip("uv_merge_small"), default=True)
+    uv_uniform_texel: BoolProperty(name="Uniform Texel Density", description=tip("uv_uniform_texel"), default=True)
+    uv_padding: IntProperty(name="UV Padding", description=tip("uv_padding"), default=4, min=1, max=32,
+                            subtype="PIXEL")
     recreate_uvs: BoolProperty(name="Recreate UVs", description=tip("recreate_uvs"), default=False)
     uv_segment_seams: BoolProperty(name="Seams at Segments", description=tip("uv_segment_seams"), default=True)
     bake_output_dir: _dir_property("Output Folder", "//SmartRetopo_Bake/", "bake_output_dir")

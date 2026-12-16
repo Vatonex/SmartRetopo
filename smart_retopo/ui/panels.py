@@ -207,6 +207,27 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
         row.prop(s, "bake_curvature")
         col.prop(s, "bake_edge_wear")
         sub = col.column()
+        sub.active = s.bake_curvature
+        sub.prop(s, "curvature_mode")
+        if s.curvature_mode != "LEGACY":
+            box = sub.box().column()
+            box.prop(s, "curv_convex_strength")
+            box.prop(s, "curv_concave_strength")
+            r = box.column()
+            r.active = s.curvature_mode in {"SIGNED", "BROAD"}
+            r.prop(s, "curv_radius")
+            r = box.column()
+            r.active = s.curvature_mode in {"SIGNED", "SHARP"}
+            r.prop(s, "curv_edge_width")
+            r.prop(s, "curv_falloff")
+            box.prop(s, "curv_min_angle")
+            box.prop(s, "curv_micro_filter")
+            box.prop(s, "curv_contrast")
+            box.prop(s, "curv_smoothing")
+        row = sub.row(align=True)
+        row.prop(s, "curv_preview", text="")
+        row.operator("smart_retopo.bake_preview", text="Show", icon="SHADING_TEXTURE")
+        sub = col.column()
         sub.active = s.bake_curvature or s.bake_edge_wear
         sub.prop(s, "curvature_source")
         if s.curvature_source == "LOW":
@@ -228,6 +249,19 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
         col.prop(s, "uv_method")
         col.prop(s, "recreate_uvs")
         sub = col.row(); sub.active = s.uv_method == "XATLAS"; sub.prop(s, "uv_segment_seams")
+        if s.uv_method in {"XATLAS_OPT", "COMPONENT"}:
+            box = col.box().column()
+            box.prop(s, "uv_preset")
+            box.prop(s, "uv_island_size")
+            box.prop(s, "uv_seam_minimization")
+            box.prop(s, "uv_max_distortion")
+            sub = box.column()
+            sub.active = s.uv_method == "COMPONENT"
+            sub.prop(s, "uv_segment_influence")
+            sub.prop(s, "uv_hidden_preference")
+            box.prop(s, "uv_merge_small")
+            box.prop(s, "uv_uniform_texel")
+            box.prop(s, "uv_padding")
         col.prop(s, "bake_output_dir")
 
 

@@ -137,6 +137,39 @@ def test_full_workflow(addon, tmp_path):
     assert "FINISHED" in bpy.ops.smart_retopo.export_fbx(filepath=out)
     assert os.path.getsize(out) > 1000
 
+    # new UV method + signed curvature (0.13): presets fill the settings, maps are 16-bit
+    s.uv_method = "COMPONENT"
+    s.uv_preset = "PRECISE"
+    assert s.uv_island_size == "SMALL"
+    s.uv_preset = "LARGE_COMPONENTS"
+    assert s.uv_island_size == "LARGE" and s.uv_seam_minimization == pytest.approx(0.9)
+    s.recreate_uvs = True
+    s.curvature_mode = "SHARP"
+    co_before = [v.co[:] for v in res.data.vertices]
+    no_before = [c for p in res.data.polygons for c in p.normal[:]]
+    assert "FINISHED" in bpy.ops.smart_retopo.bake()
+    bake = json.loads(res["smart_retopo_report"])["bake"]
+    assert bake["uv"]["method"] == "COMPONENT", bake.get("warnings")
+    assert bake["uv"]["quality"]["flipped_triangles"] == 0
+    assert bake["curvature_mode"] == "SHARP" and "curvature" in bake
+    with open(bake["files"]["curvature"], "rb") as fh:
+        assert fh.read(32)[24] == 16                       # PNG bit depth
+    # geometry and normals of the result unchanged by the unwrap
+    assert [v.co[:] for v in res.data.vertices] == co_before
+    assert [c for p in res.data.polygons for c in p.normal[:]] == pytest.approx(no_before)
+    bake_mat = res.material_slots[0].material.name
+    for mode in ("SIGNED", "CONVEX", "CONCAVE", "MATERIAL"):
+        s.curv_preview = mode
+        assert "FINISHED" in bpy.ops.smart_retopo.bake_preview()
+        assert res.material_slots[0].material.name.startswith("SR_Preview_")
+        assert bpy.data.materials.get(bake_mat) is not None
+    s.curv_preview = "OFF"
+    assert "FINISHED" in bpy.ops.smart_retopo.bake_preview()
+    assert res.material_slots[0].material.name == bake_mat
+    s.uv_method = "XATLAS"
+    s.curvature_mode = "LEGACY"
+    s.recreate_uvs = False
+
     # quads + smooth shading
     bpy.context.view_layer.objects.active = src
     s.topology = "QUADS"

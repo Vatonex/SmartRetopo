@@ -46,6 +46,8 @@ class BakeSettings:
     ao_samples: int = 256                # until 0.11: 64
     ao_smooth: float = 2.0               # blur radius (sigma) in texels at 1024 px, inside UV islands; 0 = off
     curvature_source: str = "LOW"        # LOW (result edges) or HIGH (original surface)
+    curvature_mode: str = "LEGACY"       # LEGACY (until 0.12) or SIGNED / SHARP / BROAD (core/curvature_map.py)
+    curvature: object = None             # core.curvature_map.CurvatureSettings for the new modes
     edge_angle_deg: float = 15.0         # LOW: minimum dihedral angle of a wear edge (Soft until 0.10: 40)
     edge_width: float = 0.004            # LOW: line half width, fraction of the diagonal (Soft until 0.10: 0.006)
     edge_style: str = "WORN"             # LOW: WORN = crisp worn lines (default since 0.11), SOFT = smooth band
@@ -54,8 +56,9 @@ class BakeSettings:
     feature_size: float = 0.01           # HIGH: curvature radius, fraction of the diagonal
     curvature_contrast: float = 4.0      # HIGH
     wear_threshold: float = 0.3
-    uv_method: str = "XATLAS"            # XATLAS, SMART or CHARTS
+    uv_method: str = "XATLAS"            # XATLAS (legacy), XATLAS_OPT, COMPONENT, SMART or CHARTS
     uv_segment_seams: bool = True        # XATLAS: seams on segment borders (no island crosses a part)
+    uv_unwrap: object = None             # XATLAS_OPT / COMPONENT: core.uv_unwrap.UVUnwrapSettings
     recreate_uvs: bool = False
     output_dir: str = ""
     base_name: str = "model"
@@ -264,19 +267,35 @@ def poly_segment_labels(obj, auto=True):
     return out, "computed"
 
 
-def create_uvs(context, obj, method="XATLAS", resolution=1024, segment_seams=False):
+def create_uvs(context, obj, method="XATLAS", resolution=1024, segment_seams=False, unwrap_settings=None):
     """Create a new UV map on ``obj`` (made active). Returns layout stats.
 
-    Methods: XATLAS (default, falls back to SMART if the wheel is missing),
+    Methods: XATLAS (legacy default, falls back to SMART if the wheel is missing),
+    XATLAS_OPT and COMPONENT (backends/uv_backend.py, merged and validated charts),
     SMART (Blender's Smart UV Project) or CHARTS (planar disc charts)."""
     me = obj.data
     warnings = []
-    if method == "XATLAS" and not xatlas_available():
+    if method in ("XATLAS", "XATLAS_OPT", "COMPONENT") and not xatlas_available():
         warnings.append("xatlas is not installed; used Smart UV Project instead.")
         method = "SMART"
     uvl = me.uv_layers.get(UV_NAME) or me.uv_layers.new(name=UV_NAME)
     me.uv_layers.active = uvl
     uvl.active_render = True
+    if method in ("XATLAS_OPT", "COMPONENT"):
+        from ..core import uv_unwrap as uu
+        from . import uv_backend as ub
+
+        us = unwrap_settings or uu.UVUnwrapSettings()
+        us.method = "OPTIMIZED" if method == "XATLAS_OPT" else "COMPONENT"
+        us.resolution = int(resolution)
+        segs, seg_src = poly_segment_labels(obj) if us.method == "COMPONENT" else (None, None)
+        st = ub.component_unwrap(context, obj, us, segs, uvl)
+        stats = uv_layout_stats(obj)
+        stats.update({k: v for k, v in st.items() if k != "warnings"})
+        stats["segment_source"] = seg_src
+        stats["method"] = method
+        stats["warnings"] = warnings + st["warnings"]
+        return stats
     gap = 2.0 / float(resolution)  # added around every island: about 4 texels between islands
     old_seams = None
     if method == "CHARTS":
@@ -400,11 +419,12 @@ def _image_node(nt, img, label, y):
     return node
 
 
-def _new_image(name, res):
+def _new_image(name, res, float_buffer=False):
     old = bpy.data.images.get(name)
     if old is not None:
         bpy.data.images.remove(old)
-    img = bpy.data.images.new(name, res, res, alpha=False, float_buffer=False)
+    # float images are written as 16-bit PNG (linear data, no sRGB)
+    img = bpy.data.images.new(name, res, res, alpha=False, float_buffer=float_buffer)
     img.colorspace_settings.name = "Non-Color"
     img.generated_color = (0.0, 0.0, 0.0, 1.0)
     return img
@@ -531,7 +551,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
     t0 = time.perf_counter()
     res = int(s.resolution)
     os.makedirs(s.output_dir, exist_ok=True)
-    report = {"resolution": res, "files": {}, "seconds": {},
+    report = {"resolution": res, "files": {}, "seconds": {}, "curvature_mode": s.curvature_mode,
               "ao_source": s.ao_source,
               "curvature_source": s.curvature_source}
     diag = high_tm.bbox_diagonal()
@@ -539,21 +559,30 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
     yield 0.02, "UVs"
     t = time.perf_counter()
     if s.recreate_uvs or not has_uvs(low):
-        report["uv"] = create_uvs(context, low, s.uv_method, res, s.uv_segment_seams)
+        report["uv"] = create_uvs(context, low, s.uv_method, res, s.uv_segment_seams, s.uv_unwrap)
         report["uv"]["created"] = True
         report.setdefault("warnings", []).extend(report["uv"].pop("warnings", []))
     else:
         report["uv"] = uv_layout_stats(low)
         report["uv"]["created"] = False
     report["seconds"]["uv"] = time.perf_counter() - t
+    # measured UV quality (islands, seams, distortion, overlaps, padding); information only
+    from ..core import uv_metrics as um
+
+    t = time.perf_counter()
+    tvq, uvq, _ = _uv_triangles(low.data)
+    report["uv"]["quality"] = um.uv_quality(_verts(low.data), tvq, uvq, res, max(1, int(s.margin_px) // 2))
+    report["seconds"]["uv_quality"] = time.perf_counter() - t
 
     mat, nt, bsdf = _bake_material(low, s.base_name)
     images = {}
+    new_curv = s.curvature_mode != "LEGACY"
     for i, name in enumerate(m for m in MAP_NAMES if m in s.maps):
-        images[name] = _new_image(f"{s.base_name}_{name}", res)
+        images[name] = _new_image(f"{s.base_name}_{name}", res, float_buffer=(name == "curvature" and new_curv))
     nodes = {name: _image_node(nt, img, name, 300 - 280 * i) for i, (name, img) in enumerate(images.items())}
 
-    need_high_curv = s.curvature_source == "HIGH" and ({"curvature", "edge_wear"} & set(images))
+    legacy_maps = {"edge_wear"} | ({"curvature"} if not new_curv else set())
+    need_high_curv = s.curvature_source == "HIGH" and (legacy_maps & set(images))
     curv = wear = None
     if need_high_curv:
         yield 0.08, "Curvature of the original"
@@ -581,7 +610,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
                         px = _pixels(tmp)
                         nt.nodes.remove(node)
                         bpy.data.images.remove(tmp)
-                        if "curvature" in images:
+                        if "curvature" in images and not new_curv:
                             _set_pixels(images["curvature"], gray=px[..., 0])
                         if "edge_wear" in images:
                             _set_pixels(images["edge_wear"], gray=px[..., 1])
@@ -615,7 +644,26 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         _set_pixels(images["ao"], gray=sm)
         report["seconds"]["ao_smoothing"] = time.perf_counter() - t
 
-    if s.curvature_source == "LOW" and ({"curvature", "edge_wear"} & set(images)):
+    if new_curv and "curvature" in images:
+        yield 0.72, f"Signed curvature ({s.curvature_mode.lower()})"
+        t = time.perf_counter()
+        from ..core import curvature_map as cm
+
+        cs = s.curvature or cm.CurvatureSettings()
+        cs.mode = s.curvature_mode
+        tv_, uvt_, _ = _uv_triangles(low.data)
+        gen = cm.rasterize_curvature(_verts(low.data), tv_, uvt_, res, cs)
+        try:
+            while True:
+                f = next(gen)
+                yield 0.72 + 0.03 * f, f"Signed curvature ({s.curvature_mode.lower()})"
+        except StopIteration as stop:
+            cimg, ccov, cstats = stop.value
+        cimg, _ = bm_.dilate(cimg, ccov, s.margin_px)
+        _set_pixels(images["curvature"], gray=cimg)
+        report["curvature"] = dict(cstats, mode=s.curvature_mode)
+        report["seconds"]["curvature"] = time.perf_counter() - t
+    if s.curvature_source == "LOW" and (legacy_maps & set(images)):
         yield 0.75, "Edge maps from the result's edges"
         t = time.perf_counter()
         tv, uvt, _ = _uv_triangles(low.data)
@@ -639,7 +687,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
             curv_img = wear_img = None
             if "edge_wear" in images:
                 _c, wear_img, cov = yield from raster(edges, strength, s.edge_width * diag, "WORN", 0.75, 0.85)
-            if "curvature" in images:
+            if "curvature" in images and not new_curv:
                 # the curvature map keeps its look from before 0.11: edges from 40 degrees
                 # (full 30 degrees above), band 1.5 x the thinner Worn line width (0.6 % by default)
                 ca = max(s.edge_angle_deg, math.degrees(0.6981))   # the old default angle (0.6981 rad)
@@ -650,7 +698,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
             edges, strength = bm_.feature_edges(v, tv, s.edge_angle_deg, s.edge_angle_deg + 30.0,
                                                 min_chain_length=s.edge_min_chain * diag)
             curv_img, wear_img, cov = yield from raster(edges, strength, s.edge_width * diag, "SOFT", 0.75, 0.9)
-        if "curvature" in images:
+        if "curvature" in images and not new_curv:
             img, _ = bm_.dilate(curv_img, cov, s.margin_px)
             _set_pixels(images["curvature"], gray=img)
         if "edge_wear" in images:
@@ -687,3 +735,122 @@ def _wire_material(nt, bsdf, nodes):
         nt.links.new(nodes["ao"].outputs["Color"], sock["B_Color"])
         out = next(o for o in mix.outputs if o.identifier == "Result_Color")
         nt.links.new(out, bsdf.inputs["Base Color"])
+
+
+# -------------------------------------------------------------- preview
+PREVIEW_PREFIX = "SR_Preview_"
+
+
+def _preview_images(obj):
+    """Baked images of ``obj``: found through its bake material's image nodes."""
+    mat = None
+    for slot in obj.material_slots:
+        if slot.material and slot.material.name.startswith(BAKE_MATERIAL_PREFIX):
+            mat = slot.material
+    if mat is None:
+        restore = obj.get("sr_preview_restore")
+        if restore:
+            mat = bpy.data.materials.get(restore[0])
+    if mat is None or not mat.use_nodes:
+        raise ValueError("No baked maps found on this object. Run Bake Detail Maps first.")
+    out = {}
+    for n in mat.node_tree.nodes:
+        if n.type == "TEX_IMAGE" and n.image is not None:
+            for key in MAP_NAMES:
+                if n.image.name.endswith("_" + key):
+                    out[key] = n.image
+    return mat, out
+
+
+def bake_preview(obj, mode, base_color=(0.55, 0.09, 0.07, 1.0)):
+    """Assign a preview material (``mode`` SIGNED / CONVEX / CONCAVE / MATERIAL) or restore
+    the bake material (OFF). Materials are never modified, only slot assignments."""
+    me = obj.data
+    if mode == "OFF":
+        restore = obj.get("sr_preview_restore")
+        if restore:
+            for slot, name in zip(obj.material_slots, list(restore)):
+                m = bpy.data.materials.get(name)
+                if m is not None:
+                    slot.material = m
+            del obj["sr_preview_restore"]
+        return "Bake material restored."
+    bake_mat, imgs = _preview_images(obj)
+    if mode in ("SIGNED", "CONVEX", "CONCAVE") and "curvature" not in imgs:
+        raise ValueError("No curvature map was baked for this object.")
+    name = f"{PREVIEW_PREFIX}{mode.title()}_{obj.name}"
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    nt = _ensure_material_nodes(mat)
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (900, 0)
+
+    def tex(key, y):
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = imgs[key]
+        n.location = (-700, y)
+        return n.outputs["Color"]
+
+    def math(op, a, b=None, c=None, y=0, x=-300):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        n.location = (x, y)
+        for i, v in enumerate((a, b, c)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = float(v)
+            else:
+                nt.links.new(v, n.inputs[i])
+        return n.outputs[0]
+
+    def mix(a, b, fac, blend="MIX", y=0, x=300):
+        n = nt.nodes.new("ShaderNodeMix")
+        n.data_type = "RGBA"
+        n.blend_type = blend
+        n.location = (x, y)
+        sk = {i.identifier: i for i in n.inputs}
+        for key, v in (("Factor_Float", fac), ("A_Color", a), ("B_Color", b)):
+            if isinstance(v, (tuple, list)):
+                sk[key].default_value = v
+            elif isinstance(v, (int, float)):
+                sk[key].default_value = float(v)
+            else:
+                nt.links.new(v, sk[key])
+        return next(o for o in n.outputs if o.identifier == "Result_Color")
+
+    def curv_parts():
+        c = tex("curvature", 300)
+        # convex = max(0, 2c - 1), concave = max(0, 1 - 2c)
+        convex = math("MAXIMUM", math("MULTIPLY_ADD", c, 2.0, -1.0, y=300), 0.0, y=300, x=-100)
+        concave = math("MAXIMUM", math("MULTIPLY_ADD", c, -2.0, 1.0, y=150), 0.0, y=150, x=-100)
+        return c, convex, concave
+
+    if mode in ("SIGNED", "CONVEX", "CONCAVE"):
+        c, convex, concave = curv_parts()
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.location = (600, 0)
+        nt.links.new({"SIGNED": c, "CONVEX": convex, "CONCAVE": concave}[mode], em.inputs["Color"])
+        nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    else:
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        bsdf.location = (600, 0)
+        bsdf.inputs["Roughness"].default_value = 0.6
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+        col = mix(base_color, base_color, 0.0, y=0, x=0)
+        if "ao" in imgs:
+            col = mix(col, tex("ao", 0), 1.0, "MULTIPLY", y=0, x=100)
+        if "curvature" in imgs:
+            _c, convex, concave = curv_parts()
+            col = mix(col, (1.0, 1.0, 1.0, 1.0), math("MULTIPLY", convex, 0.35, y=300, x=100), "SOFT_LIGHT", y=-100, x=250)
+            col = mix(col, (0.0, 0.0, 0.0, 1.0), math("MULTIPLY", concave, 0.5, y=150, x=100), "MIX", y=-200, x=400)
+        if "edge_wear" in imgs:
+            col = mix(col, (0.85, 0.62, 0.48, 1.0), math("MULTIPLY", tex("edge_wear", -300), 0.8, y=-300, x=100),
+                      "MIX", y=-300, x=500)
+        nt.links.new(col, bsdf.inputs["Base Color"])
+    if "sr_preview_restore" not in obj:
+        obj["sr_preview_restore"] = [sl.material.name if sl.material else "" for sl in obj.material_slots]
+    for slot in obj.material_slots:
+        slot.material = mat
+    return f"Preview '{mode.lower()}' shown with material {mat.name}; choose Bake Material to restore."

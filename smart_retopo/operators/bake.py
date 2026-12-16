@@ -23,6 +23,25 @@ def _output_dir(path):
     return os.path.normpath(out)
 
 
+def uv_unwrap_settings(s, res):
+    from ..core.uv_unwrap import UVUnwrapSettings
+
+    return UVUnwrapSettings(island_size=s.uv_island_size, seam_minimization=s.uv_seam_minimization,
+                            max_distortion=s.uv_max_distortion, segment_influence=s.uv_segment_influence,
+                            hidden_preference=s.uv_hidden_preference, merge_small=s.uv_merge_small,
+                            uniform_texel=s.uv_uniform_texel, padding_px=s.uv_padding, resolution=int(res))
+
+
+def curvature_settings(s):
+    from ..core.curvature_map import CurvatureSettings
+
+    return CurvatureSettings(convex_strength=s.curv_convex_strength, concave_strength=s.curv_concave_strength,
+                             radius=s.curv_radius / 100.0, edge_width=s.curv_edge_width / 100.0,
+                             min_edge_angle_deg=float(s.curv_min_angle) * 57.29577951308232,
+                             micro_filter=s.curv_micro_filter / 100.0, contrast=s.curv_contrast,
+                             falloff=s.curv_falloff, smoothing_iterations=s.curv_smoothing)
+
+
 def bake_settings(s, base_name, output_dir) -> bk.BakeSettings:
     maps = tuple(m for m, on in (("ao", s.bake_ao), ("curvature", s.bake_curvature),
                                  ("edge_wear", s.bake_edge_wear)) if on)
@@ -34,6 +53,8 @@ def bake_settings(s, base_name, output_dir) -> bk.BakeSettings:
         curvature_source=s.curvature_source, edge_angle_deg=float(s.wear_edge_angle) * 57.29577951308232,
         edge_width=s.wear_width / 100.0, edge_min_chain=s.wear_min_length / 100.0,
         edge_style=s.wear_style, edge_variation=s.wear_variation, uv_method=s.uv_method, recreate_uvs=s.recreate_uvs, uv_segment_seams=s.uv_segment_seams,
+        uv_unwrap=uv_unwrap_settings(s, res),
+        curvature_mode=s.curvature_mode, curvature=curvature_settings(s),
         output_dir=output_dir, base_name=base_name, margin_px=max(2, res // 512))
 
 
@@ -86,4 +107,28 @@ class SMARTRETOPO_OT_bake(common.JobOperatorMixin, bpy.types.Operator):
         return {"FINISHED"}
 
 
-classes = (SMARTRETOPO_OT_bake,)
+class SMARTRETOPO_OT_bake_preview(bpy.types.Operator):
+    """Show the baked maps of the active result: curvature views or a material preview as intended for Unreal. Existing materials are not changed; "Bake Material" restores the slots"""
+
+    bl_idname = "smart_retopo.bake_preview"
+    bl_label = "Bake Preview"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        o = context.active_object
+        return o is not None and o.type == "MESH" and context.mode == "OBJECT"
+
+    def execute(self, context):
+        s = context.scene.smart_retopo
+        obj = context.active_object
+        try:
+            msg = bk.bake_preview(obj, s.curv_preview)
+        except ValueError as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
+classes = (SMARTRETOPO_OT_bake, SMARTRETOPO_OT_bake_preview)
