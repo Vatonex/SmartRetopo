@@ -9,4 +9,4 @@
 0.9.0	273fc5afe455b486d7241789d15ac5aa1edfb6a0	Guided Retopology (MVP) im eigenen Reiter „SR Guided“: Draw, Loop, Bridge, Fill, Relax, Project, Pin, Erase, Resample.
 0.10.0	6e10ddc604f96bbc3982b9939b2cf940ea7f9fde	Contour, Strip, Mirror, Grab, Relax-Pinsel, Werkzeugleiste mit Icons, Local und Hybrid Retopology, optionale Guide-Constraints. Automatische Funktionen unverändert (Regressionstest identisch).
 0.11.0	3c58b0265f085f62ff741a554db9710666b101ea	Edge Wear „Worn“: klare, abgenutzte Linien wie Cavity-Shading, helle Eckpunkte; bisheriger Stil als „Soft“ wählbar.
-0.12.0	ea0b5bea9905381d7b556e468ddc2e9ef3474966	AO vom Ergebnis-Netz (sauber, passend zu den Facetten), AO-Glättung, neue AO-Standards.
+0.12.0	2e4d3bf973929b3e099f9401a36912c5acf1d685	AO vom Ergebnis-Netz, AO-Glättung, Edge Wear Variation 1,0, UV-Seams an Bauteilen, Normal Map entfernt.
