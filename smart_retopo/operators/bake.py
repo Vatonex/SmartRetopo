@@ -65,6 +65,26 @@ def bake_settings(s, base_name, output_dir) -> bk.BakeSettings:
         edge_noise_texels=4.0 if s.bake_antialiasing > 1 else 0.0)
 
 
+def prepare_uvs(context, obj, bs):
+    """Create UVs that need edit-mode operators (Optimized xatlas, Component-aware,
+    Smart UV Project, Planar Charts) right away, in the operator call itself.
+
+    The bake job then runs step by step from a UI timer; switching to edit mode and
+    unwrapping from inside such a timer can crash Blender, so it never happens there.
+    Legacy xatlas needs no operator and stays inside the job."""
+    if bs.uv_method == "XATLAS" or not (bs.recreate_uvs or not bk.has_uvs(obj)):
+        return
+    if context.workspace:
+        context.workspace.status_text_set("SmartRetopo: creating UVs (Blender does not respond for a moment)")
+    try:
+        bs.uv_precomputed = bk.create_uvs(context, obj, bs.uv_method, int(bs.resolution), bs.uv_segment_seams,
+                                          bs.uv_unwrap)
+    finally:
+        if context.workspace:
+            context.workspace.status_text_set(None)
+    bs.recreate_uvs = False
+
+
 class SMARTRETOPO_OT_bake(common.JobOperatorMixin, bpy.types.Operator):
     """Bake normal, ambient occlusion, curvature and edge wear maps from the original onto the active result. Creates UVs if needed. The original is not modified"""
 
@@ -93,6 +113,7 @@ class SMARTRETOPO_OT_bake(common.JobOperatorMixin, bpy.types.Operator):
 
         if pv.active_map(res_obj) is not None:      # the final bake replaces the live preview
             pv.deactivate(res_obj)
+        prepare_uvs(context, res_obj, bs)
         return bk.bake(context, res_obj, high, bs)
 
     def finish(self, context, bake_report):

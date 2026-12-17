@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.16.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.16.1.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.16.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.16.1.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -221,6 +221,28 @@ und gefilterten Kanten. Oben auf dem Modell, unten die Textur.*
 512 px ca. 6–7 s, 1024 px ca. 20–23 s, 2048 px ca. 64–78 s. Davon entfallen
 über 80 % auf AO. Während eines einzelnen Cycles-Bakes reagiert Blender nicht.
 ESC wirkt zwischen zwei Maps. Details: [docs/BAKING.md](docs/BAKING.md).
+
+## Stabilität beim Baken (0.16.1)
+
+Seit 0.16.0 ist *Component-aware Unwrap* der Standard. Diese Methode wechselt
+mehrfach in den Edit Mode und nutzt Blenders Unwrap. Bis 0.16.0 geschah das
+mitten im laufenden Bake, der in der Oberfläche schrittweise über einen Timer
+abgearbeitet wird; solche Modus-Wechsel aus einem Timer können Blender zum
+Absturz bringen. Ab 0.16.1:
+
+* UVs, die Edit-Mode-Operatoren brauchen (Optimized xatlas, Component-aware,
+  Smart UV Project, Planar Charts), werden sofort beim Klick auf *Bake Detail
+  Maps* erzeugt, vor dem eigentlichen Bake. Blender reagiert dabei einige
+  Sekunden nicht (Statuszeile „creating UVs“), danach läuft der Bake wie
+  gewohnt mit Fortschrittsbalken.
+* Die Live-Vorschau rechnet AO (und Karten aus dem Original) nicht mehr
+  automatisch im Timer neu, weil dafür ein Cycles-Bake-Operator nötig ist; nach
+  einer Änderung zeigt sie einen Hinweis, und der Aktualisieren-Knopf rechnet
+  neu. Edge Wear, Highlight und Curvature (Ergebnis-Kanten) aktualisieren sich
+  weiter automatisch. UVs werden nie aus dem Timer erzeugt.
+
+Hinweis: Diese Abstürze lassen sich nur in der Blender-Oberfläche auslösen;
+die automatischen Tests laufen im Hintergrundmodus ohne Fenster.
 
 ## Edge Highlight: leuchtende scharfe Kanten (neu in 0.16.0)
 

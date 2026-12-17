@@ -75,6 +75,7 @@ class BakeSettings:
     edge_supersample: int = 1            # anti-aliasing of edge wear / highlight / legacy curvature (1 = off)
     edge_noise_texels: float = 0.0       # worn noise not finer than this many texels (0 = off, until 0.16)
     preview: bool = False                # live preview: keep the material slots, no files, no UV quality
+    uv_precomputed: object = None        # stats of UVs created before the job started (see operators/bake.py)
     warnings: list = field(default_factory=list)
 
 
@@ -578,7 +579,11 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
 
     yield 0.02, "UVs"
     t = time.perf_counter()
-    if s.recreate_uvs or not has_uvs(low):
+    if s.uv_precomputed is not None:
+        report["uv"] = dict(s.uv_precomputed)
+        report["uv"]["created"] = True
+        report.setdefault("warnings", []).extend(report["uv"].pop("warnings", []))
+    elif s.recreate_uvs or not has_uvs(low):
         report["uv"] = create_uvs(context, low, s.uv_method, res, s.uv_segment_seams, s.uv_unwrap)
         report["uv"]["created"] = True
         report.setdefault("warnings", []).extend(report["uv"].pop("warnings", []))

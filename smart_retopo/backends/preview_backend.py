@@ -28,6 +28,7 @@ DEBOUNCE = 0.4                     # seconds after the last change
 _pending = {}                      # object name -> time of the last change
 _high_cache = {}                   # (source name, vertex count, modifiers) -> TriMesh
 _status = {}                       # object name -> last message
+_in_timer = False                  # True while the live-update timer runs (no edit-mode operators then)
 
 
 def status(obj):
@@ -87,6 +88,11 @@ def compute(context, obj, map_name):
     bs.margin_px = 2
     _remember_slots(obj)
     from ..core import mesh_analysis as ma
+
+    if not bk.has_uvs(obj):
+        if _in_timer:
+            raise ValueError("The object has no UVs; turn the preview off and on again to create them.")
+        bake_op.prepare_uvs(context, obj, bs)
 
     rep = ma.run(bk.bake(context, obj, high, bs))
     img = bpy.data.images.get(rep["files"][map_name])
@@ -274,7 +280,17 @@ def setting_changed(context, key):
         bpy.app.timers.register(_timer, first_interval=DEBOUNCE)
 
 
+def _needs_operator(context, map_name):
+    """Maps that are baked with Cycles (bpy.ops.object.bake): not run from the timer."""
+    s = context.scene.smart_retopo
+    if map_name == "ao":
+        return True
+    return s.curvature_source == "HIGH" and (map_name == "edge_wear" or
+                                             (map_name == "curvature" and s.curvature_mode == "LEGACY"))
+
+
 def _timer():
+    global _in_timer
     now = time.monotonic()
     wait = None
     for name, t in list(_pending.items()):
@@ -285,10 +301,20 @@ def _timer():
         obj = bpy.data.objects.get(name)
         if obj is None or active_map(obj) is None:
             continue
+        if _needs_operator(bpy.context, active_map(obj)):
+            # Cycles bakes are operators; running them from a timer can crash Blender
+            _status[name] = "Settings changed: click the refresh button to update this preview"
+            for win in bpy.context.window_manager.windows if bpy.context.window_manager else ():
+                for area in win.screen.areas:
+                    area.tag_redraw()
+            continue
         try:
+            _in_timer = True
             compute(bpy.context, obj, active_map(obj))
         except Exception as e:  # noqa: BLE001 - shown in the panel, the timer must not die
             _status[name] = f"Preview failed: {e}"
+        finally:
+            _in_timer = False
         for win in bpy.context.window_manager.windows if bpy.context.window_manager else ():
             for area in win.screen.areas:
                 area.tag_redraw()
