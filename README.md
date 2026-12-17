@@ -262,7 +262,9 @@ wirkten vor allem an schwachen Kanten wie Punkte am Kantenende. Der Stil bis
 
 **Übersicht aller Ebenen** (Hauptmann, Standardeinstellungen, 2048 px): oben die
 einzelnen Maps und der Gesamt-Look aus der Nähe, unten der schrittweise Aufbau
-des Look-Materials.
+des Look-Materials. Beleuchtung wie Blenders *Material Preview* (Studio-HDRI
+„forest“, AgX), gerendert mit Cycles; das letzte Bild ist das vom Add-on
+erzeugte Bake-Material.
 
 ![Ebenen-Übersicht](docs/images/hauptmann_layers.jpg)
 
