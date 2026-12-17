@@ -55,7 +55,8 @@ class BakeSettings:
     edge_min_chain: float = 0.03         # LOW: drop wear chains shorter than this, fraction of the diagonal
     hl_angle_deg: float = 70.0           # edge highlight: only convex edges from this angle
     hl_tip_deficit_deg: float = 100.0    # edge highlight: pointed tips (angle deficit) get a dot
-    hl_width: float = 0.0015             # edge highlight: line half width, fraction of the diagonal
+    hl_width: float = 0.0008             # edge highlight: line half width, fraction of the diagonal (0.16.0: 0.0015)
+    hl_length: float = 0.02              # edge highlight: glint length from ends / corners / tips, x diagonal; 0 = whole edge
     hl_min_chain: float = 0.015          # edge highlight: drop chains shorter than this, x diagonal
     hl_variation: float = 0.0            # edge highlight: 0 = clean, even lines
     hl_glow: float = 3.0                 # look material: emission strength of the highlights
@@ -732,8 +733,13 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         tvh, uvh, _ = _uv_triangles(low.data)
         vh = _verts(low.data)
         he, hs, n_tips = bm_.highlight_edges(vh, tvh, s.hl_angle_deg, s.hl_tip_deficit_deg, s.hl_min_chain * diag)
+        chain_dist = None
+        if s.hl_length > 0:
+            tips_ = he[he[:, 0] == he[:, 1], 0]
+            chain_dist, _anchor = bm_.glint_chain_distance(vh, he, tips_)
         gen = bm_.rasterize_edge_maps(vh, tvh, uvh, res, he, hs, s.hl_width * diag, wear_threshold=0.0,
-                                      style="WORN", variation=s.hl_variation)
+                                      style="WORN", variation=s.hl_variation, chain_dist=chain_dist,
+                                      glint_length=s.hl_length * diag)
         try:
             while True:
                 f = next(gen)

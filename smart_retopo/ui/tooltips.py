@@ -78,6 +78,8 @@ TIPS = {
     "hl_tip_angle": ("Pointed tips get a small bright dot: angle deficit at the vertex (360 degrees minus the sum "
                      "of its corner angles; a cube corner has 90, thin spikes 150 and more)"),
     "hl_width": "Half width of the highlight lines in percent of the model size (thinner than edge wear)",
+    "hl_length": ("Glint length: the highlight only shines near the ends, corners and tips of a sharp edge chain "
+                  "and fades out along the edge after this distance (percent of the model size); 0 = whole edge"),
     "hl_min_length": "Drops connected chains of sharp edges shorter than this (percent of the model size)",
     "hl_variation": "0 = clean, even lines; higher values let thickness and opacity vary like edge wear",
     "hl_glow": "Emission strength of the highlights in the look material (preview in Blender; not baked)",

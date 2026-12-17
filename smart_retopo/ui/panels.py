@@ -289,6 +289,7 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
             sub.prop(s, "hl_edge_angle")
             sub.prop(s, "hl_tip_angle")
             sub.prop(s, "hl_width")
+            sub.prop(s, "hl_length")
             sub.prop(s, "hl_min_length")
             sub.prop(s, "hl_variation")
             sub.prop(s, "hl_glow")

@@ -203,8 +203,10 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     hl_tip_angle: FloatProperty(name="Tip Sharpness", description=tip("hl_tip_angle"), default=1.7453292519943295,
                                 min=0.3490658503988659, max=5.235987755982989, subtype="ANGLE",
                                 update=_live("hl_tip_angle"))
-    hl_width: FloatProperty(name="Highlight Width", description=tip("hl_width"), default=0.15, min=0.03, max=1.0,
+    hl_width: FloatProperty(name="Highlight Width", description=tip("hl_width"), default=0.08, min=0.02, max=1.0,
                             precision=2, subtype="PERCENTAGE", update=_live("hl_width"))
+    hl_length: FloatProperty(name="Highlight Length", description=tip("hl_length"), default=2.0, min=0.0, max=20.0,
+                             precision=1, subtype="PERCENTAGE", update=_live("hl_length"))
     hl_min_length: FloatProperty(name="Highlight Min Length", description=tip("hl_min_length"), default=1.5,
                                  min=0.0, max=20.0, precision=1, subtype="PERCENTAGE", update=_live("hl_min_length"))
     hl_variation: _factor("Highlight Variation", 0.0, "hl_variation", update=_live("hl_variation"))

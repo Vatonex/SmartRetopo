@@ -233,7 +233,8 @@ Geometrie des Ergebnisses berechnet.
 |---|---|---|
 | Highlight Edge Angle | 70° | nur konvexe Kanten ab diesem Winkel (volle Stärke 20° darüber) |
 | Tip Sharpness | 100° | Spitzen ab diesem Winkeldefizit (360° minus Summe der Eckwinkel; Würfelecke 90°, dünne Zacke 150° und mehr) |
-| Highlight Width | 0,15 % | halbe Linienbreite (Edge Wear: 0,4 %) |
+| Highlight Width | 0,08 % | halbe Linienbreite (Edge Wear: 0,4 %) |
+| Highlight Length | 2 % | Glanzlänge: das Licht sitzt nur an Enden, Ecken und Spitzen eines Kantenzugs und läuft entlang der Kante aus; 0 = ganze Kante |
 | Highlight Min Length | 1,5 % | kürzere Kantenzüge fallen weg |
 | Highlight Variation | 0 | 0 = gleichmäßige Linien |
 | Glow Strength | 3 | Leuchtstärke im Look-Material (wird nicht gebacken) |
@@ -245,9 +246,17 @@ in *Emissive*, und *Roughness* mit der Maske absenken. Ein sichtbares Glühen
 um die Kanten entsteht erst mit Bloom (Unreal) bzw. Glare/Bloom im
 Compositor (Blender).
 
-![Edge Highlight](docs/images/edge_highlight.jpg)
-*Hauptmann, Stylized, 2048 px: ohne Highlight, mit Highlight (Glow 3), Glow 8,
-die Maske selbst. 568 Kantenstücke und 39 Spitzen, 2,6 s.*
+![Highlight-Länge](docs/images/highlight_length.jpg)
+*Die Maske am Hauptmann (Stylized, 2048 px, Breite 0,08 %): Länge 0 (ganze
+Kante), 4 %, 2,5 %, 1,5 %. Leuchtender Anteil der Textur 9,7 ‰ → 6,7 → 5,4 →
+4,1 ‰; mit den ersten Standardwerten (0,15 %, ganze Kante) waren es etwa
+doppelt so viel wie bei Länge 0 hier. 568 Kantenstücke, 39 Spitzen.*
+
+**Übersicht aller Ebenen** (Hauptmann, Standardeinstellungen, 2048 px): oben die
+einzelnen Maps und der Gesamt-Look aus der Nähe, unten der schrittweise Aufbau
+des Look-Materials.
+
+![Ebenen-Übersicht](docs/images/hauptmann_layers.jpg)
 
 ## Look-Material mit allen Maps (neu in 0.15.0)
 

@@ -243,7 +243,7 @@ MAP_OF_SETTING = {
                   "curv_smoothing", "curvature_source", "bake_ray_distance"),
     "edge_wear": ("curvature_source", "wear_style", "wear_edge_angle", "wear_min_length", "wear_width",
                   "wear_variation", "bake_ray_distance"),
-    "edge_highlight": ("hl_edge_angle", "hl_tip_angle", "hl_width", "hl_min_length", "hl_variation"),
+    "edge_highlight": ("hl_edge_angle", "hl_tip_angle", "hl_width", "hl_length", "hl_min_length", "hl_variation"),
 }
 DISPLAY_SETTINGS = ("live_display", "live_curv_view", "hl_glow")
 

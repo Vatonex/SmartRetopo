@@ -277,3 +277,16 @@ def test_edge_highlight_keeps_only_sharp_edges_and_tips():
     assert d[4] > 250 and d[:4].max() < d[4]
     e, st, tips = bm.highlight_edges(sv, stri, 170.0, 200.0)
     assert tips == 1 and list(e[-1]) == [4, 4]
+
+
+def test_glint_length_fades_highlights_away_from_corners():
+    # one straight chain of 10 edges: anchors only at both ends
+    v = np.array([[i * 0.1, 0.0, 0.0] for i in range(11)])
+    e = np.array([[i, i + 1] for i in range(10)])
+    dist, anchor = bm.glint_chain_distance(v, e, np.zeros(0, dtype=int))
+    assert anchor[0] and anchor[10] and not anchor[1:10].any()
+    assert np.allclose(dist, [min(i, 10 - i) * 0.1 for i in range(11)])
+    # a sharp bend becomes an anchor, a tip too
+    v2 = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [2, 1, 0]], float)
+    dist, anchor = bm.glint_chain_distance(v2, np.array([[0, 1], [1, 2], [2, 3]]), np.array([3]))
+    assert anchor.all()

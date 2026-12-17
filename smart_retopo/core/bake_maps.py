@@ -127,6 +127,52 @@ def vertex_angle_deficit(verts, tris):
     return deficit
 
 
+def glint_chain_distance(verts, edges, tips, bend_deg=35.0):
+    """Distance along the highlight edges from every vertex to the nearest anchor.
+
+    Anchors are chain ends and junctions (not exactly two highlight edges), pointed
+    tips and sharp bends of a chain (direction change above ``bend_deg``). Vertices
+    not connected to an anchor get infinity."""
+    import heapq
+
+    verts = np.asarray(verts, dtype=np.float64)
+    n = len(verts)
+    real = edges[edges[:, 0] != edges[:, 1]]
+    nb = [[] for _ in range(n)]
+    for a, b in real.tolist():
+        ln = float(np.linalg.norm(verts[a] - verts[b]))
+        nb[a].append((b, ln))
+        nb[b].append((a, ln))
+    anchor = np.zeros(n, dtype=bool)
+    anchor[np.asarray(tips, dtype=np.int64)] = True
+    for v in range(n):
+        k = len(nb[v])
+        if k == 0:
+            continue
+        if k != 2:
+            anchor[v] = True
+            continue
+        d1 = verts[nb[v][0][0]] - verts[v]
+        d2 = verts[nb[v][1][0]] - verts[v]
+        c = float(d1 @ d2) / max(float(np.linalg.norm(d1) * np.linalg.norm(d2)), 1e-30)
+        if np.degrees(np.arccos(np.clip(-c, -1.0, 1.0))) > bend_deg:      # deviation from straight
+            anchor[v] = True
+    dist = np.full(n, np.inf)
+    heap = [(0.0, int(v)) for v in np.flatnonzero(anchor)]
+    for _d, v in heap:
+        dist[v] = 0.0
+    heapq.heapify(heap)
+    while heap:
+        d, v = heapq.heappop(heap)
+        if d > dist[v]:
+            continue
+        for w, ln in nb[v]:
+            if d + ln < dist[w]:
+                dist[w] = d + ln
+                heapq.heappush(heap, (d + ln, w))
+    return dist, anchor
+
+
 def highlight_edges(verts, tris, min_angle_deg=70.0, tip_deficit_deg=100.0, min_chain_length=0.0):
     """Edges and tips for the edge highlight mask (sharp accents only).
 
@@ -251,7 +297,8 @@ def corner_vertices(edges, strength, n_verts, min_edges=3, min_strength=0.15):
 
 
 def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, width: float,
-                        wear_threshold: float = 0.0, style: str = "SOFT", variation: float = 0.7):
+                        wear_threshold: float = 0.0, style: str = "SOFT", variation: float = 0.7,
+                        chain_dist=None, glint_length: float = 0.0):
     """Progress generator: curvature and edge-wear images from feature edges.
 
     ``uv_tris`` is (m, 3, 2) UVs per triangle (corner order = ``tris``),
@@ -345,7 +392,16 @@ def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, 
                 if worn is not None:
                     if noise is None:
                         noise = worn_noise(p3, width)
-                    np.maximum(wv_, worn_edge_profile(p3, d, s, width, variation, texel, keep, noise), out=wv_)
+                    prof = worn_edge_profile(p3, d, s, width, variation, texel, keep, noise)
+                    if chain_dist is not None and glint_length > 0:
+                        # highlight: the line only lives near ends, corners and tips of its chain
+                        # and fades out along the edge (distance along the chain)
+                        ab = pb - pa
+                        ln = float(np.sqrt(ab @ ab))
+                        tt = np.clip(((p3 - pa) @ ab) / max(ln * ln, 1e-30), 0.0, 1.0)
+                        along = np.minimum(chain_dist[E[k, 0]] + tt * ln, chain_dist[E[k, 1]] + (1.0 - tt) * ln)
+                        prof = prof * (1.0 - _smoothstep(0.35 * glint_length, glint_length, along))
+                    np.maximum(wv_, prof, out=wv_)
             else:
                 np.maximum(cc_, -s * fall, out=cc_)
         if worn is not None:
