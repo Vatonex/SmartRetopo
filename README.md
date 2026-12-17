@@ -267,7 +267,7 @@ doppelt so viel wie bei Länge 0 hier. 568 Kantenstücke, 39 Spitzen.*
   verkleinert anzeigen (Mipmaps).
 
 Die größte Wirkung haben aber **Texture Size 2048** und **UV Method
-„Component-aware Unwrap“**: Bei 1024 px ist eine Edge-Wear-Linie nur 2–5
+„Component-aware Unwrap“** – beides ist seit 0.16.0 der Standard: Bei 1024 px ist eine Edge-Wear-Linie nur 2–5
 Pixel breit (Highlight ≈ 1 Pixel) und wird zwangsläufig treppig. Bake-Zeit an
 der Flammenwächterin: 33 s (vorher) → 44 s (neue Standards, 1024 px) → 138 s
 (2048 px + Component-aware).
@@ -369,14 +369,16 @@ Edge Wear, 256 px); Edge Wear „Map Only“ 256 px mit 15°; dieselbe mit 35° 
 
 ## UV-Mapping und Signed Curvature (neu in 0.13.0)
 
-Beides sind **zusätzliche Optionen**. Die Standardwerte bleiben unverändert:
-*UV Method → Legacy xatlas* und *Curvature Mode → Legacy*.
+Beides kam als **zusätzliche Optionen**. Seit 0.16.0 ist *Component-aware
+Unwrap* (Preset *Large Components*) die Standard-UV-Methode und *Texture Size*
+2048 der Standard (vorher Legacy xatlas und 1024). *Curvature Mode* bleibt
+*Legacy*.
 
 **UV Method** (Panel *Baking*, nur mit *Recreate UVs* oder ohne vorhandene UVs):
 
 | Methode | Was sie macht |
 |---|---|
-| Legacy xatlas | wie bis 0.12 (Standard) |
+| Legacy xatlas | wie bis 0.12 (Standard bis 0.15) |
 | Optimized xatlas | xatlas-Inseln, danach werden kleine Inseln und schlecht platzierte Nähte zusammengelegt und mit Blenders *Minimum Stretch* neu abgewickelt |
 | Component-aware Unwrap | wie Optimized, zusätzlich liegen Nähte bevorzugt an Bauteilgrenzen (Segmente, nur als Vorgabe) und an schlecht sichtbaren Stellen; ringförmige Teile wie Arme bekommen eine Längsnaht auf der verdeckten Seite |
 
@@ -522,7 +524,7 @@ Silhouetten-IoU 0,956–0,988 statt 0,986–0,996. Die Laufzeit beträgt 23–28
 | **Segmente** (ohne KI): automatische Bauteile, Farbanzeige, Auswählen/Trennen/Zusammenführen/Neu/Schützen, Eigenschaften pro Segment, Mindestanzahl, fehlerausgleichendes Budget, keine Einschnürung an Grenzen, Bericht pro Segment | ✅ implementiert (0.7.0), siehe [Messwerte](docs/SEGMENTATION.md). Budget nur in Smart Reduction. Multi-View-Bildsegmentierung mit 2D→3D-Projektion ab 0.8.0 (Option, ohne messbaren Gewinn) |
 | **Guided Retopology**: Draw, Loop, Contour, Strip, Mirror, Bridge, Fill, Relax (auch Pinsel), Grab, Project, Pin, Erase, Resample, Local Retopology, Guide-Typen, Werkzeugleiste mit Icons, eigener Reiter | ✅ implementiert (0.9.0/0.10.0); Mausbedienung nur ohne Fenster getestet |
 | **Hybrid Retopology** und **Guide Constraints** in Smart Reduction / Rebuild (opt-in) | ✅ implementiert (0.10.0); Rebuild folgt Hard Constraints nur grob, Stylized nutzt keine Guides |
-| **UV-Mapping** (0.13): Optimized xatlas, Component-aware Unwrap, Presets, UV-Qualitätsmetriken im Bericht | ✅ implementiert, siehe [Messwerte](docs/UV_MAPPING.md). Nur im Hintergrundmodus getestet; Standard bleibt Legacy xatlas |
+| **UV-Mapping** (0.13): Optimized xatlas, Component-aware Unwrap, Presets, UV-Qualitätsmetriken im Bericht | ✅ implementiert, siehe [Messwerte](docs/UV_MAPPING.md). Nur im Hintergrundmodus getestet; seit 0.16 Standard (Component-aware, Large Components) |
 | **Signed Curvature** (0.13): Signed, Sharp, Broad, 16 Bit, Vorschau und Material-Vorschau | ✅ implementiert, siehe [Messwerte](docs/CURVATURE.md). Nur im Hintergrundmodus getestet; Standard bleibt Legacy |
 | **Live-Vorschau der Maps** (0.14): Map-Tabs, Vorschau pro Map ein/aus, automatische Aktualisierung, Map Only / On Base Color, Create UVs Now | ✅ implementiert. Bedienung und automatische Aktualisierung im Hintergrundmodus getestet; der Timer und das Panel nicht in der Blender-Oberfläche angesehen |
 | KI-Segmentierung (Phase 6) | ❌ nicht implementiert. Die Architektur ist vorbereitet (ein weiteres Signal in der Importance Map) |

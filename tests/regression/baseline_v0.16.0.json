@@ -11,19 +11,19 @@
     "faces": 1500,
     "geometry": "3a1285cb84fc61cc4855ba3f81543f5fde0a7e1a1eb26649",
     "importance": "f34e199de08b8c88",
-    "uv": "0826b0a7dcf50eb5",
+    "uv": "ba120d095d070423",
     "verts": 756
    },
    "pixels": {
-    "ao": "c71059017f09f67a",
-    "curvature": "d311174851714716",
-    "edge_highlight": "61e5a494416263f0",
-    "edge_wear": "7e4f7379486886bc"
+    "ao": "9f3a0de7ac17b7c0",
+    "curvature": "b480a500ff88bcce",
+    "edge_highlight": "c009adca817fbe8e",
+    "edge_wear": "e66fb9a0f51624b1"
    },
    "uv": {
-    "coverage": 0.5391911052398564,
-    "islands": 89,
-    "method": "XATLAS"
+    "coverage": 0.45662518537755853,
+    "islands": 13,
+    "method": "COMPONENT"
    }
   },
   "compare": {
@@ -344,19 +344,19 @@
     "faces": 600,
     "geometry": "86c9edf149890a5f4d3248344735115afb51bbcd2ff94da5",
     "importance": "6c38d717a4cd8dad",
-    "uv": "6c738351f663edc6",
+    "uv": "437b32725081bab0",
     "verts": 302
    },
    "pixels": {
-    "ao": "66030bf5d78ab60d",
-    "curvature": "4861395d0ec6db39",
-    "edge_highlight": "209688c960a1cef3",
-    "edge_wear": "213fea5cc9be1908"
+    "ao": "0f0525182fe86173",
+    "curvature": "38801b52d793fedb",
+    "edge_highlight": "9228a8ae8203d64b",
+    "edge_wear": "8bc56f317dafcf6d"
    },
    "uv": {
-    "coverage": 0.87748381514216,
-    "islands": 7,
-    "method": "XATLAS"
+    "coverage": 0.4161570447460952,
+    "islands": 3,
+    "method": "COMPONENT"
    }
   },
   "compare": {
@@ -651,10 +651,10 @@
   "bake_padding": 16,
   "bake_ray_distance": 2.0,
   "bake_resolution": [
-   "1",
-   "0",
    "2",
-   "4"
+   "0",
+   "4",
+   "8"
   ],
   "boundary_protection": 0.8,
   "curv_concave_strength": 1.0,
@@ -809,12 +809,15 @@
   "uv_max_distortion": 1.6,
   "uv_merge_small": true,
   "uv_method": [
-   "X",
-   "A",
-   "T",
-   "L",
-   "A",
-   "S"
+   "C",
+   "O",
+   "M",
+   "P",
+   "O",
+   "N",
+   "E",
+   "N",
+   "T"
   ],
   "uv_padding": 4,
   "uv_preset": [
@@ -864,19 +867,19 @@
     "faces": 5000,
     "geometry": "f9324d9a22fd89fca8675fa36ef268ef0cb8f44322db1d0b",
     "importance": "b7f44c3f0808c2e1",
-    "uv": "4b1b986b2fff6f87",
+    "uv": "350ee2b5fbb9d5b9",
     "verts": 2490
    },
    "pixels": {
-    "ao": "cf2a98dc4212d227",
-    "curvature": "e9a5c196a7921d4d",
-    "edge_highlight": "41f8fedbb99056d1",
-    "edge_wear": "5bce1a22b76d4a91"
+    "ao": "c40d78fb95ac00dd",
+    "curvature": "db25428666d601fe",
+    "edge_highlight": "4dea62d121dfeb8d",
+    "edge_wear": "d7d47c5087f8b064"
    },
    "uv": {
-    "coverage": 0.41326627859002407,
-    "islands": 319,
-    "method": "XATLAS"
+    "coverage": 0.3427524712342458,
+    "islands": 36,
+    "method": "COMPONENT"
    }
   },
   "compare": {

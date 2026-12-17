@@ -1,7 +1,9 @@
 # UV-Mapping: Optimized xatlas und Component-aware Unwrap (ab 0.13.0)
 
-Zwei zusätzliche UV-Methoden für *Bake Detail Maps*. Der Standard bleibt
-**Legacy xatlas** (unverändert seit 0.12). Gemessen mit Blender 5.3.1 im
+Zwei zusätzliche UV-Methoden für *Bake Detail Maps*. Seit 0.16.0 ist
+**Component-aware Unwrap** (Preset *Large Components*) der Standard, zusammen
+mit 2048 px Texturgröße; **Legacy xatlas** (unverändert seit 0.12) bleibt
+wählbar. Gemessen mit Blender 5.3.1 im
 Hintergrundmodus an den Ergebnissen der beiden Meshy-Figuren (je 5.000
 Dreiecke, Smart Reduction und Stylized Low Poly).
 

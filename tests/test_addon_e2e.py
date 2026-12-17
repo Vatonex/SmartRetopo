@@ -118,6 +118,8 @@ def test_full_workflow(addon, tmp_path):
     with pytest.raises(RuntimeError):
         bpy.ops.smart_retopo.bake()
     s.bake_output_dir = str(tmp_path / "bake")
+    assert s.bake_resolution == "2048" and s.uv_method == "COMPONENT"      # defaults since 0.16
+    s.uv_method = "XATLAS"                          # the legacy path is checked first
     s.bake_resolution = "256"
     s.ao_samples = 8
     engine = bpy.context.scene.render.engine
