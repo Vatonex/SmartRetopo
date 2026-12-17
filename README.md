@@ -238,7 +238,7 @@ Geometrie des Ergebnisses berechnet.
 | Highlight Min Length | 1,5 % | kürzere Kantenzüge fallen weg |
 | Highlight Opacity | 0,6 | höchster Wert der Maske (die hellste Stelle leuchtet mit 60 %) |
 | Highlight Variation | 0 | 0 = gleichmäßige Linien |
-| Glow Strength | 3 | Leuchtstärke im Look-Material (wird nicht gebacken) |
+| Glow Strength | 1 | Leuchtstärke im Look-Material (wird nicht gebacken) |
 
 Im Look-Material macht die Maske diese Stellen **glänzend** (Roughness 0,45 →
 0,08), färbt sie in einen fast weißen Ton der Palette und lässt sie
@@ -252,6 +252,15 @@ Compositor (Blender).
 Kante), 4 %, 2,5 %, 1,5 %. Leuchtender Anteil der Textur 9,7 ‰ → 6,7 → 5,4 →
 4,1 ‰; mit den ersten Standardwerten (0,15 %, ganze Kante) waren es etwa
 doppelt so viel wie bei Länge 0 hier. 568 Kantenstücke, 39 Spitzen.*
+
+**Stimmigere Kantenfarben (ab 0.16.0):** Edge Wear und Highlight bleiben in
+der Farbfamilie (hellere, aber deutlich gefärbte Varianten statt fast Weiß);
+Edge-Wear-Stärke 0,75, Highlight-Tönung 0,35, Glow 1. Vorher wirkten die Kanten
+fast weiß, und das Leuchten zog sie in der AgX-Darstellung weiter Richtung
+Weiß. Alle Werte bleiben im Shader-Editor änderbar.
+
+![Kantenfarben vorher/nachher](docs/images/tone_variants.jpg)
+*Hauptmann: Look von 0.15 (ohne Highlight), 0.16 mit den ersten Werten, 0.16 neu.*
 
 **Keine Punkte mehr (ab 0.16.0):** Die Edge Wear zeichnet an Knotenpunkten,
 an denen drei oder mehr Kanten zusammenlaufen, keine hellen Punkte mehr; sie
@@ -283,9 +292,9 @@ Material Preview*.
 | Base Color | Grundfarbe der Figur | – |
 | Convex Curvature `max(0, 2c − 1)` | subtile Betonung der Facetten (hellere Variante der Grundfarbe) | 0,35 |
 | Concave Curvature `max(0, 1 − 2c)` | dunkle geometrische Übergänge (dunkle Variante) | 0,75 |
-| Edge Wear | deutlich sichtbare, angeschlagene Kanten (helle, entsättigte Variante) | 0,9 |
+| Edge Wear | deutlich sichtbare, angeschlagene Kanten (hellere, aber klar gefärbte Variante) | 0,75 (bis 0.15: 0,9) |
 | AO (Multiplizieren) | Tiefenwirkung zwischen den Modellbestandteilen | 0,8 |
-| Edge Highlight (ab 0.16) | scharfe Kanten und Spitzen glänzen und leuchten | Tönung 0,6, Glow 3 |
+| Edge Highlight (ab 0.16) | scharfe Kanten und Spitzen glänzen und leuchten (helle, gefärbte Variante) | Tönung 0,35, Glow 1 |
 | Principled BSDF | Roughness 0,45; die Curvature ist nie mit *Normal* verbunden | – |
 
 **Farbpalette:** Jede Figur bekommt eine zufällige Palette aus **einer

@@ -687,7 +687,7 @@
   "head_priority": 0.5,
   "hide_original": true,
   "hl_edge_angle": 1.22173,
-  "hl_glow": 3.0,
+  "hl_glow": 1.0,
   "hl_length": 2.0,
   "hl_min_length": 1.5,
   "hl_opacity": 0.6,

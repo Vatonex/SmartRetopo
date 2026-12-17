@@ -213,7 +213,7 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     hl_opacity: _factor("Highlight Opacity", 0.6, "hl_opacity", update=_live("hl_opacity"))
     wear_corner_dots: BoolProperty(name="Corner Dots", description=tip("wear_corner_dots"), default=False,
                                    update=_live("wear_corner_dots"))
-    hl_glow: FloatProperty(name="Glow Strength", description=tip("hl_glow"), default=3.0, min=0.0, max=50.0,
+    hl_glow: FloatProperty(name="Glow Strength", description=tip("hl_glow"), default=1.0, min=0.0, max=50.0,
                            update=_live("hl_glow"))
     curvature_mode: EnumProperty(update=_live("curvature_mode"), 
         name="Curvature Mode", description=tip("curvature_mode"),

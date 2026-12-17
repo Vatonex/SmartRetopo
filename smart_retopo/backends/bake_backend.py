@@ -61,7 +61,7 @@ class BakeSettings:
     hl_min_chain: float = 0.015          # edge highlight: drop chains shorter than this, x diagonal
     hl_variation: float = 0.0            # edge highlight: 0 = clean, even lines
     hl_opacity: float = 0.6              # edge highlight: maximum value of the mask
-    hl_glow: float = 3.0                 # look material: emission strength of the highlights
+    hl_glow: float = 1.0                 # look material: emission strength of the highlights
     feature_size: float = 0.01           # HIGH: curvature radius, fraction of the diagonal
     curvature_contrast: float = 4.0      # HIGH
     wear_threshold: float = 0.3

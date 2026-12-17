@@ -26,7 +26,8 @@ import random
 
 LOOK_KEY = "sr_look_seed"
 NODE_PREFIX = "SR_Look_"
-STRENGTH = {"convex": 0.35, "concave": 0.75, "edge_wear": 0.9, "ao": 0.8, "highlight": 0.6, "glow": 3.0}
+# 0.16: edge wear 0.9 -> 0.75, highlight tint 0.6 -> 0.35, glow 3 -> 1 (white-looking accents before)
+STRENGTH = {"convex": 0.35, "concave": 0.75, "edge_wear": 0.75, "ao": 0.8, "highlight": 0.35, "glow": 1.0}
 
 
 def _lin(c):
@@ -44,13 +45,17 @@ def palette(seed):
     def hsv(dh, ss, vv):
         return _lin(colorsys.hsv_to_rgb((h + dh) % 1.0, min(max(ss, 0.0), 1.0), min(max(vv, 0.0), 1.0))) + (1.0,)
 
-    return {
+    pal = {
         "base": hsv(0.0, s, v),
         "convex": hsv(rng.uniform(-0.03, 0.03), s * 0.75, min(1.0, v * 1.45 + 0.05)),
         "concave": hsv(rng.uniform(-0.02, 0.02), min(1.0, s * 1.15 + 0.05), v * 0.28),
-        "edge_wear": hsv(rng.uniform(-0.04, 0.04), s * 0.35, min(1.0, 0.82 + 0.15 * rng.random())),
-        "highlight": hsv(rng.uniform(-0.02, 0.02), s * 0.18, 1.0),
+        # accents stay in the colour family: lighter but still clearly tinted (not near white)
+        "edge_wear": hsv(rng.uniform(-0.04, 0.04), s * 0.6, min(1.0, v * 1.45 + 0.1)),
+        "_skip": rng.random(),       # keeps the random sequence (hues) of older palettes
+        "highlight": hsv(rng.uniform(-0.02, 0.02), s * 0.5, min(1.0, v * 1.7 + 0.15)),
     }
+    del pal["_skip"]
+    return pal
 
 
 def new_seed():
