@@ -309,3 +309,24 @@ def test_glint_length_fades_highlights_away_from_corners():
     v2 = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [2, 1, 0]], float)
     dist, anchor = bm.glint_chain_distance(v2, np.array([[0, 1], [1, 2], [2, 3]]), np.array([3]))
     assert anchor.all()
+
+
+def test_supersampled_edges_match_plain_at_one_and_stay_in_range():
+    tm = _cube_tm()
+    e, s_ = bm.feature_edges(tm.verts, tm.tris, 15.0, 70.0)
+    uv = np.zeros((tm.n_tris, 3, 2))
+    k = int(np.ceil(np.sqrt(tm.n_tris)))
+    for f in range(tm.n_tris):
+        i, j = divmod(f, k)
+        uv[f] = (np.array([[0.05, 0.05], [0.95, 0.05], [0.05, 0.95]]) + [i, j]) / k
+    w = 0.02 * tm.bbox_diagonal()
+    kw = dict(style="WORN", variation=1.0, corner_dots=False)
+    plain = ma.run(bm.rasterize_edge_maps(tm.verts, tm.tris, uv, 128, e, s_, w, **kw))
+    one = ma.run(bm.rasterize_edge_maps_ss(tm.verts, tm.tris, uv, 128, e, s_, w, supersample=1, **kw))
+    assert all(np.array_equal(a, b) for a, b in zip(plain, one))          # 1 = unchanged behaviour
+    c2, w2, cov2 = ma.run(bm.rasterize_edge_maps_ss(tm.verts, tm.tris, uv, 128, e, s_, w, supersample=2,
+                                                    noise_texels=4.0, **kw))
+    assert w2.shape == (128, 128) and 0.0 <= w2.min() and w2.max() <= 1.0
+    assert np.array_equal(cov2, plain[2] | cov2) or cov2.sum() >= plain[2].sum() * 0.9
+    # anti-aliased lines have intermediate values along their borders
+    assert ((w2 > 0.05) & (w2 < 0.95)).sum() > ((plain[1] > 0.05) & (plain[1] < 0.95)).sum()

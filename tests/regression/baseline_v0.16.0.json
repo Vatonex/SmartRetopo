@@ -15,10 +15,10 @@
     "verts": 756
    },
    "pixels": {
-    "ao": "6c85f536adf9cb67",
-    "curvature": "66cd0c14b191c491",
-    "edge_highlight": "d3593bdc49f71767",
-    "edge_wear": "e158fcd60802f626"
+    "ao": "c71059017f09f67a",
+    "curvature": "d311174851714716",
+    "edge_highlight": "61e5a494416263f0",
+    "edge_wear": "7e4f7379486886bc"
    },
    "uv": {
     "coverage": 0.5391911052398564,
@@ -348,10 +348,10 @@
     "verts": 302
    },
    "pixels": {
-    "ao": "c5d317198f4323e9",
-    "curvature": "e7cbebcfbbf509dc",
-    "edge_highlight": "b8ef265f3b65d7f4",
-    "edge_wear": "8045cce51b2c1e82"
+    "ao": "66030bf5d78ab60d",
+    "curvature": "4861395d0ec6db39",
+    "edge_highlight": "209688c960a1cef3",
+    "edge_wear": "213fea5cc9be1908"
    },
    "uv": {
     "coverage": 0.87748381514216,
@@ -618,6 +618,7 @@
    "L",
    "T"
   ],
+  "bake_antialiasing": 2,
   "bake_ao": true,
   "bake_curvature": true,
   "bake_edge_highlight": true,
@@ -647,6 +648,7 @@
    "e",
    "/"
   ],
+  "bake_padding": 16,
   "bake_ray_distance": 2.0,
   "bake_resolution": [
    "1",
@@ -866,10 +868,10 @@
     "verts": 2490
    },
    "pixels": {
-    "ao": "15ad55c1c5f9d79a",
-    "curvature": "e591c33b1a00d961",
-    "edge_highlight": "5f6f52f72c33e81f",
-    "edge_wear": "4522028ca58a4496"
+    "ao": "cf2a98dc4212d227",
+    "curvature": "e9a5c196a7921d4d",
+    "edge_highlight": "41f8fedbb99056d1",
+    "edge_wear": "5bce1a22b76d4a91"
    },
    "uv": {
     "coverage": 0.41326627859002407,

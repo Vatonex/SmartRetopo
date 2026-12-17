@@ -192,6 +192,10 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
         name="Texture Size", description=tip("bake_resolution"),
         items=[("256", "256 x 256", ""), ("512", "512 x 512", ""), ("1024", "1024 x 1024", ""),
                ("2048", "2048 x 2048", "")], default="1024")
+    bake_antialiasing: IntProperty(name="Edge Anti-Aliasing", description=tip("bake_antialiasing"), default=2,
+                                   min=1, max=4, update=_live("bake_antialiasing"))
+    bake_padding: IntProperty(name="Padding", description=tip("bake_padding"), default=16, min=2, max=64,
+                              subtype="PIXEL", update=_live("bake_padding"))
     bake_ao: BoolProperty(name="Ambient Occlusion", description=tip("bake_ao"), default=True)
     bake_curvature: BoolProperty(name="Curvature Map", description=tip("bake_curvature"), default=True)
     bake_edge_wear: BoolProperty(name="Edge Wear Mask", description=tip("bake_edge_wear"), default=True)

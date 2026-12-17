@@ -253,6 +253,29 @@ Kante), 4 %, 2,5 %, 1,5 %. Leuchtender Anteil der Textur 9,7 ‰ → 6,7 → 5,4
 4,1 ‰; mit den ersten Standardwerten (0,15 %, ganze Kante) waren es etwa
 doppelt so viel wie bei Länge 0 hier. 568 Kantenstücke, 39 Spitzen.*
 
+**Sauberere Kanten (ab 0.16.0):** Zwei neue Einstellungen ganz oben im Panel
+*Baking*:
+
+* **Anti-Aliasing** (Standard 2): Edge Wear, Edge Highlight und die Legacy-
+  Curvature werden mit 2 × 2 Messpunkten pro Texel berechnet und gemittelt;
+  das Abnutzungsrauschen wird dabei nie feiner als 4 Texel. Glattere Linien
+  und Inselränder. 1 = wie bis 0.15 (schneller). Kosten: Edge Maps etwa
+  1,5-mal so lang (Flammenwächterin 1024 px: 7,7 → 11,2 s).
+* **Padding** (Standard 16 px, bisher 2 px bei 1024): Die Farben jeder UV-Insel
+  werden weiter in den leeren Bereich daneben fortgesetzt. So entstehen keine
+  dunklen oder ausgefransten Nähte, wenn Blender oder Unreal die Textur
+  verkleinert anzeigen (Mipmaps).
+
+Die größte Wirkung haben aber **Texture Size 2048** und **UV Method
+„Component-aware Unwrap“**: Bei 1024 px ist eine Edge-Wear-Linie nur 2–5
+Pixel breit (Highlight ≈ 1 Pixel) und wird zwangsläufig treppig. Bake-Zeit an
+der Flammenwächterin: 33 s (vorher) → 44 s (neue Standards, 1024 px) → 138 s
+(2048 px + Component-aware).
+
+![Kantenqualität](docs/images/edge_quality.jpg)
+*Flammenwächterin, Nahaufnahme: vorher (1024 px), neue Standards (1024 px),
+2048 px mit Component-aware UVs. Oben das Look-Material, unten die Edge Wear.*
+
 **Stimmigere Kantenfarben (ab 0.16.0):** Edge Wear und Highlight bleiben in
 der Farbfamilie (hellere, aber deutlich gefärbte Varianten statt fast Weiß);
 Edge-Wear-Stärke 0,75, Highlight-Tönung 0,35, Glow 1. Vorher wirkten die Kanten

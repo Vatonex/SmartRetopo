@@ -267,7 +267,7 @@ def setting_changed(context, key):
         if img is not None:
             show(obj, m, img, context.scene.smart_retopo)
         return
-    if key != "live_resolution" and key not in MAP_OF_SETTING.get(m, ()):
+    if key not in ("live_resolution", "bake_antialiasing", "bake_padding") and key not in MAP_OF_SETTING.get(m, ()):
         return
     _pending[obj.name] = time.monotonic()
     if not bpy.app.timers.is_registered(_timer):

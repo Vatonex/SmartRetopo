@@ -246,10 +246,15 @@ def value_noise3(p, spacing, ch=0):
     return out
 
 
-def worn_noise(p, width):
-    """The four noise channels of ``worn_edge_profile`` (they depend on the position only)."""
-    return (value_noise3(p, 4.0 * width, 0), value_noise3(p, 0.9 * width, 1),
-            value_noise3(p, 6.0 * width, 2), value_noise3(p, 3.0 * width, 3))
+def worn_noise(p, width, min_feature=0.0):
+    """The four noise channels of ``worn_edge_profile`` (they depend on the position only).
+
+    ``min_feature`` (world size, 0 = off) band-limits the noise: no channel varies on a
+    scale finer than this, so the chips cannot alias into striped "zipper" lines when a
+    texel is not much smaller than the line."""
+    m = float(min_feature)
+    return (value_noise3(p, max(4.0 * width, 2.0 * m), 0), value_noise3(p, max(0.9 * width, m), 1),
+            value_noise3(p, max(6.0 * width, 2.0 * m), 2), value_noise3(p, max(3.0 * width, 1.5 * m), 3))
 
 
 def worn_edge_profile(p, d, strength, width, variation, texel, keep=None, noise=None):
@@ -295,7 +300,8 @@ def corner_vertices(edges, strength, n_verts, min_edges=3, min_strength=0.15):
 
 def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, width: float,
                         wear_threshold: float = 0.0, style: str = "SOFT", variation: float = 0.7,
-                        chain_dist=None, glint_length: float = 0.0, corner_dots: bool = True):
+                        chain_dist=None, glint_length: float = 0.0, corner_dots: bool = True,
+                        noise_min_feature: float = 0.0):
     """Progress generator: curvature and edge-wear images from feature edges.
 
     ``uv_tris`` is (m, 3, 2) UVs per triangle (corner order = ``tris``),
@@ -389,7 +395,7 @@ def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, 
                 np.maximum(cv_, s * fall, out=cv_)
                 if worn is not None:
                     if noise is None:
-                        noise = worn_noise(p3, width)
+                        noise = worn_noise(p3, width, noise_min_feature)
                     prof = worn_edge_profile(p3, d, s, width, variation, texel, keep, noise)
                     if chain_dist is not None and glint_length > 0:
                         # highlight: the line only lives near ends, corners and tips of its chain
@@ -415,6 +421,55 @@ def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, 
     else:
         wear = _smoothstep(wear_threshold, 1.0, conv) if wear_threshold > 0 else conv
     return curvature, wear, covered
+
+
+def median_texel(verts, tris, uv_tris, resolution):
+    """World size of one texel (area-weighted median over the triangles)."""
+    v = np.asarray(verts, dtype=np.float64)
+    p = v[np.asarray(tris)]
+    a3 = 0.5 * np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
+    u1 = uv_tris[:, 1] - uv_tris[:, 0]
+    u2 = uv_tris[:, 2] - uv_tris[:, 0]
+    au = 0.5 * np.abs(u1[:, 0] * u2[:, 1] - u1[:, 1] * u2[:, 0]) * float(resolution) ** 2
+    ok = (au > 1e-12) & (a3 > 0)
+    if not ok.any():
+        return 0.0
+    t = np.sqrt(a3[ok] / au[ok])
+    o = np.argsort(t)
+    cw = np.cumsum(a3[ok][o])
+    return float(t[o][np.searchsorted(cw, 0.5 * cw[-1])])
+
+
+def rasterize_edge_maps_ss(verts, tris, uv_tris, resolution: int, edges, strength, width: float,
+                           supersample: int = 1, **kw):
+    """``rasterize_edge_maps`` with anti-aliasing: rendered at ``supersample`` times the
+    resolution and averaged down (only covered sub-texels count, so island borders do
+    not darken). ``supersample`` 1 is exactly the plain rasteriser."""
+    ss = max(1, int(supersample))
+    if kw.get("noise_texels", 0) and "noise_min_feature" not in kw:
+        kw["noise_min_feature"] = kw.pop("noise_texels") * median_texel(verts, tris, uv_tris, resolution)
+    kw.pop("noise_texels", None)
+    gen = rasterize_edge_maps(verts, tris, uv_tris, int(resolution) * ss, edges, strength, width, **kw)
+    try:
+        while True:
+            yield next(gen)
+    except StopIteration as stop:
+        curv, wear, cov = stop.value
+    if ss == 1:
+        return curv, wear, cov
+    res = int(resolution)
+
+    def down(img):
+        w = cov.reshape(res, ss, res, ss).sum((1, 3)).astype(np.float64)
+        v = (img * cov).reshape(res, ss, res, ss).sum((1, 3))
+        out = np.zeros((res, res))
+        ok = w > 0
+        out[ok] = v[ok] / w[ok]
+        return out, ok
+
+    c2, ok = down(curv)
+    w2, _ = down(wear)
+    return c2, w2, ok
 
 
 def dilate(image, covered, pixels: int):

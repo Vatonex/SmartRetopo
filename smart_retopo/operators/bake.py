@@ -60,7 +60,9 @@ def bake_settings(s, base_name, output_dir) -> bk.BakeSettings:
         hl_width=s.hl_width / 100.0, hl_length=s.hl_length / 100.0, hl_min_chain=s.hl_min_length / 100.0, hl_variation=s.hl_variation, hl_opacity=s.hl_opacity,
         edge_corner_dots=s.wear_corner_dots,
         hl_glow=s.hl_glow,
-        output_dir=output_dir, base_name=base_name, margin_px=max(2, res // 512))
+        output_dir=output_dir, base_name=base_name, margin_px=int(s.bake_padding),
+        edge_supersample=max(1, min(int(s.bake_antialiasing), 4096 // res)),
+        edge_noise_texels=4.0 if s.bake_antialiasing > 1 else 0.0)
 
 
 class SMARTRETOPO_OT_bake(common.JobOperatorMixin, bpy.types.Operator):

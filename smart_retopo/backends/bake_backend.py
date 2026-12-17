@@ -71,7 +71,9 @@ class BakeSettings:
     recreate_uvs: bool = False
     output_dir: str = ""
     base_name: str = "model"
-    margin_px: int = 4
+    margin_px: int = 4                   # dilation into empty texels (and Cycles bake margin)
+    edge_supersample: int = 1            # anti-aliasing of edge wear / highlight / legacy curvature (1 = off)
+    edge_noise_texels: float = 0.0       # worn noise not finer than this many texels (0 = off, until 0.16)
     preview: bool = False                # live preview: keep the material slots, no files, no UV quality
     warnings: list = field(default_factory=list)
 
@@ -689,9 +691,11 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         v = _verts(low.data)
 
         def raster(edges_, strength_, width_, style_, lo, hi):
-            gen = bm_.rasterize_edge_maps(v, tv, uvt, res, edges_, strength_, width_, wear_threshold=0.0,
-                                          style=style_, variation=s.edge_variation,
-                                          corner_dots=s.edge_corner_dots)
+            gen = bm_.rasterize_edge_maps_ss(v, tv, uvt, res, edges_, strength_, width_,
+                                             supersample=s.edge_supersample, wear_threshold=0.0,
+                                             noise_texels=s.edge_noise_texels,
+                                             style=style_, variation=s.edge_variation,
+                                             corner_dots=s.edge_corner_dots)
             try:
                 while True:
                     f = next(gen)
@@ -740,9 +744,11 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         chain_dist = None
         if s.hl_length > 0:
             chain_dist, _anchor = bm_.glint_chain_distance(vh, he, tips_)
-        gen = bm_.rasterize_edge_maps(vh, tvh, uvh, res, he, hs, s.hl_width * diag, wear_threshold=0.0,
-                                      style="WORN", variation=s.hl_variation, chain_dist=chain_dist,
-                                      glint_length=s.hl_length * diag, corner_dots=False)
+        gen = bm_.rasterize_edge_maps_ss(vh, tvh, uvh, res, he, hs, s.hl_width * diag,
+                                         supersample=s.edge_supersample, wear_threshold=0.0,
+                                         noise_texels=s.edge_noise_texels,
+                                         style="WORN", variation=s.hl_variation, chain_dist=chain_dist,
+                                         glint_length=s.hl_length * diag, corner_dots=False)
         try:
             while True:
                 f = next(gen)

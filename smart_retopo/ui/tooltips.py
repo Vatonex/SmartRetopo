@@ -85,6 +85,13 @@ TIPS = {
     "hl_min_length": "Drops connected chains of sharp edges shorter than this (percent of the model size)",
     "hl_variation": "0 = clean, even lines; higher values let thickness and opacity vary like edge wear",
     "hl_glow": "Emission strength of the highlights in the look material (preview in Blender; not baked)",
+    "bake_antialiasing": ("Samples per texel side for edge wear, edge highlight and the legacy curvature "
+                          "(2 = 4 samples per texel): smooth, clean lines and island borders, and the wear noise is kept "
+                          "coarser than 4 texels so lines do not turn into striped zippers. 1 = one sample, no "
+                          "limit (until 0.16, faster). Capped so that the internal size stays at most 4096 px"),
+    "bake_padding": ("How far the colours of every UV island are extended into the empty texels around it "
+                     "(pixels at the bake resolution). A wide padding stops dark or ragged seams when Blender "
+                     "or Unreal shows the texture smaller (mipmaps). Until 0.16: 2 px at 1024, 4 px at 2048"),
     "bake_map_tab": "Which map's settings are shown below",
     "tab_ao": "Ambient occlusion settings",
     "tab_curvature": "Curvature map settings",
