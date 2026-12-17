@@ -106,6 +106,8 @@ def test_bake_restores_scene_and_keeps_original(tmp_path):
     for name in bk.MAP_NAMES:
         assert os.path.getsize(rep["files"][name]) > 100
     assert "normal" not in rep["files"]        # the normal map was removed in 0.12
+    hl = np.array(bpy.data.images["t_edge_highlight"].pixels[:]).reshape(-1, 4)[:, 0]
+    assert 0.0 < hl.max() <= 0.6 + 1e-3        # highlight capped at 60 % opacity
     assert rep["feature_edges_convex"] == 12
     assert 0.0 < rep["mean"]["edge_wear"][0] < 0.5
     assert rep["uv"]["created"]
@@ -182,6 +184,23 @@ def test_worn_corners_are_highlighted():
     v = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0.0]])
     e2, s2 = bm.feature_edges(v, np.array([[0, 1, 2], [0, 2, 3]]), 15.0, 70.0)
     assert (bm.corner_vertices(e2, s2, 4) == 0).all()
+
+
+def test_corner_dots_are_optional_and_off_adds_nothing():
+    tm = _cube_tm()
+    # weak edges (90 degrees of a 170 degree ramp): thinner, fainter lines, so a dot would show
+    e, s_ = bm.feature_edges(tm.verts, tm.tris, 15.0, 170.0)
+    uv = np.zeros((tm.n_tris, 3, 2))
+    k = int(np.ceil(np.sqrt(tm.n_tris)))
+    for f in range(tm.n_tris):
+        i, j = divmod(f, k)
+        uv[f] = (np.array([[0.05, 0.05], [0.95, 0.05], [0.05, 0.95]]) + [i, j]) / k
+    w = 0.02 * tm.bbox_diagonal()
+    _c, on, _ = ma.run(bm.rasterize_edge_maps(tm.verts, tm.tris, uv, 256, e, s_, w, style="WORN",
+                                              variation=0.0, corner_dots=True))
+    _c, off, _ = ma.run(bm.rasterize_edge_maps(tm.verts, tm.tris, uv, 256, e, s_, w, style="WORN",
+                                               variation=0.0, corner_dots=False))
+    assert np.all(off <= on + 1e-12) and on.sum() > off.sum()     # the dots only ever added light
 
 
 def test_masked_blur_stays_inside_islands():
@@ -265,9 +284,9 @@ def _box_tris():
 def test_edge_highlight_keeps_only_sharp_edges_and_tips():
     v, t = _box_tris()
     e, st, tips = bm.highlight_edges(v, t, 70.0, 100.0)
-    assert tips == 0 and len(e) == 12 and np.all(st == 1.0)       # 12 cube edges (90 degrees)
+    assert len(tips) == 0 and len(e) == 12 and np.all(st == 1.0)  # 12 cube edges (90 degrees)
     e, st, tips = bm.highlight_edges(v, t, 95.0, 80.0)           # no edge that sharp; corners: 90 deficit
-    assert tips == 8 and len(e) == 8 and np.all(e[:, 0] == e[:, 1])
+    assert len(tips) == 8 and len(e) == 0                          # tips are anchors, no dots
     d = bm.vertex_angle_deficit(v, t)
     assert np.allclose(d, 90.0)
     # a thin spike: four long sides meeting in a point
@@ -276,7 +295,7 @@ def test_edge_highlight_keeps_only_sharp_edges_and_tips():
     d = bm.vertex_angle_deficit(sv, stri)
     assert d[4] > 250 and d[:4].max() < d[4]
     e, st, tips = bm.highlight_edges(sv, stri, 170.0, 200.0)
-    assert tips == 1 and list(e[-1]) == [4, 4]
+    assert list(tips) == [4] and not np.any(e[:, 0] == e[:, 1]) if len(e) else list(tips) == [4]
 
 
 def test_glint_length_fades_highlights_away_from_corners():

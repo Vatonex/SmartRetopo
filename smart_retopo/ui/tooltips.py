@@ -75,8 +75,10 @@ TIPS = {
                             "drive Emissive and Roughness with it"),
     "tab_highlight": "Edge highlight mask settings (sharp edges and tips that glow)",
     "hl_edge_angle": "Only convex edges at least this sharp get a highlight line (full strength 20 degrees above)",
-    "hl_tip_angle": ("Pointed tips get a small bright dot: angle deficit at the vertex (360 degrees minus the sum "
-                     "of its corner angles; a cube corner has 90, thin spikes 150 and more)"),
+    "hl_tip_angle": ("Pointed tips are where glints start (no dots are drawn): angle deficit at the vertex "
+                     "(360 degrees minus the sum of its corner angles; a cube corner has 90, thin spikes 150 and more)"),
+    "hl_opacity": "Maximum value of the highlight mask (0.6 = the brightest highlight is 60 %)",
+    "wear_corner_dots": "Bright dots where three or more edges meet (the look until 0.16); off = clean lines only",
     "hl_width": "Half width of the highlight lines in percent of the model size (thinner than edge wear)",
     "hl_length": ("Glint length: the highlight only shines near the ends, corners and tips of a sharp edge chain "
                   "and fades out along the edge after this distance (percent of the model size); 0 = whole edge"),

@@ -281,6 +281,7 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
                 sub.prop(s, "wear_width")
                 if s.wear_style == "WORN":
                     sub.prop(s, "wear_variation")
+                    sub.prop(s, "wear_corner_dots")
             else:
                 sub.prop(s, "bake_ray_distance")
         elif tab == "HIGHLIGHT":
@@ -292,6 +293,7 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
             sub.prop(s, "hl_length")
             sub.prop(s, "hl_min_length")
             sub.prop(s, "hl_variation")
+            sub.prop(s, "hl_opacity")
             sub.prop(s, "hl_glow")
         else:
             box.prop(s, "uv_method")

@@ -226,16 +226,17 @@ ESC wirkt zwischen zwei Maps. Details: [docs/BAKING.md](docs/BAKING.md).
 
 Eine zweite, feinere Kantenmaske (`<Name>_edge_highlight.png`, Tab
 **Highlight**): nur sehr scharfe Außenkanten und spitze Zacken, als dünne,
-klare Linien, Spitzen mit einem kleinen hellen Punkt. Sie wird immer aus der
+klare Linien ohne Punkte, höchstens 60 % hell. Sie wird immer aus der
 Geometrie des Ergebnisses berechnet.
 
 | Einstellung | Standard | Wirkung |
 |---|---|---|
 | Highlight Edge Angle | 70° | nur konvexe Kanten ab diesem Winkel (volle Stärke 20° darüber) |
-| Tip Sharpness | 100° | Spitzen ab diesem Winkeldefizit (360° minus Summe der Eckwinkel; Würfelecke 90°, dünne Zacke 150° und mehr) |
+| Tip Sharpness | 100° | Spitzen ab diesem Winkeldefizit (360° minus Summe der Eckwinkel; Würfelecke 90°, dünne Zacke 150° und mehr); dort beginnen Glanzlinien, es werden keine Punkte gezeichnet |
 | Highlight Width | 0,08 % | halbe Linienbreite (Edge Wear: 0,4 %) |
 | Highlight Length | 2 % | Glanzlänge: das Licht sitzt nur an Enden, Ecken und Spitzen eines Kantenzugs und läuft entlang der Kante aus; 0 = ganze Kante |
 | Highlight Min Length | 1,5 % | kürzere Kantenzüge fallen weg |
+| Highlight Opacity | 0,6 | höchster Wert der Maske (die hellste Stelle leuchtet mit 60 %) |
 | Highlight Variation | 0 | 0 = gleichmäßige Linien |
 | Glow Strength | 3 | Leuchtstärke im Look-Material (wird nicht gebacken) |
 
@@ -251,6 +252,13 @@ Compositor (Blender).
 Kante), 4 %, 2,5 %, 1,5 %. Leuchtender Anteil der Textur 9,7 ‰ → 6,7 → 5,4 →
 4,1 ‰; mit den ersten Standardwerten (0,15 %, ganze Kante) waren es etwa
 doppelt so viel wie bei Länge 0 hier. 568 Kantenstücke, 39 Spitzen.*
+
+**Keine Punkte mehr (ab 0.16.0):** Die Edge Wear zeichnet an Knotenpunkten,
+an denen drei oder mehr Kanten zusammenlaufen, keine hellen Punkte mehr; sie
+wirkten vor allem an schwachen Kanten wie Punkte am Kantenende. Der Stil bis
+0.15 ist mit *Corner Dots* (Tab Edge Wear) weiter wählbar.
+
+![Punkte vorher/nachher](docs/images/dots_before_after.jpg)
 
 **Übersicht aller Ebenen** (Hauptmann, Standardeinstellungen, 2048 px): oben die
 einzelnen Maps und der Gesamt-Look aus der Nähe, unten der schrittweise Aufbau

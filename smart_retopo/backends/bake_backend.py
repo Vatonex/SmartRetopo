@@ -53,12 +53,14 @@ class BakeSettings:
     edge_style: str = "WORN"             # LOW: WORN = crisp worn lines (default since 0.11), SOFT = smooth band
     edge_variation: float = 1.0          # LOW, WORN: how much thickness, opacity and gaps vary (0.11: 0.7)
     edge_min_chain: float = 0.03         # LOW: drop wear chains shorter than this, fraction of the diagonal
+    edge_corner_dots: bool = False       # LOW, WORN: bright dots where edges meet (default until 0.16)
     hl_angle_deg: float = 70.0           # edge highlight: only convex edges from this angle
     hl_tip_deficit_deg: float = 100.0    # edge highlight: pointed tips (angle deficit) get a dot
     hl_width: float = 0.0008             # edge highlight: line half width, fraction of the diagonal (0.16.0: 0.0015)
     hl_length: float = 0.02              # edge highlight: glint length from ends / corners / tips, x diagonal; 0 = whole edge
     hl_min_chain: float = 0.015          # edge highlight: drop chains shorter than this, x diagonal
     hl_variation: float = 0.0            # edge highlight: 0 = clean, even lines
+    hl_opacity: float = 0.6              # edge highlight: maximum value of the mask
     hl_glow: float = 3.0                 # look material: emission strength of the highlights
     feature_size: float = 0.01           # HIGH: curvature radius, fraction of the diagonal
     curvature_contrast: float = 4.0      # HIGH
@@ -688,7 +690,8 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
 
         def raster(edges_, strength_, width_, style_, lo, hi):
             gen = bm_.rasterize_edge_maps(v, tv, uvt, res, edges_, strength_, width_, wear_threshold=0.0,
-                                          style=style_, variation=s.edge_variation)
+                                          style=style_, variation=s.edge_variation,
+                                          corner_dots=s.edge_corner_dots)
             try:
                 while True:
                     f = next(gen)
@@ -732,23 +735,24 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         t = time.perf_counter()
         tvh, uvh, _ = _uv_triangles(low.data)
         vh = _verts(low.data)
-        he, hs, n_tips = bm_.highlight_edges(vh, tvh, s.hl_angle_deg, s.hl_tip_deficit_deg, s.hl_min_chain * diag)
+        he, hs, tips_ = bm_.highlight_edges(vh, tvh, s.hl_angle_deg, s.hl_tip_deficit_deg, s.hl_min_chain * diag)
+        n_tips = int(len(tips_))
         chain_dist = None
         if s.hl_length > 0:
-            tips_ = he[he[:, 0] == he[:, 1], 0]
             chain_dist, _anchor = bm_.glint_chain_distance(vh, he, tips_)
         gen = bm_.rasterize_edge_maps(vh, tvh, uvh, res, he, hs, s.hl_width * diag, wear_threshold=0.0,
                                       style="WORN", variation=s.hl_variation, chain_dist=chain_dist,
-                                      glint_length=s.hl_length * diag)
+                                      glint_length=s.hl_length * diag, corner_dots=False)
         try:
             while True:
                 f = next(gen)
                 yield 0.9 + 0.02 * f, "Edge highlight"
         except StopIteration as stop:
             _c, himg, hcov = stop.value
+        himg = np.minimum(himg, 1.0) * float(s.hl_opacity)      # maximum opacity of the highlights
         himg, _ = bm_.dilate(himg, hcov, s.margin_px)
         _set_pixels(images["edge_highlight"], gray=himg)
-        report["highlight_edges"] = int(len(he) - n_tips)
+        report["highlight_edges"] = int(len(he))
         report["highlight_tips"] = n_tips
         report["seconds"]["edge_highlight"] = time.perf_counter() - t
 

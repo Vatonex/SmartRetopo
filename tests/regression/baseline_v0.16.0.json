@@ -17,8 +17,8 @@
    "pixels": {
     "ao": "6c85f536adf9cb67",
     "curvature": "66cd0c14b191c491",
-    "edge_highlight": "b1087ce4ee4d3640",
-    "edge_wear": "53340c5d900b9d25"
+    "edge_highlight": "d3593bdc49f71767",
+    "edge_wear": "e158fcd60802f626"
    },
    "uv": {
     "coverage": 0.5391911052398564,
@@ -350,8 +350,8 @@
    "pixels": {
     "ao": "c5d317198f4323e9",
     "curvature": "e7cbebcfbbf509dc",
-    "edge_highlight": "2b4540d09233b69f",
-    "edge_wear": "5b11806d4856c756"
+    "edge_highlight": "b8ef265f3b65d7f4",
+    "edge_wear": "8045cce51b2c1e82"
    },
    "uv": {
     "coverage": 0.87748381514216,
@@ -690,6 +690,7 @@
   "hl_glow": 3.0,
   "hl_length": 2.0,
   "hl_min_length": 1.5,
+  "hl_opacity": 0.6,
   "hl_tip_angle": 1.745329,
   "hl_variation": 0.0,
   "hl_width": 0.08,
@@ -837,6 +838,7 @@
   "uv_segment_seams": true,
   "uv_uniform_texel": true,
   "validation_resolution": 160,
+  "wear_corner_dots": false,
   "wear_edge_angle": 0.2618,
   "wear_min_length": 3.0,
   "wear_style": [
@@ -866,8 +868,8 @@
    "pixels": {
     "ao": "15ad55c1c5f9d79a",
     "curvature": "e591c33b1a00d961",
-    "edge_highlight": "f03883cc889fbf37",
-    "edge_wear": "36ea4bdfcf9c0e1b"
+    "edge_highlight": "5f6f52f72c33e81f",
+    "edge_wear": "4522028ca58a4496"
    },
    "uv": {
     "coverage": 0.41326627859002407,

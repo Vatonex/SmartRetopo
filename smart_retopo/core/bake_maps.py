@@ -177,18 +177,15 @@ def highlight_edges(verts, tris, min_angle_deg=70.0, tip_deficit_deg=100.0, min_
     """Edges and tips for the edge highlight mask (sharp accents only).
 
     Convex edges from ``min_angle_deg`` (full strength 20 degrees above), short chains
-    dropped, plus every pointed tip (angle deficit >= ``tip_deficit_deg``) as a
-    zero-length edge, which the rasteriser draws as a small dot. Returns
-    (edges (k, 2), strength (k,), number of tips)."""
+    dropped. Pointed tips (angle deficit >= ``tip_deficit_deg``) are returned separately:
+    they are no dots in the mask, but anchors where glints start. Returns
+    (edges (k, 2), strength (k,), tip vertex ids)."""
     e, st = feature_edges(verts, tris, min_angle_deg, min_angle_deg + 20.0, min_chain_length=min_chain_length)
     keep = st > 0
     e, st = e[keep], st[keep]
     deficit = vertex_angle_deficit(verts, tris)
     tips = np.flatnonzero(deficit >= tip_deficit_deg)
-    if len(tips):
-        e = np.concatenate([e, np.stack([tips, tips], 1)])
-        st = np.concatenate([st, np.ones(len(tips))])
-    return e.astype(np.int64), st, int(len(tips))
+    return e.astype(np.int64), st, tips
 
 
 def _long_chains(verts, edges, strength, min_length):
@@ -298,7 +295,7 @@ def corner_vertices(edges, strength, n_verts, min_edges=3, min_strength=0.15):
 
 def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, width: float,
                         wear_threshold: float = 0.0, style: str = "SOFT", variation: float = 0.7,
-                        chain_dist=None, glint_length: float = 0.0):
+                        chain_dist=None, glint_length: float = 0.0, corner_dots: bool = True):
     """Progress generator: curvature and edge-wear images from feature edges.
 
     ``uv_tris`` is (m, 3, 2) UVs per triangle (corner order = ``tris``),
@@ -380,7 +377,8 @@ def rasterize_edge_maps(verts, tris, uv_tris, resolution: int, edges, strength, 
                 # the lines meet in a crisp, slightly brighter junction (about one line width),
                 # and do not wear off right next to the corner
                 spot = np.clip((r - dc) / max(texel, 1e-12) + 0.5, 0.0, 1.0) * (0.6 + 0.4 * corners[vi])
-                np.maximum(wv_, spot, out=wv_)
+                if corner_dots:                      # bright junction dots (0.11 - 0.16)
+                    np.maximum(wv_, spot, out=wv_)
                 np.maximum(keep, 1.0 - _smoothstep(2.0 * r, 6.0 * r, dc), out=keep)
         for k in cand:
             pa, pb = verts[E[k, 0]], verts[E[k, 1]]

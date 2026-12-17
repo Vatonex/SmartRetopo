@@ -57,7 +57,8 @@ def bake_settings(s, base_name, output_dir) -> bk.BakeSettings:
         uv_unwrap=uv_unwrap_settings(s, res),
         curvature_mode=s.curvature_mode, curvature=curvature_settings(s),
         hl_angle_deg=float(s.hl_edge_angle) * 57.29577951308232, hl_tip_deficit_deg=float(s.hl_tip_angle) * 57.29577951308232,
-        hl_width=s.hl_width / 100.0, hl_length=s.hl_length / 100.0, hl_min_chain=s.hl_min_length / 100.0, hl_variation=s.hl_variation,
+        hl_width=s.hl_width / 100.0, hl_length=s.hl_length / 100.0, hl_min_chain=s.hl_min_length / 100.0, hl_variation=s.hl_variation, hl_opacity=s.hl_opacity,
+        edge_corner_dots=s.wear_corner_dots,
         hl_glow=s.hl_glow,
         output_dir=output_dir, base_name=base_name, margin_px=max(2, res // 512))
 
