@@ -268,6 +268,9 @@ erzeugte Bake-Material.
 
 ![Ebenen-Übersicht](docs/images/hauptmann_layers.jpg)
 
+![Ebenen-Übersicht Luchsspäher](docs/images/luchs_layers.jpg)
+*Dasselbe für den Luchsspäher (531 Highlight-Kantenstücke, 71 Spitzen).*
+
 ## Look-Material mit allen Maps (neu in 0.15.0)
 
 Nach *Bake Detail Maps* zeigt das Bake-Material `SR_Bake_<Name>` die ganze
