@@ -44,7 +44,8 @@ def curvature_settings(s):
 
 def bake_settings(s, base_name, output_dir) -> bk.BakeSettings:
     maps = tuple(m for m, on in (("ao", s.bake_ao), ("curvature", s.bake_curvature),
-                                 ("edge_wear", s.bake_edge_wear)) if on)
+                                 ("edge_wear", s.bake_edge_wear),
+                                 ("edge_highlight", s.bake_edge_highlight)) if on)
     res = int(s.bake_resolution)
     return bk.BakeSettings(
         resolution=res, maps=maps,
@@ -55,6 +56,9 @@ def bake_settings(s, base_name, output_dir) -> bk.BakeSettings:
         edge_style=s.wear_style, edge_variation=s.wear_variation, uv_method=s.uv_method, recreate_uvs=s.recreate_uvs, uv_segment_seams=s.uv_segment_seams,
         uv_unwrap=uv_unwrap_settings(s, res),
         curvature_mode=s.curvature_mode, curvature=curvature_settings(s),
+        hl_angle_deg=float(s.hl_edge_angle) * 57.29577951308232, hl_tip_deficit_deg=float(s.hl_tip_angle) * 57.29577951308232,
+        hl_width=s.hl_width / 100.0, hl_min_chain=s.hl_min_length / 100.0, hl_variation=s.hl_variation,
+        hl_glow=s.hl_glow,
         output_dir=output_dir, base_name=base_name, margin_px=max(2, res // 512))
 
 
@@ -135,7 +139,7 @@ class SMARTRETOPO_OT_bake_preview(bpy.types.Operator):
         return {"FINISHED"}
 
 
-_TAB_MAP = {"AO": "ao", "CURVATURE": "curvature", "EDGE_WEAR": "edge_wear"}
+_TAB_MAP = {"AO": "ao", "CURVATURE": "curvature", "EDGE_WEAR": "edge_wear", "HIGHLIGHT": "edge_highlight"}
 
 
 class SMARTRETOPO_OT_live_preview(bpy.types.Operator):
@@ -146,7 +150,7 @@ class SMARTRETOPO_OT_live_preview(bpy.types.Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     map: bpy.props.EnumProperty(items=[("AO", "AO", ""), ("CURVATURE", "Curvature", ""),
-                                       ("EDGE_WEAR", "Edge Wear", "")])
+                                       ("EDGE_WEAR", "Edge Wear", ""), ("HIGHLIGHT", "Highlight", "")])
 
     @classmethod
     def poll(cls, context):

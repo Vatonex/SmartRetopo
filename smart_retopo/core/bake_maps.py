@@ -99,6 +99,52 @@ def feature_edges(verts, tris, min_angle_deg: float = 30.0, full_angle_deg: floa
     return e_out, s_out
 
 
+def vertex_angle_deficit(verts, tris):
+    """360 degrees minus the sum of the triangle corner angles at every vertex (degrees).
+
+    Large positive values are pointed, convex tips (a cube corner has 90, a thin spike
+    150 and more); flat and saddle vertices are near zero or negative. Vertices on open
+    borders get 0 (no reliable value)."""
+    verts = np.asarray(verts, dtype=np.float64)
+    tris = np.asarray(tris, dtype=np.int64)
+    p = verts[tris]
+    total = np.zeros(len(verts))
+    for c in range(3):
+        a = p[:, (c + 1) % 3] - p[:, c]
+        b = p[:, (c + 2) % 3] - p[:, c]
+        den = np.maximum(np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1), 1e-30)
+        np.add.at(total, tris[:, c], np.degrees(np.arccos(np.clip((a * b).sum(1) / den, -1.0, 1.0))))
+    deficit = 360.0 - total
+    mesh = TriMesh(verts, tris)
+    edges, _ = mesh.edges()
+    count, _f0, _f1 = mesh.edge_faces()
+    border = np.zeros(len(verts), dtype=bool)
+    border[edges[count != 2].ravel()] = True
+    deficit[border] = 0.0
+    used = np.zeros(len(verts), dtype=bool)
+    used[tris.ravel()] = True
+    deficit[~used] = 0.0
+    return deficit
+
+
+def highlight_edges(verts, tris, min_angle_deg=70.0, tip_deficit_deg=100.0, min_chain_length=0.0):
+    """Edges and tips for the edge highlight mask (sharp accents only).
+
+    Convex edges from ``min_angle_deg`` (full strength 20 degrees above), short chains
+    dropped, plus every pointed tip (angle deficit >= ``tip_deficit_deg``) as a
+    zero-length edge, which the rasteriser draws as a small dot. Returns
+    (edges (k, 2), strength (k,), number of tips)."""
+    e, st = feature_edges(verts, tris, min_angle_deg, min_angle_deg + 20.0, min_chain_length=min_chain_length)
+    keep = st > 0
+    e, st = e[keep], st[keep]
+    deficit = vertex_angle_deficit(verts, tris)
+    tips = np.flatnonzero(deficit >= tip_deficit_deg)
+    if len(tips):
+        e = np.concatenate([e, np.stack([tips, tips], 1)])
+        st = np.concatenate([st, np.ones(len(tips))])
+    return e.astype(np.int64), st, int(len(tips))
+
+
 def _long_chains(verts, edges, strength, min_length):
     """Mask of edges in connected same-sign chains of total length >= min_length."""
     n = len(verts)

@@ -8,7 +8,9 @@ Node chain (every step is a labelled node, values can be changed in the editor):
     -> Concave Curvature  dark tint of the base      dark geometric transitions
     -> Edge Wear          light, desaturated tint    clearly visible chipped edges
     -> x AO (factor)                                 depth between the parts
-    -> Principled BSDF (roughness 0.45)
+    -> Edge Highlight     near-white tint of the hue     sharp edges and tips: glossy
+                          (roughness 0.08) and glowing (emission, Glow Strength)
+    -> Principled BSDF (roughness 0.45 elsewhere)
 
 Curvature is split as in Unreal: Convex = max(0, 2c - 1), Concave = max(0, 1 - 2c)
 (Map Range nodes, clamped). The curvature map is never connected to Normal.
@@ -24,7 +26,7 @@ import random
 
 LOOK_KEY = "sr_look_seed"
 NODE_PREFIX = "SR_Look_"
-STRENGTH = {"convex": 0.35, "concave": 0.75, "edge_wear": 0.9, "ao": 0.8}
+STRENGTH = {"convex": 0.35, "concave": 0.75, "edge_wear": 0.9, "ao": 0.8, "highlight": 0.6, "glow": 3.0}
 
 
 def _lin(c):
@@ -47,6 +49,7 @@ def palette(seed):
         "convex": hsv(rng.uniform(-0.03, 0.03), s * 0.75, min(1.0, v * 1.45 + 0.05)),
         "concave": hsv(rng.uniform(-0.02, 0.02), min(1.0, s * 1.15 + 0.05), v * 0.28),
         "edge_wear": hsv(rng.uniform(-0.04, 0.04), s * 0.35, min(1.0, 0.82 + 0.15 * rng.random())),
+        "highlight": hsv(rng.uniform(-0.02, 0.02), s * 0.18, 1.0),
     }
 
 
@@ -54,7 +57,7 @@ def new_seed():
     return random.randrange(1, 2 ** 31 - 1)
 
 
-def wire(nt, bsdf, images, seed, x0=-900):
+def wire(nt, bsdf, images, seed, x0=-900, glow=None):
     """Build the look in node tree ``nt`` feeding ``bsdf``.
 
     ``images``: {map name: existing image texture node or bpy image}; maps that are
@@ -83,9 +86,9 @@ def wire(nt, bsdf, images, seed, x0=-900):
         n.outputs[0].default_value = pal[key]
         return n.outputs[0]
 
-    def value(key, label, y):
+    def value(key, label, y, v=None):
         n = node("ShaderNodeValue", "str_" + key, label, (x0 + 300, y))
-        n.outputs[0].default_value = STRENGTH[key]
+        n.outputs[0].default_value = STRENGTH[key] if v is None else float(v)
         return n.outputs[0]
 
     def mul(a, b, name, loc):
@@ -138,13 +141,35 @@ def wire(nt, bsdf, images, seed, x0=-900):
         a = tex("ao", -400)
         col = mix(col, a, value("ao", "AO Strength", -1350), "MULTIPLY", "mix_ao", "AO: depth between parts",
                   (x + 800, -50))
-    nt.links.new(col, bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.45
+    if "edge_highlight" in images:
+        h = tex("edge_highlight", -700)
+        hcol = rgb("highlight", "Highlight Color (glowing edges)", -1550)
+        col = mix(col, hcol, mul(h, value("highlight", "Highlight Tint", -1750), "hl_f", (x, -450)),
+                  "MIX", "mix_highlight", "Edge Highlight: sharp edges and tips", (x + 1000, -150))
+        rough = node("ShaderNodeMapRange", "hl_rough", "Highlight: glossy (roughness 0.45 -> 0.08)", (x + 1000, -450))
+        rough.clamp = True
+        rough.inputs["To Min"].default_value = 0.45
+        rough.inputs["To Max"].default_value = 0.08
+        nt.links.new(h, rough.inputs["Value"])
+        nt.links.new(rough.outputs["Result"], bsdf.inputs["Roughness"])
+        nt.links.new(hcol, bsdf.inputs["Emission Color"])
+        nt.links.new(mul(h, value("glow", "Glow Strength", -1950, glow), "hl_glow", (x + 1000, -650)),
+                     bsdf.inputs["Emission Strength"])
+    nt.links.new(col, bsdf.inputs["Base Color"])
     bsdf.location = (x + 1100, 0)
     for n in nt.nodes:
         if n.type == "OUTPUT_MATERIAL":
             n.location = (x + 1500, 0)
     return pal
+
+
+def set_glow(nt, glow):
+    n = nt.nodes.get(NODE_PREFIX + "str_glow")
+    if n is None:
+        return False
+    n.outputs[0].default_value = float(glow)
+    return True
 
 
 def set_palette(nt, seed):

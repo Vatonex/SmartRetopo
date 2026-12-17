@@ -29,7 +29,7 @@ from ..core import uv_charts as uc
 from ..core.mesh_data import TriMesh
 from . import blender_backend as bb
 
-MAP_NAMES = ("ao", "curvature", "edge_wear")   # the normal map was removed in 0.12
+MAP_NAMES = ("ao", "curvature", "edge_wear", "edge_highlight")   # normal map removed in 0.12
 UV_NAME = "SR_UV"
 CURV_ATTRIBUTE = "SR_BakeCurvature"
 BAKE_MATERIAL_PREFIX = "SR_Bake_"
@@ -53,6 +53,12 @@ class BakeSettings:
     edge_style: str = "WORN"             # LOW: WORN = crisp worn lines (default since 0.11), SOFT = smooth band
     edge_variation: float = 1.0          # LOW, WORN: how much thickness, opacity and gaps vary (0.11: 0.7)
     edge_min_chain: float = 0.03         # LOW: drop wear chains shorter than this, fraction of the diagonal
+    hl_angle_deg: float = 70.0           # edge highlight: only convex edges from this angle
+    hl_tip_deficit_deg: float = 100.0    # edge highlight: pointed tips (angle deficit) get a dot
+    hl_width: float = 0.0015             # edge highlight: line half width, fraction of the diagonal
+    hl_min_chain: float = 0.015          # edge highlight: drop chains shorter than this, x diagonal
+    hl_variation: float = 0.0            # edge highlight: 0 = clean, even lines
+    hl_glow: float = 3.0                 # look material: emission strength of the highlights
     feature_size: float = 0.01           # HIGH: curvature radius, fraction of the diagonal
     curvature_contrast: float = 4.0      # HIGH
     wear_threshold: float = 0.3
@@ -718,6 +724,28 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
         report["feature_edges_convex"] = int((strength > 0).sum())
         report["seconds"]["edge_maps"] = time.perf_counter() - t
 
+    if "edge_highlight" in images:
+        # second, finer mask: only very sharp convex edges and pointed tips (always from the
+        # result's geometry), crisp and thin; the look material makes it glow
+        yield 0.9, "Edge highlight"
+        t = time.perf_counter()
+        tvh, uvh, _ = _uv_triangles(low.data)
+        vh = _verts(low.data)
+        he, hs, n_tips = bm_.highlight_edges(vh, tvh, s.hl_angle_deg, s.hl_tip_deficit_deg, s.hl_min_chain * diag)
+        gen = bm_.rasterize_edge_maps(vh, tvh, uvh, res, he, hs, s.hl_width * diag, wear_threshold=0.0,
+                                      style="WORN", variation=s.hl_variation)
+        try:
+            while True:
+                f = next(gen)
+                yield 0.9 + 0.02 * f, "Edge highlight"
+        except StopIteration as stop:
+            _c, himg, hcov = stop.value
+        himg, _ = bm_.dilate(himg, hcov, s.margin_px)
+        _set_pixels(images["edge_highlight"], gray=himg)
+        report["highlight_edges"] = int(len(he) - n_tips)
+        report["highlight_tips"] = n_tips
+        report["seconds"]["edge_highlight"] = time.perf_counter() - t
+
     yield 0.92, "Saving images"
     for name, img in images.items():
         if s.preview:                       # live preview: the image stays in memory only
@@ -733,7 +761,7 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
 
     # the bake material shows the whole look: base colour, convex / concave curvature,
     # edge wear and AO with a palette from one colour family
-    lm.wire(nt, bsdf, nodes, object_palette_seed(low))
+    lm.wire(nt, bsdf, nodes, object_palette_seed(low), glow=s.hl_glow)
     report["material"] = mat.name
     report["seconds"]["total"] = time.perf_counter() - t0
     return report

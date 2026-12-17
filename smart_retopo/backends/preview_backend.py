@@ -22,7 +22,7 @@ from . import blender_backend as bb
 LIVE_KEY = "sr_live_map"
 RESTORE_KEY = "sr_preview_restore"
 LIVE_PREFIX = "SRLive_"
-MAPS = ("ao", "curvature", "edge_wear")
+MAPS = ("ao", "curvature", "edge_wear", "edge_highlight")
 DEBOUNCE = 0.4                     # seconds after the last change
 
 _pending = {}                      # object name -> time of the last change
@@ -177,11 +177,12 @@ def show(obj, map_name, img, s):
         # maps that are not baked (unticked) are left out, the previewed one is always in
         from . import look_material as lm
 
-        use = {"ao": s.bake_ao, "curvature": s.bake_curvature, "edge_wear": s.bake_edge_wear}
+        use = {"ao": s.bake_ao, "curvature": s.bake_curvature, "edge_wear": s.bake_edge_wear,
+               "edge_highlight": s.bake_edge_highlight}
         sel = {k: v for k, v in imgs.items() if use[k] or k == map_name}
         bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
         nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-        lm.wire(nt, bsdf, sel, bk.object_palette_seed(obj))
+        lm.wire(nt, bsdf, sel, bk.object_palette_seed(obj), glow=s.hl_glow)
         out.location = (bsdf.location.x + 400, 0)
     me = obj.data
     if len(me.materials):
@@ -242,13 +243,21 @@ MAP_OF_SETTING = {
                   "curv_smoothing", "curvature_source", "bake_ray_distance"),
     "edge_wear": ("curvature_source", "wear_style", "wear_edge_angle", "wear_min_length", "wear_width",
                   "wear_variation", "bake_ray_distance"),
+    "edge_highlight": ("hl_edge_angle", "hl_tip_angle", "hl_width", "hl_min_length", "hl_variation"),
 }
-DISPLAY_SETTINGS = ("live_display", "live_curv_view")
+DISPLAY_SETTINGS = ("live_display", "live_curv_view", "hl_glow")
 
 
 def setting_changed(context, key):
     """Called from property updates: schedule a recomputation of the live map that uses ``key``."""
     obj = context.active_object if context else None
+    if obj is not None and key == "hl_glow":
+        # the glow is a material value: update the bake material right away as well
+        from . import look_material as lm
+
+        for mat in obj.data.materials:
+            if mat is not None and mat.node_tree is not None:
+                lm.set_glow(mat.node_tree, context.scene.smart_retopo.hl_glow)
     if obj is None or active_map(obj) is None:
         return
     m = active_map(obj)

@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.15.0.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.16.0.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.15.0.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.16.0.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -222,6 +222,33 @@ und gefilterten Kanten. Oben auf dem Modell, unten die Textur.*
 über 80 % auf AO. Während eines einzelnen Cycles-Bakes reagiert Blender nicht.
 ESC wirkt zwischen zwei Maps. Details: [docs/BAKING.md](docs/BAKING.md).
 
+## Edge Highlight: leuchtende scharfe Kanten (neu in 0.16.0)
+
+Eine zweite, feinere Kantenmaske (`<Name>_edge_highlight.png`, Tab
+**Highlight**): nur sehr scharfe Außenkanten und spitze Zacken, als dünne,
+klare Linien, Spitzen mit einem kleinen hellen Punkt. Sie wird immer aus der
+Geometrie des Ergebnisses berechnet.
+
+| Einstellung | Standard | Wirkung |
+|---|---|---|
+| Highlight Edge Angle | 70° | nur konvexe Kanten ab diesem Winkel (volle Stärke 20° darüber) |
+| Tip Sharpness | 100° | Spitzen ab diesem Winkeldefizit (360° minus Summe der Eckwinkel; Würfelecke 90°, dünne Zacke 150° und mehr) |
+| Highlight Width | 0,15 % | halbe Linienbreite (Edge Wear: 0,4 %) |
+| Highlight Min Length | 1,5 % | kürzere Kantenzüge fallen weg |
+| Highlight Variation | 0 | 0 = gleichmäßige Linien |
+| Glow Strength | 3 | Leuchtstärke im Look-Material (wird nicht gebacken) |
+
+Im Look-Material macht die Maske diese Stellen **glänzend** (Roughness 0,45 →
+0,08), färbt sie in einen fast weißen Ton der Palette und lässt sie
+**leuchten** (Emission × *Glow Strength*). In Unreal: Maske × Farbe × Stärke
+in *Emissive*, und *Roughness* mit der Maske absenken. Ein sichtbares Glühen
+um die Kanten entsteht erst mit Bloom (Unreal) bzw. Glare/Bloom im
+Compositor (Blender).
+
+![Edge Highlight](docs/images/edge_highlight.jpg)
+*Hauptmann, Stylized, 2048 px: ohne Highlight, mit Highlight (Glow 3), Glow 8,
+die Maske selbst. 568 Kantenstücke und 39 Spitzen, 2,6 s.*
+
 ## Look-Material mit allen Maps (neu in 0.15.0)
 
 Nach *Bake Detail Maps* zeigt das Bake-Material `SR_Bake_<Name>` die ganze
@@ -236,6 +263,7 @@ Material Preview*.
 | Concave Curvature `max(0, 1 − 2c)` | dunkle geometrische Übergänge (dunkle Variante) | 0,75 |
 | Edge Wear | deutlich sichtbare, angeschlagene Kanten (helle, entsättigte Variante) | 0,9 |
 | AO (Multiplizieren) | Tiefenwirkung zwischen den Modellbestandteilen | 0,8 |
+| Edge Highlight (ab 0.16) | scharfe Kanten und Spitzen glänzen und leuchten | Tönung 0,6, Glow 3 |
 | Principled BSDF | Roughness 0,45; die Curvature ist nie mit *Normal* verbunden | – |
 
 **Farbpalette:** Jede Figur bekommt eine zufällige Palette aus **einer

@@ -123,7 +123,7 @@ def test_full_workflow(addon, tmp_path):
     engine = bpy.context.scene.render.engine
     assert "FINISHED" in bpy.ops.smart_retopo.bake()
     bake = json.loads(res["smart_retopo_report"])["bake"]
-    assert set(bake["files"]) == {"ao", "curvature", "edge_wear"}
+    assert set(bake["files"]) == {"ao", "curvature", "edge_wear", "edge_highlight"}
     for path in bake["files"].values():
         assert os.path.getsize(path) > 100
     assert bake["uv"]["created"] and res.data.uv_layers.active.name == "SR_UV"
@@ -161,10 +161,14 @@ def test_full_workflow(addon, tmp_path):
     # the bake material shows the whole look with a palette from one colour family
     nt = res.material_slots[0].material.node_tree
     for key in ("col_base", "col_convex", "col_concave", "col_edge_wear", "mix_ao", "mix_wear", "mix_concave",
-                "mix_convex", "convex", "concave"):
+                "mix_convex", "convex", "concave", "col_highlight", "mix_highlight", "hl_rough", "str_glow"):
         assert nt.nodes.get("SR_Look_" + key) is not None, key
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     assert not bsdf.inputs["Normal"].is_linked and bsdf.inputs["Base Color"].is_linked
+    assert bsdf.inputs["Emission Strength"].is_linked and bsdf.inputs["Roughness"].is_linked
+    s.hl_glow = 7.0                                  # glow updates the material at once
+    assert nt.nodes["SR_Look_str_glow"].outputs[0].default_value == pytest.approx(7.0)
+    s.hl_glow = 3.0
     col_before = tuple(nt.nodes["SR_Look_col_base"].outputs[0].default_value)
     assert "FINISHED" in bpy.ops.smart_retopo.new_palette()
     assert tuple(nt.nodes["SR_Look_col_base"].outputs[0].default_value) != col_before

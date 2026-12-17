@@ -195,6 +195,21 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
     bake_ao: BoolProperty(name="Ambient Occlusion", description=tip("bake_ao"), default=True)
     bake_curvature: BoolProperty(name="Curvature Map", description=tip("bake_curvature"), default=True)
     bake_edge_wear: BoolProperty(name="Edge Wear Mask", description=tip("bake_edge_wear"), default=True)
+    bake_edge_highlight: BoolProperty(name="Edge Highlight Mask", description=tip("bake_edge_highlight"),
+                                      default=True)
+    hl_edge_angle: FloatProperty(name="Highlight Edge Angle", description=tip("hl_edge_angle"),
+                                 default=1.2217304763960306, min=0.3490658503988659, max=2.792526803190927,
+                                 subtype="ANGLE", update=_live("hl_edge_angle"))
+    hl_tip_angle: FloatProperty(name="Tip Sharpness", description=tip("hl_tip_angle"), default=1.7453292519943295,
+                                min=0.3490658503988659, max=5.235987755982989, subtype="ANGLE",
+                                update=_live("hl_tip_angle"))
+    hl_width: FloatProperty(name="Highlight Width", description=tip("hl_width"), default=0.15, min=0.03, max=1.0,
+                            precision=2, subtype="PERCENTAGE", update=_live("hl_width"))
+    hl_min_length: FloatProperty(name="Highlight Min Length", description=tip("hl_min_length"), default=1.5,
+                                 min=0.0, max=20.0, precision=1, subtype="PERCENTAGE", update=_live("hl_min_length"))
+    hl_variation: _factor("Highlight Variation", 0.0, "hl_variation", update=_live("hl_variation"))
+    hl_glow: FloatProperty(name="Glow Strength", description=tip("hl_glow"), default=3.0, min=0.0, max=50.0,
+                           update=_live("hl_glow"))
     curvature_mode: EnumProperty(update=_live("curvature_mode"), 
         name="Curvature Mode", description=tip("curvature_mode"),
         items=[("LEGACY", "Legacy", tip("curv_legacy")), ("SIGNED", "Signed Curvature", tip("curv_signed")),
@@ -254,6 +269,7 @@ class SmartRetopoSettings(bpy.types.PropertyGroup):
         items=[("AO", "AO", tip("tab_ao"), "SHADING_SOLID", 0),
                ("CURVATURE", "Curvature", tip("tab_curvature"), "SPHERECURVE", 1),
                ("EDGE_WEAR", "Edge Wear", tip("tab_edge_wear"), "MOD_EDGESPLIT", 2),
+               ("HIGHLIGHT", "Highlight", tip("tab_highlight"), "LIGHT_SUN", 4),
                ("UV", "UVs", tip("tab_uv"), "UV", 3)], default="AO")
     live_resolution: EnumProperty(
         name="Preview Size", description=tip("live_resolution"),

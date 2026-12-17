@@ -254,3 +254,26 @@ def test_look_palette_is_one_colour_family_and_ordered():
         assert hsv["concave"][2] < hsv["base"][2] < hsv["convex"][2] <= 1.0
         assert hsv["edge_wear"][2] > hsv["base"][2] and hsv["edge_wear"][1] < hsv["base"][1]
     assert lm.palette(1) != lm.palette(2)
+
+
+def _box_tris():
+    v = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)], dtype=float)
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return v, np.array([t for a, b, c, d in f for t in ((a, b, c), (a, c, d))])
+
+
+def test_edge_highlight_keeps_only_sharp_edges_and_tips():
+    v, t = _box_tris()
+    e, st, tips = bm.highlight_edges(v, t, 70.0, 100.0)
+    assert tips == 0 and len(e) == 12 and np.all(st == 1.0)       # 12 cube edges (90 degrees)
+    e, st, tips = bm.highlight_edges(v, t, 95.0, 80.0)           # no edge that sharp; corners: 90 deficit
+    assert tips == 8 and len(e) == 8 and np.all(e[:, 0] == e[:, 1])
+    d = bm.vertex_angle_deficit(v, t)
+    assert np.allclose(d, 90.0)
+    # a thin spike: four long sides meeting in a point
+    sv = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0.5, 0.5, 6.0]], float)
+    stri = np.array([[0, 2, 1], [0, 3, 2], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]])
+    d = bm.vertex_angle_deficit(sv, stri)
+    assert d[4] > 250 and d[:4].max() < d[4]
+    e, st, tips = bm.highlight_edges(sv, stri, 170.0, 200.0)
+    assert tips == 1 and list(e[-1]) == [4, 4]

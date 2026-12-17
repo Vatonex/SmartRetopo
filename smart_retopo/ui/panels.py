@@ -208,14 +208,17 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
         row = col.row(align=True)
         row.prop(s, "bake_ao")
         row.prop(s, "bake_curvature")
-        col.prop(s, "bake_edge_wear")
+        row = col.row(align=True)
+        row.prop(s, "bake_edge_wear")
+        row.prop(s, "bake_edge_highlight", text="Highlight")
         col.separator()
         row = col.row(align=True)
         row.prop(s, "bake_map_tab", expand=True)
         box = col.box().column()
         tab = s.bake_map_tab
         live = pv.active_map(obj) if obj is not None and obj.type == "MESH" else None
-        tab_map = {"AO": "ao", "CURVATURE": "curvature", "EDGE_WEAR": "edge_wear"}.get(tab)
+        tab_map = {"AO": "ao", "CURVATURE": "curvature", "EDGE_WEAR": "edge_wear",
+                   "HIGHLIGHT": "edge_highlight"}.get(tab)
         if tab_map:
             on = live == tab_map
             r = box.row(align=True)
@@ -280,6 +283,15 @@ class SMARTRETOPO_PT_bake(_Base, bpy.types.Panel):
                     sub.prop(s, "wear_variation")
             else:
                 sub.prop(s, "bake_ray_distance")
+        elif tab == "HIGHLIGHT":
+            sub = box.column()
+            sub.active = s.bake_edge_highlight
+            sub.prop(s, "hl_edge_angle")
+            sub.prop(s, "hl_tip_angle")
+            sub.prop(s, "hl_width")
+            sub.prop(s, "hl_min_length")
+            sub.prop(s, "hl_variation")
+            sub.prop(s, "hl_glow")
         else:
             box.prop(s, "uv_method")
             box.prop(s, "recreate_uvs")

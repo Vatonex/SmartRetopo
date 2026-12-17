@@ -70,6 +70,17 @@ TIPS = {
     "bake_curvature": "Curvature map: 0.5 grey = flat, brighter = convex edges, darker = concave edges",
     "bake_edge_wear": ("Mask for worn, highlighted edges in Unreal (white = edge). Use it to lighten or tint "
                        "convex edges of the single-colour figure in the material"),
+    "bake_edge_highlight": ("Second, finer edge mask: only very sharp convex edges and pointed tips, thin and "
+                            "crisp. The look material makes these places glossy and glowing (emission); in Unreal "
+                            "drive Emissive and Roughness with it"),
+    "tab_highlight": "Edge highlight mask settings (sharp edges and tips that glow)",
+    "hl_edge_angle": "Only convex edges at least this sharp get a highlight line (full strength 20 degrees above)",
+    "hl_tip_angle": ("Pointed tips get a small bright dot: angle deficit at the vertex (360 degrees minus the sum "
+                     "of its corner angles; a cube corner has 90, thin spikes 150 and more)"),
+    "hl_width": "Half width of the highlight lines in percent of the model size (thinner than edge wear)",
+    "hl_min_length": "Drops connected chains of sharp edges shorter than this (percent of the model size)",
+    "hl_variation": "0 = clean, even lines; higher values let thickness and opacity vary like edge wear",
+    "hl_glow": "Emission strength of the highlights in the look material (preview in Blender; not baked)",
     "bake_map_tab": "Which map's settings are shown below",
     "tab_ao": "Ambient occlusion settings",
     "tab_curvature": "Curvature map settings",
