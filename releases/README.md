@@ -6,7 +6,7 @@ In Blender: *Edit → Preferences → Get Extensions → Pfeil-Menü (⌄) → I
 
 | Version | Datum | Inhalt | Download |
 |---|---|---|---|
-| 0.16.0 | 17.12.2026 | Zweite Kantenmaske „Edge Highlight“: nur sehr scharfe Kanten und Spitzen, dünn (0,08 %), Glanzlänge 2 % an Enden, Ecken und Spitzen, max. 60 %, keine Punkte; Edge Wear ohne Eckpunkte; im Look-Material glänzend und leuchtend (Glow Strength); Tab „Highlight“ mit Live-Vorschau | [smart_retopo-0.16.0.zip](smart_retopo-0.16.0.zip) |
+| 0.16.0 | 17.12.2026 | Zweite Kantenmaske „Edge Highlight“: nur sehr scharfe Kanten und Spitzen, dünn (0,08 %), Glanzlänge 2 % an Enden, Ecken und Spitzen, max. 60 %, keine Punkte; Edge Wear ohne Eckpunkte; stimmigere, gefärbte Kantenfarben; im Look-Material glänzend und leuchtend (Glow Strength); Tab „Highlight“ mit Live-Vorschau | [smart_retopo-0.16.0.zip](smart_retopo-0.16.0.zip) |
 | 0.15.0 | 16.12.2026 | Look-Material: alle Maps auf einer Grundfarbe (Convex-Akzent, dunkle Concave-Übergänge, angeschlagene Kanten, AO), zufällige Palette aus einer Farbfamilie, New Palette; gebackene Maps unverändert | [smart_retopo-0.15.0.zip](smart_retopo-0.15.0.zip) |
 | 0.14.0 | 16.12.2026 | Map-Tabs im Baking-Panel mit Live-Vorschau pro Map (Augen-Symbol, automatische Aktualisierung), Create UVs Now; Edge Wear und Signed/Broad Curvature schneller; Standardwerte und Bake-Ergebnisse unverändert | [smart_retopo-0.14.0.zip](smart_retopo-0.14.0.zip) |
 | 0.13.0 | 16.12.2026 | Neue UV-Methoden Optimized xatlas und Component-aware Unwrap (85–92 % weniger UV-Inseln mit Large Components, keine Überlappungen), Signed/Sharp/Broad Curvature (16 Bit), Bake-Vorschau; Standardwerte unverändert | [smart_retopo-0.13.0.zip](smart_retopo-0.13.0.zip) |
