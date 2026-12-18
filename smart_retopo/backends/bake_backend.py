@@ -45,6 +45,7 @@ class BakeSettings:
     ao_distance: float = 0.06            # fraction of the bounding-box diagonal (until 0.11: 0.2)
     ao_samples: int = 256                # until 0.11: 64
     ao_smooth: float = 2.0               # blur radius (sigma) in texels at 1024 px, inside UV islands; 0 = off
+    ao_max_resolution: int = 1024        # AO of the result is baked at most this large and scaled up (0 = off)
     curvature_source: str = "LOW"        # LOW (result edges) or HIGH (original surface)
     curvature_mode: str = "LEGACY"       # LEGACY (until 0.12) or SIGNED / SHARP / BROAD (core/curvature_map.py)
     curvature: object = None             # core.curvature_map.CurvatureSettings for the new modes
@@ -649,15 +650,30 @@ def bake(context, low, high_tm: TriMesh, s: BakeSettings):
             _remove_object(high)
 
     if "ao" in images and s.ao_source == "RESULT":
-        yield 0.7, f"Baking ao of the result ({res} px)"
+        # AO is soft (and smoothed below): above ao_max_resolution it is baked smaller and
+        # scaled up, which is about 4x faster at 2048 px with practically the same result
+        ao_res = res if not s.ao_max_resolution or res <= s.ao_max_resolution else int(s.ao_max_resolution)
+        yield 0.7, f"Baking ao of the result ({ao_res} px, may take a while)"
         t = time.perf_counter()
+        ao_node = nodes["ao"]
+        tmp = None
+        if ao_res != res:
+            tmp = _new_image(f"{s.base_name}_ao_tmp", ao_res)
+            ao_node = _image_node(nt, tmp, "ao_tmp", -1200)
         with _RenderState(context, [low], low, s.ao_distance * diag, s.ao_samples, occlude_self=True):
-            nt.nodes.active = nodes["ao"]
+            nt.nodes.active = ao_node
             with _Selection(context, [low], low):
-                r = bpy.ops.object.bake(type="AO", use_selected_to_active=False, margin=int(s.margin_px),
+                r = bpy.ops.object.bake(type="AO", use_selected_to_active=False,
+                                        margin=max(2, int(s.margin_px) * ao_res // res),
                                         margin_type="EXTEND", use_clear=True)
             if "FINISHED" not in r:
                 raise RuntimeError("Cycles bake of AO failed.")
+        if tmp is not None:
+            _set_pixels(images["ao"], gray=bm_.upscale(_pixels(tmp)[..., 0], res))
+            nt.nodes.remove(ao_node)
+            bpy.data.images.remove(tmp)
+            nt.nodes.active = nodes["ao"]
+            report["ao_resolution"] = ao_res
         report["seconds"]["ao"] = time.perf_counter() - t
     if "ao" in images and s.ao_smooth > 0:
         # remove sampling noise: blur inside the UV islands only, then refill the margin

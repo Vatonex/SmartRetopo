@@ -330,3 +330,12 @@ def test_supersampled_edges_match_plain_at_one_and_stay_in_range():
     assert np.array_equal(cov2, plain[2] | cov2) or cov2.sum() >= plain[2].sum() * 0.9
     # anti-aliased lines have intermediate values along their borders
     assert ((w2 > 0.05) & (w2 < 0.95)).sum() > ((plain[1] > 0.05) & (plain[1] < 0.95)).sum()
+
+
+def test_upscale_keeps_values_and_size():
+    img = np.random.default_rng(0).random((8, 8))
+    up = bm.upscale(img, 16)
+    assert up.shape == (16, 16) and up.min() >= img.min() - 1e-12 and up.max() <= img.max() + 1e-12
+    assert np.array_equal(bm.upscale(img, 8), img)
+    flat = bm.upscale(np.full((4, 4), 0.3), 32)
+    assert np.allclose(flat, 0.3)

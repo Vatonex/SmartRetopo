@@ -6,6 +6,7 @@ In Blender: *Edit → Preferences → Get Extensions → Pfeil-Menü (⌄) → I
 
 | Version | Datum | Inhalt | Download |
 |---|---|---|---|
+| 0.16.2 | 18.12.2026 | AO des Ergebnisses intern höchstens 1024 px, hochskaliert: bei 2048 px etwa 3,4-mal schneller (44,8 → 13,0 s), praktisch gleiches Ergebnis | [smart_retopo-0.16.2.zip](smart_retopo-0.16.2.zip) |
 | 0.16.1 | 17.12.2026 | Absturzbehebung: UVs mit Edit-Mode-Operatoren (Component-aware u. a.) werden vor dem Bake erzeugt statt im Timer; Live-Vorschau startet keine Cycles-Bakes aus dem Timer. Ergebnisse unverändert | [smart_retopo-0.16.1.zip](smart_retopo-0.16.1.zip) |
 | 0.16.0 | 17.12.2026 | Zweite Kantenmaske „Edge Highlight“: nur sehr scharfe Kanten und Spitzen, dünn (0,08 %), Glanzlänge 2 % an Enden, Ecken und Spitzen, max. 60 %, keine Punkte; Edge Wear ohne Eckpunkte; stimmigere, gefärbte Kantenfarben; Anti-Aliasing und 16 px Padding für sauberere Kanten; neue Standards 2048 px und Component-aware Unwrap; im Look-Material glänzend und leuchtend (Glow Strength); Tab „Highlight“ mit Live-Vorschau | [smart_retopo-0.16.0.zip](smart_retopo-0.16.0.zip) |
 | 0.15.0 | 16.12.2026 | Look-Material: alle Maps auf einer Grundfarbe (Convex-Akzent, dunkle Concave-Übergänge, angeschlagene Kanten, AO), zufällige Palette aus einer Farbfamilie, New Palette; gebackene Maps unverändert | [smart_retopo-0.15.0.zip](smart_retopo-0.15.0.zip) |

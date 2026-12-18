@@ -472,6 +472,21 @@ def rasterize_edge_maps_ss(verts, tris, uv_tris, resolution: int, edges, strengt
     return c2, w2, ok
 
 
+def upscale(image, res):
+    """Bilinear resize of a square image to ``res`` x ``res`` (texel centres aligned)."""
+    img = np.asarray(image, dtype=np.float64)
+    n = img.shape[0]
+    if n == res:
+        return img.copy()
+    x = (np.arange(res) + 0.5) * n / res - 0.5
+    x = np.clip(x, 0.0, n - 1.0)
+    i0 = np.floor(x).astype(int)
+    i1 = np.minimum(i0 + 1, n - 1)
+    f = x - i0
+    rows = img[i0] * (1 - f)[:, None] + img[i1] * f[:, None]
+    return rows[:, i0] * (1 - f)[None, :] + rows[:, i1] * f[None, :]
+
+
 def dilate(image, covered, pixels: int):
     """Extend covered texels into empty ones by ``pixels`` (bake margin).
 

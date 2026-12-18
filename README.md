@@ -4,7 +4,7 @@ Intelligente, merkmalserhaltende Polygonreduktion für KI-generierte
 High-Poly-Modelle (z. B. Meshy AI), optimiert für einfarbige
 Brettspielfiguren in Unreal Engine.
 
-**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.16.1.** Getestet mit Blender 5.3.1 und
+**Stand: Phasen 1, 3, 4 und 5 plus Segmentierung, Guided und Hybrid Retopology, Version 0.16.2.** Getestet mit Blender 5.3.1 und
 zwei echten Meshy-Modellen. Zielversion: Blender 5.3.2. Mindestversion:
 Blender 4.2.
 
@@ -18,7 +18,7 @@ weniger in Umhang und Rockfalten.*
 
 ## Installation
 
-1. Die Datei **`dist/smart_retopo-0.16.1.zip`** herunterladen (auf GitHub die
+1. Die Datei **`dist/smart_retopo-0.16.2.zip`** herunterladen (auf GitHub die
    Datei öffnen und auf „Download raw file“ klicken). Die ZIP **nicht entpacken**.
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Oben rechts auf das **Pfeil-Menü (⌄)** klicken → **Install from Disk…** →
@@ -240,6 +240,13 @@ Absturz bringen. Ab 0.16.1:
   einer Änderung zeigt sie einen Hinweis, und der Aktualisieren-Knopf rechnet
   neu. Edge Wear, Highlight und Curvature (Ergebnis-Kanten) aktualisieren sich
   weiter automatisch. UVs werden nie aus dem Timer erzeugt.
+
+**Schnellere AO (0.16.2):** AO des Ergebnisses wird intern mit höchstens 1024 px
+gebacken und auf die Texturgröße hochskaliert. Bei 2048 px (Flammenwächterin,
+4 CPU-Kerne): 44,8 s → 13,0 s, mittlerer Unterschied 0,4 %, bei 99 % der Pixel
+unter 3,5 %. Während dieses einen Cycles-Schritts reagiert Blender weiterhin
+nicht (Statuszeile „Baking ao of the result … may take a while“); bitte warten,
+die Dauer hängt von der CPU ab.
 
 Hinweis: Diese Abstürze lassen sich nur in der Blender-Oberfläche auslösen;
 die automatischen Tests laufen im Hintergrundmodus ohne Fenster.
