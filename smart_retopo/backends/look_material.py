@@ -62,7 +62,11 @@ def new_seed():
     return random.randrange(1, 2 ** 31 - 1)
 
 
-def wire(nt, bsdf, images, seed, x0=-900, glow=None):
+BASE_COLOR_ATTR = "SR_BaseColor"     # per-face base colour (multi-colour figures)
+GLOW_ATTR = "SR_Glow"                # per-face self-illumination 0..1 (e.g. flames)
+
+
+def wire(nt, bsdf, images, seed, x0=-900, glow=None, base_attr=None, glow_attr=None):
     """Build the look in node tree ``nt`` feeding ``bsdf``.
 
     ``images``: {map name: existing image texture node or bpy image}; maps that are
@@ -125,7 +129,36 @@ def wire(nt, bsdf, images, seed, x0=-900, glow=None):
         nt.links.new(src, n.inputs["Value"])
         return n.outputs["Result"]
 
-    col = rgb("base", "Base Color", 500)
+    if base_attr:
+        # multi-colour: the base colour comes from a face colour attribute and every
+        # accent is derived from it (lighter / darker variant of each part's own colour)
+        at = node("ShaderNodeAttribute", "base_attr", "Base Color (per part)", (x0, 650))
+        at.attribute_name = base_attr
+        base_out = at.outputs["Color"]
+
+        def derived(key, label, y, toward, amount):
+            n = node("ShaderNodeMix", "col_" + key, label, (x0 + 300, y))
+            n.data_type = "RGBA"
+            n.blend_type = "MIX"
+            sk = {i.identifier: i for i in n.inputs}
+            sk["Factor_Float"].default_value = amount
+            nt.links.new(base_out, sk["A_Color"])
+            sk["B_Color"].default_value = toward
+            return next(o for o in n.outputs if o.identifier == "Result_Color")
+
+        derived_cols = {
+            "convex": derived("convex", "Convex Color = base, lighter", -150, (1, 1, 1, 1), 0.3),
+            "concave": derived("concave", "Concave Color = base, darker", -550, (0, 0, 0, 1), 0.72),
+            "edge_wear": derived("edge_wear", "Edge Wear Color = base, light", -950, (1, 1, 1, 1), 0.5),
+            "highlight": derived("highlight", "Highlight Color = base, very light", -1550, (1, 1, 1, 1), 0.65),
+        }
+
+        def rgb(key, label, y):  # noqa: F811 - per-part variants instead of fixed palette colours
+            return derived_cols[key] if key in derived_cols else base_out
+
+        col = base_out
+    else:
+        col = rgb("base", "Base Color", 500)
     x = x0 + 600
     if "curvature" in images:
         c = tex("curvature", 200)
@@ -161,6 +194,33 @@ def wire(nt, bsdf, images, seed, x0=-900, glow=None):
         nt.links.new(hcol, bsdf.inputs["Emission Color"])
         nt.links.new(mul(h, value("glow", "Glow Strength", -1950, glow), "hl_glow", (x + 1000, -650)),
                      bsdf.inputs["Emission Strength"])
+    if glow_attr:
+        # self-illuminated parts (e.g. flames): emit their own colour, glow 0..1 per face
+        g = node("ShaderNodeAttribute", "glow_attr", "Glow (per part, 0..1)", (x0, 800))
+        g.attribute_name = glow_attr
+        pg = node("ShaderNodeValue", "part_glow", "Part Glow Strength", (x0 + 300, 800))
+        pg.outputs[0].default_value = 0.8
+        gs = mul(g.outputs["Fac"], pg.outputs[0], "part_glow_f", (x + 1000, 800))
+        # glowing parts emit their own pure colour (not the light accent colours), so
+        # flames stay saturated; elsewhere the highlight colour is kept
+        glow_src = base_out if base_attr else col
+        if bsdf.inputs["Emission Color"].is_linked:
+            step = node("ShaderNodeMath", "glow_mask", "glowing part (glow > 0)", (x + 1000, 950))
+            step.operation = "GREATER_THAN"
+            nt.links.new(g.outputs["Fac"], step.inputs[0])
+            step.inputs[1].default_value = 0.0
+            ecol = mix(bsdf.inputs["Emission Color"].links[0].from_socket, glow_src, step.outputs[0], "MIX",
+                       "glow_col", "Emission colour: highlight or glowing part", (x + 1200, 800))
+        else:
+            ecol = glow_src
+        if bsdf.inputs["Emission Strength"].is_linked:
+            add = node("ShaderNodeMath", "glow_sum", "Glow + Highlight", (x + 1200, 600))
+            add.operation = "ADD"
+            nt.links.new(bsdf.inputs["Emission Strength"].links[0].from_socket, add.inputs[0])
+            nt.links.new(gs, add.inputs[1])
+            gs = add.outputs[0]
+        nt.links.new(ecol, bsdf.inputs["Emission Color"])
+        nt.links.new(gs, bsdf.inputs["Emission Strength"])
     nt.links.new(col, bsdf.inputs["Base Color"])
     bsdf.location = (x + 1100, 0)
     for n in nt.nodes:
