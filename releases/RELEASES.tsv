@@ -15,3 +15,4 @@
 0.15.0	5fd0a442671fa1393b57ddeaa4c9d9106827c892	Look-Material: alle Maps auf einer Grundfarbe (Convex-Akzent, dunkle Concave-Übergänge, angeschlagene Kanten, AO), zufällige Palette aus einer Farbfamilie, New Palette; gebackene Maps unverändert.
 0.16.0	cc286d84daaa7abc126eb569f1a92381a326f6cc	Zweite Kantenmaske „Edge Highlight“ (dünn, Glanzlänge, max. 60 %, keine Punkte); Edge Wear ohne Eckpunkte; stimmigere Kantenfarben; Anti-Aliasing und 16 px Padding; neue Standards 2048 px und Component-aware Unwrap; Tab „Highlight“ mit Live-Vorschau.
 0.16.1	c339dcd4635d666deba782871c9dd241f58e02e4	Absturzbehebung: UVs mit Edit-Mode-Operatoren werden vor dem Bake erzeugt statt im Timer; Live-Vorschau startet keine Cycles-Bakes aus dem Timer. Ergebnisse unverändert.
+0.16.2	d99c2ac42097470b7967fa0bb09e1552a4e684d4	AO des Ergebnisses intern höchstens 1024 px, hochskaliert: bei 2048 px etwa 3,4-mal schneller, praktisch gleiches Ergebnis.
